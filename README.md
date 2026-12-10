@@ -13,7 +13,7 @@ Wireframes: [`app/docs/design/screens.md`](app/docs/design/screens.md)
 
 | Module        | What it holds                                                        |
 | ------------- | -------------------------------------------------------------------- |
-| `:app`        | Compose Material 3 UI, camera and gallery glue, the Android manifest, and the `BoardRecogniser` seam (ADR-0005) |
+| `:app`        | Compose Material 3 UI, camera and gallery glue, the Android manifest, and the `BoardRecogniser` seam (ADR-0005) — including the real recogniser behind it: OpenCV geometry and two ONNX classifiers (ADR-0010) |
 | `:chess-core` | Plain Kotlin/JVM: Position, the FEN and PGN codecs, legality warnings. No Android types |
 
 ## Build
@@ -27,18 +27,45 @@ present before it builds, and says so plainly when they are not.
 ```sh
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :chess-core:test     # pure-JVM tests, milliseconds
-./gradlew :app:testDebugUnitTest   # the seam, the fake and the Scan→Confirm path, also on the JVM
+./gradlew :app:testDebugUnitTest   # the seam, the fake, the Scan→Confirm path and the recogniser, on the JVM
+./gradlew :app:connectedDebugAndroidTest   # the screens and the recogniser on a running emulator
 ./gradlew lint                 # Android lint
 ./gradlew licenceNotice        # regenerate the Licence notice from the resolved graph
 ./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
 ```
 
-The `:app` screen tests are instrumented Compose tests (`:app:connectedDebugAndroidTest`), because
-they drive real screens; the fast lane runs neither them nor `:app:testDebugUnitTest` yet. They need a
-running emulator, and they need no camera hardware: the camera is a seam, like the gallery, and the
-tests script each of its states.
+The `:app` tests come in two kinds. The instrumented ones (`:app:connectedDebugAndroidTest`) drive real
+screens and the real recogniser, so they need a running emulator; they need no camera hardware, because
+the camera is a seam, like the gallery, and the tests script each of its states. The JVM ones
+(`:app:testDebugUnitTest`) run the seam, the fake, the Scan→Confirm path, and — with the recogniser's
+weights present — the whole OpenCV/ONNX pipeline against the fixture photographs, in seconds, using the
+desktop builds of the same two native libraries the app ships. The fast lane runs neither yet.
 
 The committed wrapper pins Gradle 9.8.2.
+
+## Arming the recogniser
+
+The recogniser reads a photo with two ONNX models, and **no weight file is committed**
+([ADR-0010](app/docs/adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)): both are trained partly
+on CC BY 4.0 data, which the Licence notice records as a question only the owner can answer. A build
+supplies them instead:
+
+```sh
+tools/recogniser-spike/fetch_models.sh   # the published piece classifier (25 MB) and chesscog's checkpoints
+
+# The occupancy classifier is a PyTorch checkpoint nothing on a phone can load, so it is exported once:
+(cd tools/recogniser-spike && uv run --python 3.12 --with torch --with torchvision --with onnx \
+    --with onnxscript --with onnxruntime --with numpy --with pillow python export_occupancy_onnx.py)
+
+./gradlew assembleDebug                  # copies both files into the APK's assets
+```
+
+`syncRecogniserModels` refuses a file that does not match its SHA-256 pin in
+`tools/recogniser-spike/model-pins.tsv`, and logs that it found none when a checkout has none. A debug
+build without them runs on the fake recogniser, so every Scan reads as the initial position — which is
+what this repository builds unchanged. `assembleRelease` refuses to build at all without them, because a
+release that answered every photo with a stand-in board would be worse than no release. Point the build
+somewhere else with `-Pchesssnap.models.dir=<a directory with both files>`.
 
 ## Run it on a virtualised phone
 
@@ -67,9 +94,13 @@ Retake goes back to Capture. No Board Found and Unreadable Board each say which 
 offer Retake and Choose another. If the photo cannot be decoded, Confirm shows the board that was
 read instead and says so.
 
-The gallery works the same way end to end. Until the real recogniser lands (#7) the app answers
-every Scan with the fake's scripted read of the initial position, so the board Confirm shows is a
-stand-in, not a reading of your photo; the photo and the grid on it are real.
+The gallery works the same way end to end. A build armed with the recogniser's weights reads the photo
+for real: OpenCV finds the board and its grid, and the two classifiers read the 64 squares, which read
+90% of a fixture board's squares and 97.8% of its empty ones (the measured table is in
+`tools/recogniser-spike/README.md`, and `app/build/recogniser/fixtures.md` records what this build read).
+A build without the weights answers every Scan with the fake's scripted read of the initial position, so
+the board Confirm shows is a stand-in, not a reading of your photo; the photo and the grid on it are
+real.
 
 ## Licence notice
 
@@ -101,4 +132,5 @@ the screen itself already takes its place.
 and debug APK** — is the one branch protection must require, so a failure blocks the merge.
 
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
-merges depend on KVM. They run on `main` only, which issue #11 sets up.
+merges depend on KVM. They run on `main` only, which issue #11 sets up. They stand the recogniser's
+accuracy test down when the build carries no weights, which is how CI builds.

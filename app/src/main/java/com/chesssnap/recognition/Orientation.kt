@@ -1,5 +1,7 @@
 package com.chesssnap.recognition
 
+import com.chesssnap.core.Square
+
 /**
  * Which way round the Board was read: where White's first rank sits in the picture.
  *
@@ -13,4 +15,16 @@ enum class Orientation {
 
     /** White's first rank is along the top edge of the picture: it was read as Black sees it. */
     WHITE_AT_TOP,
+}
+
+/**
+ * The square at [row], [col] of a board read in this orientation, where row 0 is the rank furthest
+ * from the camera and column 0 the leftmost as the photo shows them.
+ *
+ * A read is not a position until its cells are named: this is the one place the naming happens, so a
+ * board seen from the Black side is the same photo with every square turned half a turn.
+ */
+fun Orientation.squareAt(row: Int, col: Int): Square = when (this) {
+    Orientation.WHITE_AT_BOTTOM -> Square(file = col, rank = 7 - row)
+    Orientation.WHITE_AT_TOP -> Square(file = 7 - col, rank = row)
 }

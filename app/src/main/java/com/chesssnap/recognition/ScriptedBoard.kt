@@ -8,8 +8,8 @@ import com.chesssnap.core.Square
 /**
  * Board Reads to script a [FakeBoardRecogniser] with.
  *
- * They stand in for the real recogniser until it lands (#7): the app reads every gallery photo as
- * [initialPosition], and a test scripts whichever read it needs to drive a screen down a branch.
+ * They stand in for the real recogniser (ADR-0010): a test scripts whichever read it needs to drive a
+ * screen down a branch, and a build with no weights reads every photo as [initialPosition].
  */
 object ScriptedBoard {
 

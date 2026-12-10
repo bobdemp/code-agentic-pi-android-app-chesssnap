@@ -1,0 +1,10 @@
+# The recogniser's weight files, pinned. One row per file the app can ship: its name, the SHA-256 the
+# build must find, and where it comes from. The build refuses a weight file whose hash is not here
+# (app/build.gradle.kts), and the Licence notice records the same provenance by hand.
+#
+# A file with no row is not shippable: adding one is a deliberate act, a look someone took, not a build
+# detail. Regenerating the occupancy export is such an act — update its row when you do.
+#
+# file	sha256	source
+zochess-piece-classifier.onnx	1db5971897dfc826bfbc6c0359068469605314d6a3d974fe5e324da909e74b2e	https://huggingface.co/3v3r51nc3/zochess-piece-models/resolve/main/classifier/piece_classifier.onnx
+occupancy-classifier-int8.onnx	f9af3cc11829e4723cbb194b6ddd58abcaa8aadb7804c5755e596506930b635b	exported by export_occupancy_onnx.py from georg-wolflein/chesscog 0.1.0 occupancy/ResNet.pt

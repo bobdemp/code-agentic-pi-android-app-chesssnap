@@ -1,0 +1,63 @@
+# The Recogniser is OpenCV geometry and two ONNX classifiers, and its weights are a build input
+
+`BoardRecogniser` (ADR-0005) now has its real implementation: `RealBoardRecogniser` decodes the Scan,
+finds the playing surface and its eight-by-eight grid with OpenCV, warps the board, and reads each square
+with two ONNX classifiers. It is the only app code that touches pixels, OpenCV, ONNX Runtime or a weight
+file. Everything above the seam still sees a `RecognitionResult` and nothing else, so Confirm, the editor,
+the Position and the exporters were not touched to accommodate it.
+
+The pipeline is the one the spike pinned and measured (#6, `tools/recogniser-spike`), ported rather than
+reinvented. Its arithmetic is unchanged: the same downscale to 1100 px, the same contour proposals, the
+same nine-line grid fit and phase search, the same 1600 px canvas with a four-square margin, the same
+occupancy crop and the same far/near-driven piece crop, and PIL's bilinear resize for the classifier
+input rather than a lookalike. **The adopted pair** is zochess's MIT DINOv2-small piece classifier (25 MB
+int8 ONNX) and chesscog's MIT occupancy classifier, exported from its published PyTorch checkpoint to
+ONNX because nothing on a phone can load the checkpoint. Together they read the six fixture boards at
+**349/384 squares (90.9%)** and **130/160 pieces (81.3%)** on the JVM and **348/384 and 129/160** on the
+emulator, against the spike's measured 90.1% and 79.4% — no fixture reads worse than the pipeline that
+was measured.
+
+Weights are a **build input, not a committed file**. ADR-0001's enumerated licences are MIT, Apache-2.0,
+BSD and public domain; both adopted models are trained partly on CC BY 4.0 data, which is
+attribution-only rather than public domain, and the spike left that question open for the owner. Committing
+the weights would answer it silently. So: `syncRecogniserModels` copies the pinned files into the APK when
+the checkout has them (`tools/recogniser-spike/models/`, or `-Pchesssnap.models.dir=`), the provision is
+recorded in the Licence notice with the datasets' attribution and the open question, and
+`assembleRelease` refuses to build without them — a release must not ship a stand-in board, nor a file
+nobody pinned. A build without them answers Scans with the fake, as the committed state of this
+repository does. **The licence ruling itself is a precondition no build can check**: it is recorded in
+the notice, and it has to be answered by the owner before anyone arms a release with these files.
+
+## Consequences
+
+- Swapping the classifier, its runtime or the model file touches `RealBoardRecogniser` and its two
+  classifier wrappers, `RecogniserWeights`, `model-pins.tsv` and the Licence notice — and nothing above
+  the seam.
+- The recogniser's tests run the real pipeline on the JVM against the desktop builds of the same two
+  natives the app ships, so a geometry or preprocessing change is measured in seconds; the instrumented
+  test replays them on a virtualised phone, which is where the Android natives are proven. Both are
+  reported, and both are skipped when a checkout has no weights.
+- **Latency is the open performance question, and the emulator does not meet the spike's accepted
+  budget.** A scan takes a median of 3.1 s on this machine's CPU, against the spike's 3027 ms — the same
+  order, on comparable hardware. On the virtualised phone it takes a median of 10.2 s: an x86_64 emulator
+  gives the int8 graphs no vector acceleration, and the occupancy export measures 4× faster as fp32 than
+  as int8 there. Which of those numbers a real ARM phone lands on is not something this Issue could
+  measure, and it is the follow-up that matters most: a phone benchmark first, then XNNPACK, static
+  quantisation or an fp32 occupancy stage if it is needed.
+- ONNX Runtime's Android artefact declares `INTERNET` and `ACCESS_NETWORK_STATE` and registers a
+  telemetry initialiser of its own. Both permissions and the provider are removed in the app's manifest
+  (`tools:node="remove"`), which keeps ADR-0003's promise that nothing leaves the phone and that the app
+  ships no analytics; `OfflineOnlyTest` fails on the device if either comes back.
+- The app gains ~36 MB of weights and ~130 MB of native libraries across four ABIs. An ABI split and a
+  smaller occupancy stage belong with the release build (ADR-0006), not here.
+- **OpenCV is pinned to 4.9.0 because its desktop build is published at that release**, which is what
+  lets the JVM suite run the same geometry as the app in seconds; the app and its tests are on one
+  version instead of two. The cost is lint's `Aligned16KB`: 4.9.0's `libc++_shared.so` is not 16 KB page
+  aligned, which Play requires for arm64 on Android 15 and later. A release must move the AAR (and find a
+  desktop equivalent, or run the pipeline tests only on a device) before it ships.
+- Two outcomes, two thresholds: a photo with no board-shaped quadrilateral is No Board Found, and one
+  whose board-shaped outline yields no grid that checks above the floor is Unreadable Board. The spike's
+  data puts non-board photographs at a checker contrast of 0.02–0.08 and boards at 0.18–0.33, so
+  "readable board" is a clean distinction; "a board is there but unreadable" and "a large object that is
+  not a board" are not distinguishable by contrast alone, and a photograph of a big non-board object
+  therefore reads as unreadable rather than as no board. Both send the owner to the same next step.

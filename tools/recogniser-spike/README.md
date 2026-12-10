@@ -48,6 +48,47 @@ recorded results and prints/writes the table; it never asserts accuracy. It need
 Python or network, so it runs in the normal JVM suite. If `predictions.json` is absent it is
 skipped.
 
+## The port that shipped (#7)
+
+The pipeline below no longer only exists in Python. [ADR-0010](../../app/docs/adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)
+records what shipped behind the seam: a Kotlin/OpenCV port of `geometry.py` (the same downscale,
+proposals, nine-line fit, phase search, canvas and crops), zochess's ONNX piece classifier, and
+chesscog's occupancy classifier exported to ONNX by [`export_occupancy_onnx.py`](export_occupancy_onnx.py).
+PIL's bilinear resize is ported rather than approximated, so the classifier input is the bytes
+this spike measured.
+
+What the port reads, measured by
+[`RealBoardRecogniserTest`](../../app/src/test/java/com/chesssnap/recognition/RealBoardRecogniserTest.kt)
+on a JVM with the desktop builds of the same natives the app ships, and by
+[`RealBoardRecogniserDeviceTest`](../../app/src/androidTest/java/com/chesssnap/recognition/RealBoardRecogniserDeviceTest.kt)
+on an x86_64 emulator:
+
+| | This spike (Python, OpenCV 5.1) | The port (JVM) | The port (emulator) |
+| Per-square accuracy, 6 fixtures | 346/384 (90.1%) | **349/384 (90.9%)** | 348/384 (90.6%) |
+| Pieces named correctly | 127/160 (79.4%) | **130/160 (81.3%)** | 129/160 (80.6%) |
+| Empty squares | 219/224 (97.8%) | 219/224 (97.8%) | 219/224 (97.8%) |
+| Median scan | 3027 ms | 3139 ms | 10241 ms |
+
+The two readings agree fixture by fixture as well; the port is a square better on two of them, which
+is what an int8 occupancy export and a different OpenCV release are worth. The emulator is three times
+slower per scan than the CPU the spike ran on and does not meet the latency the spike accepted: its int8
+kernels get no vector acceleration, and the occupancy export measures 4× faster as fp32 than as int8
+there, so the quantisation choice needs an ARM phone before it is settled. That is recorded in ADR-0010
+as the follow-up that matters most.
+
+The weight files are pinned by SHA-256 in [`model-pins.tsv`](model-pins.tsv) and are **not committed**:
+the licence ruling their training data needs is still open (see the Licence notice), so the build takes
+them as an input instead. `export_occupancy_onnx.py` is run with:
+
+```bash
+uv run --python 3.12 --with torch --with torchvision --with onnx --with onnxscript \
+    --with onnxruntime --with numpy --with pillow python export_occupancy_onnx.py
+```
+
+It prints how far each export's labels drift from the checkpoint, on random tensors and on tiles of the
+fixture photographs: 100% agreement on both, on the export that shipped. Regenerating it changes its
+SHA-256, so update `model-pins.tsv` deliberately when you do.
+
 ## Run it
 
 `curl` and `unzip` are needed once, by `fetch_models.sh`.

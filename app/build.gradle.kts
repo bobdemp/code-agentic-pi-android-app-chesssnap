@@ -1,11 +1,17 @@
+import java.security.MessageDigest
+import javax.inject.Inject
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.testing.Test
 import org.w3c.dom.Element
@@ -66,11 +72,20 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
 
+    // The recogniser behind the seam (ADR-0010): OpenCV finds the board and its grid, ONNX Runtime runs
+    // the two classifiers. Nothing above `recognition` sees either.
+    implementation(libs.opencv)
+    implementation(libs.onnxruntime.android)
+
     // The seam and the Scan->Confirm path are plain Kotlin, so they test in milliseconds on a JVM.
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.kotlinx.coroutines.test)
     // Reads the spike harness's recorded results in SpikeHarnessTest.
     testImplementation(libs.json)
+    // The recogniser's own tests run the real pipeline on the desktop builds of the same two natives
+    // the app ships, so a geometry change is measured in seconds instead of on an emulator.
+    testImplementation(libs.opencv.desktop)
+    testImplementation(libs.onnxruntime)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
 
@@ -122,6 +137,146 @@ val syncLicenceNotice = tasks.register<CopyLicenceNotice>("syncLicenceNotice") {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(syncLicenceNotice, CopyLicenceNotice::outputDirectory)
+        variant.sources.assets?.addGeneratedSourceDirectory(syncRecogniserModels, SyncRecogniserModels::outputDirectory)
+        variant.androidTest?.sources?.assets
+            ?.addGeneratedSourceDirectory(syncSpikeFixtures, Sync::getDestinationDirectory)
+    }
+}
+
+/**
+ * Puts the recogniser's weight files into the app's assets, when this checkout has them, and refuses any
+ * file whose SHA-256 is not pinned in `tools/recogniser-spike/model-pins.tsv`.
+ *
+ * No weight file is committed: the licence ruling their training data needs is recorded, unresolved, in
+ * the Licence notice (ADR-0010). A build that has them — taken from `tools/recogniser-spike/models`
+ * (where `fetch_models.sh` and `export_occupancy_onnx.py` put them) or from the directory named by
+ * `-Pchesssnap.models.dir=` — carries them in the APK, and the app reads photos with them. A build without
+ * them falls back to the fake recogniser, which is what the committed state of this repository builds:
+ * `requireRecogniserModels` is where a release stops instead.
+ */
+abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
+
+    @get:InputDirectory
+    @get:Optional
+    abstract val source: DirectoryProperty
+
+    @get:InputFile
+    abstract val pins: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun sync() {
+        val destination = outputDirectory.get().asFile
+        destination.deleteRecursively()
+        // AGP takes the directory the task writes to as the assets root, so the weights go in a
+        // `models/` directory under it and land at `assets/models/…` in the APK.
+        destination.resolve("models").mkdirs()
+
+        val pinned = pins.get().asFile.readLines()
+            .map(String::trim)
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .associate { row ->
+                val columns = row.split('\t')
+                columns[0] to columns[1]
+            }
+
+        val directory = source.orNull?.asFile
+        val present = pinned.keys.filter { directory != null && directory.resolve(it).isFile }
+        if (present.isEmpty()) {
+            logger.lifecycle(
+                "no recogniser weights in this build: the app answers Scans with the fake. " +
+                    "Put them in ${directory ?: "(no directory)"} (tools/recogniser-spike/fetch_models.sh " +
+                    "and export_occupancy_onnx.py supply them) or point -Pchesssnap.models.dir= at them.",
+            )
+            return
+        }
+        val missing = pinned.keys - present.toSet()
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "the recogniser needs all of its weights or none: ${missing.joinToString()} " +
+                    "is pinned in ${pins.get().asFile} but not in $directory",
+            )
+        }
+
+        for (file in present) {
+            val bytes = directory!!.resolve(file).readBytes()
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            if (digest != pinned.getValue(file)) {
+                throw GradleException(
+                    "$file does not match its pin: ${pins.get().asFile} says ${pinned.getValue(file)}, " +
+                        "the file is $digest. A weight file that is not the pinned one is not shippable; " +
+                        "regenerate it and update the pin deliberately.",
+                )
+            }
+            destination.resolve("models").resolve(file).writeBytes(bytes)
+        }
+        logger.lifecycle("${present.size} recogniser weight files copied into the app's assets")
+    }
+}
+
+val syncRecogniserModels = tasks.register<SyncRecogniserModels>("syncRecogniserModels") {
+    group = "build"
+    description = "Puts the pinned recogniser weights into the app's assets, when this checkout has them."
+    source.set(
+        providers.gradleProperty("chesssnap.models.dir")
+            .map { rootProject.layout.projectDirectory.dir(it) }
+            .orElse(rootProject.layout.projectDirectory.dir("tools/recogniser-spike/models"))
+            // Absent rather than wrong when the directory is not there at all: a checkout without the
+            // weights is the normal case, not a broken build.
+            .filter { directory -> directory.asFile.isDirectory },
+    )
+    pins.set(rootProject.layout.projectDirectory.file("tools/recogniser-spike/model-pins.tsv"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/recogniser-models/assets"))
+}
+
+/**
+ * Refuses a release build that would ship without the recogniser's weights.
+ *
+ * A debug build may fall back to the fake recogniser: that is how the screens are developed and tested.
+ * A release may not — an APK that answers every photo with a stand-in board is worse than one that does
+ * not exist — so the weights, and the licence ruling they need, are a hard precondition of the release
+ * variant (ADR-0010).
+ */
+val requireRecogniserModels = tasks.register("requireRecogniserModels") {
+    group = "verification"
+    description = "Fails a release build that would ship without the recogniser's weights."
+    dependsOn(syncRecogniserModels)
+    val models = layout.buildDirectory.dir("generated/recogniser-models/assets/models")
+    val pins = rootProject.layout.projectDirectory.file("tools/recogniser-spike/model-pins.tsv")
+    doLast {
+        val directory = models.get().asFile
+        val expected = pins.asFile.readLines()
+            .map(String::trim)
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .map { it.substringBefore('\t') }
+        val absent = expected.filterNot { directory.resolve(it).isFile }
+        if (absent.isNotEmpty()) {
+            throw GradleException(
+                "a release build must carry the recogniser's weights, and ${absent.joinToString()} " +
+                    "is missing. Supply them with -Pchesssnap.models.dir= or put them in " +
+                    "tools/recogniser-spike/models; the Licence notice records the ruling their " +
+                    "training data needs before a release may ship them.",
+            )
+        }
+    }
+}
+
+// The one place a release could stop: every release variant's asset merge waits for the check.
+tasks.matching { it.name.startsWith("preRelease") }.configureEach { dependsOn(requireRecogniserModels) }
+
+/** The fixture photographs the instrumented accuracy test reads, taken from the spike's own set. */
+val syncSpikeFixtures = tasks.register<Sync>("syncSpikeFixtures") {
+    group = "build"
+    description = "Puts the spike's fixture photographs into the instrumented test's assets."
+    // Same rule as the weights: the directory registered with AGP is the assets root, so the photographs
+    // go in a `fixtures/` directory under it and land at `assets/fixtures/…` in the test APK.
+    into(layout.buildDirectory.dir("generated/spike-fixtures/androidTestAssets"))
+    into("fixtures") {
+        from(rootProject.file("tools/recogniser-spike/fixtures")) { include("*.jpg") }
+        // The manifest is the fixtures' expected Positions, and it lives beside them, not in their folder.
+        from(rootProject.file("tools/recogniser-spike/manifest.json"))
     }
 }
 

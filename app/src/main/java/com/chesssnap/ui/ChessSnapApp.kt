@@ -26,8 +26,9 @@ import kotlinx.coroutines.launch
  *
  * The recogniser, the camera and the gallery are parameters so that a screen test drives the whole
  * path through fakes, rather than stubbing CameraX, a permission dialog or a photo picker. The app
- * itself runs on [com.chesssnap.recognition.FakeBoardRecogniser] until the real recogniser lands
- * (#7) and on CameraX for the camera, which is what makes both routes work today.
+ * itself runs on the recogniser [com.chesssnap.recognition.boardRecogniser] picks — the real one when
+ * the build carries its weights, the fake otherwise — and on CameraX for the camera, which is what
+ * makes both routes work.
  */
 @Composable
 fun ChessSnapApp(
