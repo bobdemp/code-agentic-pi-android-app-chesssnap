@@ -18,3 +18,5 @@ rootProject.name = "ChessSnap"
 
 include(":app")
 include(":chess-core")
+
+include(":tools:licence-notice")

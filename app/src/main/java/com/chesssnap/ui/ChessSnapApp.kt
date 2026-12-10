@@ -3,10 +3,13 @@ package com.chesssnap.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.chesssnap.camera.CameraCapture
+import com.chesssnap.licence.LicenceNotice
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.Scan
 import com.chesssnap.scan.ScanFlow
@@ -16,6 +19,10 @@ import kotlinx.coroutines.launch
 /**
  * The screens, wired to the one seam: Capture asks for a photo — with the shutter or from the
  * gallery — [BoardRecogniser] reads the Scan, and Confirm shows what was read (ADR-0005).
+ *
+ * Licence notices opens over whichever screen the owner is on and comes back to it, so the Scan in
+ * progress is not lost by looking at what the app ships. Export carries its own row to the same
+ * screen once it exists.
  *
  * The recogniser, the camera and the gallery are parameters so that a screen test drives the whole
  * path through fakes, rather than stubbing CameraX, a permission dialog or a photo picker. The app
@@ -28,6 +35,9 @@ fun ChessSnapApp(
     cameraCapture: CameraCapture,
     modifier: Modifier = Modifier,
     galleryPicker: GalleryPicker = rememberGalleryPicker(),
+    // Null rather than a default that reads the asset: the notice is parsed when the owner opens it,
+    // not on the app's launch path. A screen test passes the notice it wants to see.
+    licenceNotice: LicenceNotice? = null,
 ) {
     val flow = remember(recogniser) { ScanFlow(recogniser) }
     val scope = rememberCoroutineScope()
@@ -35,9 +45,19 @@ fun ChessSnapApp(
     // it beyond composition means keeping the photo in a ViewModel, which no issue has claimed yet.
     val state by flow.state.collectAsState()
     val cameraState by cameraCapture.state.collectAsState()
+    var showingLicenceNotice by remember { mutableStateOf(false) }
 
     // A photo from the shutter and a photo from the gallery take the same path from here.
     val readScan: (Scan) -> Unit = { scan -> scope.launch { flow.onScan(scan) } }
+
+    if (showingLicenceNotice) {
+        LicenceNoticeScreen(
+            notice = licenceNotice ?: rememberLicenceNotice(),
+            onBack = { showingLicenceNotice = false },
+            modifier = modifier,
+        )
+        return
+    }
 
     when (val current = state) {
         ScanState.Choosing -> CaptureScreen(
@@ -47,6 +67,7 @@ fun ChessSnapApp(
             onTurnOnCamera = cameraCapture::ask,
             onOpenSettings = cameraCapture::openSettings,
             onChoosePhoto = { galleryPicker.pick(readScan) },
+            onShowLicenceNotice = { showingLicenceNotice = true },
             modifier = modifier,
         )
 

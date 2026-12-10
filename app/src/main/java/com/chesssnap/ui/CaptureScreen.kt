@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,6 +56,9 @@ import com.chesssnap.camera.CameraState
  * The composer is handed the state, the preview slot and the actions rather than the camera itself,
  * so a screen test drives each state and each control without camera hardware or a permission
  * dialog.
+ *
+ * The Licence notices affordance lives here because Capture is the screen every route passes
+ * through; Export carries its own "Licence notices" row (wireframe 5 in `app/docs/design/screens.md`).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,15 +69,27 @@ fun CaptureScreen(
     onTurnOnCamera: () -> Unit,
     onOpenSettings: () -> Unit,
     onChoosePhoto: () -> Unit,
+    onShowLicenceNotice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shutterDescription = stringResource(R.string.capture_shutter_description)
+    val licenceDescription = stringResource(R.string.licence_notice_action_description)
     val galleryDescription = stringResource(R.string.capture_gallery_description)
 
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.app_name)) })
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    TextButton(
+                        onClick = onShowLicenceNotice,
+                        modifier = Modifier.semantics { contentDescription = licenceDescription },
+                    ) {
+                        Text(stringResource(R.string.licence_notice_action_label))
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         Column(

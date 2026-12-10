@@ -1,6 +1,7 @@
 name: PR fast lane
 
-# The merge gate: lint, the :chess-core JVM tests and a debug APK, in about a minute.
+# The merge gate: lint, the :chess-core JVM tests, a debug APK and the Licence notice check, in
+# about a minute.
 # Instrumented tests deliberately stay out of this lane - an emulator on every pull request would
 # make merges depend on KVM - and run on `main` only (issue #11).
 
@@ -49,8 +50,10 @@ jobs:
           exit $missing
 
       # `android.builder.sdkDownload=false` in gradle.properties keeps it that way during the build.
+      # checkLicenceNotice regenerates the notices from the graph this build resolves and fails when
+      # the committed app/docs/THIRD-PARTY-NOTICES.md no longer matches it (ADR-0001).
       - name: Lint, test and assemble
-        run: ./gradlew lint :chess-core:test assembleDebug --stacktrace
+        run: ./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

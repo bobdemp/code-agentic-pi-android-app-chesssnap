@@ -29,7 +29,8 @@ present before it builds, and says so plainly when they are not.
 ./gradlew :chess-core:test     # pure-JVM tests, milliseconds
 ./gradlew :app:testDebugUnitTest   # the seam, the fake and the Scan→Confirm path, also on the JVM
 ./gradlew lint                 # Android lint
-./gradlew lint :chess-core:test assembleDebug   # exactly what CI runs on a pull request
+./gradlew licenceNotice        # regenerate the Licence notice from the resolved graph
+./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
 ```
 
 The `:app` screen tests are instrumented Compose tests (`:app:connectedDebugAndroidTest`), because
@@ -70,11 +71,34 @@ The gallery works the same way end to end. Until the real recogniser lands (#7) 
 every Scan with the fake's scripted read of the initial position, so the board Confirm shows is a
 stand-in, not a reading of your photo; the photo and the grid on it are real.
 
+## Licence notice
+
+[`app/docs/THIRD-PARTY-NOTICES.md`](app/docs/THIRD-PARTY-NOTICES.md) answers "what third-party code and models does
+this app ship, and under what licence?" — one row per component of the `:app` release runtime classpath,
+with the licence and source its own published metadata states, then a hand-maintained section recording
+model-weight provenance, the licence of the training data, and what ADR-0001 rules out.
+
+The library table is generated, never edited: `./gradlew licenceNotice` rewrites the document from the
+resolved dependency graph, and CI runs `./gradlew checkLicenceNotice`, which fails when the committed
+file no longer matches it — so a library that is added, removed or upgraded cannot go unrecorded. A
+component whose own metadata states no licence is not given a guess: generation fails and the licence
+goes in [`tools/licence-notice/licence-overrides.tsv`](tools/licence-notice/licence-overrides.tsv), a
+decision someone has to take.
+
+The model section is edited by hand in
+[`tools/licence-notice/model-notices.md`](tools/licence-notice/model-notices.md); no dependency graph can
+say where a weight file came from or which data trained it.
+
+The same document is shown in the app from the asset the build copies out of `app/docs/` — the screen
+reads the committed bytes, so the app and the repository cannot disagree. It opens from **Licences** in
+Capture's top bar today; Export (issue #10) carries the "Licence notices ›" row the wireframe shows, and
+the screen itself already takes its place.
+
 ## Pull-request lane
 
-`.github/workflows/pr.yml` runs lint, the `:chess-core` tests and `assembleDebug`, then uploads the
-debug APK as an artefact. Its check — **PR fast lane / Lint, chess-core tests and debug APK** — is
-the one branch protection must require, so a failure blocks the merge.
+`.github/workflows/pr.yml` runs lint, the `:chess-core` tests, the licence-notice tool's tests,
+`assembleDebug` and the Licence notice check, then uploads the debug APK as an artefact. Its check — **PR fast lane / Lint, chess-core tests
+and debug APK** — is the one branch protection must require, so a failure blocks the merge.
 
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
 merges depend on KVM. They run on `main` only, which issue #11 sets up.

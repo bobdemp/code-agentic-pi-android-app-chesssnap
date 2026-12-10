@@ -142,6 +142,21 @@ class ChessSnapAppTest {
     }
 
     @Test
+    fun theLicenceNoticeOpensOverCaptureAndBackReturnsToIt() {
+        launchApp(FakeBoardRecogniser(RecognitionResult.NoBoardFound))
+
+        compose.onNodeWithContentDescription(string(R.string.licence_notice_action_description)).performClick()
+
+        compose.onNodeWithText("Third-party notices").assertIsDisplayed()
+        compose.onNodeWithText("Libraries shipped in the app").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription(string(R.string.licence_notice_back_description)).performClick()
+
+        compose.onNodeWithContentDescription(string(R.string.capture_gallery_description)).assertIsDisplayed()
+        compose.onNodeWithText("Third-party notices").assertDoesNotExist()
+    }
+
+    @Test
     fun retakeGoesBackToTheCaptureScreen() {
         launchApp(FakeBoardRecogniser(RecognitionResult.NoBoardFound))
         chooseFromGallery()

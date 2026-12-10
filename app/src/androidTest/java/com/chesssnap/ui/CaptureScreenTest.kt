@@ -40,6 +40,7 @@ class CaptureScreenTest {
         onTurnOnCamera: () -> Unit = {},
         onOpenSettings: () -> Unit = {},
         onChoosePhoto: () -> Unit = {},
+        onShowLicenceNotice: () -> Unit = {},
     ) {
         compose.setContent {
             ChessSnapTheme {
@@ -50,6 +51,7 @@ class CaptureScreenTest {
                     onTurnOnCamera = onTurnOnCamera,
                     onOpenSettings = onOpenSettings,
                     onChoosePhoto = onChoosePhoto,
+                    onShowLicenceNotice = onShowLicenceNotice,
                 )
             }
         }
@@ -81,6 +83,7 @@ class CaptureScreenTest {
                     onTurnOnCamera = {},
                     onOpenSettings = {},
                     onChoosePhoto = {},
+                    onShowLicenceNotice = {},
                 )
             }
         }
@@ -172,5 +175,15 @@ class CaptureScreenTest {
             .assertIsEnabled()
         compose.onNodeWithContentDescription(string(R.string.capture_gallery_description))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun theLicenceNoticesAffordanceIsOnScreenAndLabelled() {
+        var opened = 0
+        showCapture(CameraState.Ready, onShowLicenceNotice = { opened++ })
+
+        compose.onNodeWithContentDescription(string(R.string.licence_notice_action_description)).performClick()
+
+        assertEquals(1, opened)
     }
 }
