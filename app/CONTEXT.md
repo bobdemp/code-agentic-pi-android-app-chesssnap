@@ -1,0 +1,95 @@
+# ChessSnap
+
+An Android app that reads a chess position from a photograph or a gallery image, shows it on an editable board, and exports it in a form other chess tools can open.
+
+## Language
+
+### The position
+
+**Position**:
+The chess facts the app holds about one moment: which piece stands on each square, whose turn it is, and the declared castling, en passant and move-counter fields. A Position is not a game: it carries no move history.
+_Avoid_: game, board state, setup, gamestate
+
+**Board**:
+The 8×8 grid of squares a Position is laid out on: what the camera saw and what the screen shows.
+_Avoid_: grid, snapshot, image
+
+**Square**:
+One of the 64 places on the Board, named in algebraic notation (`a1`–`h8`).
+_Avoid_: cell, tile, index
+
+**Side to move**:
+Which colour moves next in the Position. Read from nothing: the owner of the Position declares it.
+_Avoid_: turn, player, active colour
+
+**Castling rights**:
+For each colour, whether its king and each rook may still castle. Declared, never recognised, because a photograph cannot show whether a king has moved.
+_Avoid_: castling availability, castle flags
+
+**En passant target**:
+The square a pawn crossing it could be captured on, or none. Declared, never recognised.
+_Avoid_: en passant square, ep
+
+**Declared field**:
+A field of a Position that the owner states rather than the Recogniser reading it: side to move, castling rights, en passant target, and both move counters. Declared fields default to the empty FEN values rather than being guessed.
+_Avoid_: metadata, extras, options
+
+**Illegal Position**:
+A Position that could not have arisen in a real game: two kings of one colour, nine pawns, the side not to move in check, and so on. The app may warn about one; it must never refuse to hold or export one.
+_Avoid_: invalid board, broken position, error state
+
+### Reading the picture
+
+**Scan**:
+One photograph or gallery image chosen by the owner, and the single attempt to read a Position from it.
+_Avoid_: capture, shot, upload, import
+
+**Recogniser**:
+The component that turns a Scan into a Recognition result. Everything about boards, squares and pieces passes through it, so the rest of the app never knows how a position was read.
+_Avoid_: detector, model, ML, classifier, engine
+
+**Recognition result**:
+What a Scan produced. It is one of three things: **No Board Found** (no chessboard in the picture), **Unreadable Board** (a board is there, but its outline or grid could not be established), or a **Board Read** (64 squares read, each with a confidence).
+_Avoid_: prediction, inference, output
+
+**Board Read**:
+A successful recognition: a piece or an empty square for each of the 64 squares, a per-square **Confidence**, and the **Orientation** the board was read in.
+_Avoid_: success, match, hit
+
+**Confidence**:
+How sure the Recogniser is about one square. It never gates anything on its own; it points the owner at the squares most likely to be wrong.
+_Avoid_: score, probability, certainty
+
+**Orientation**:
+Which way round the Board is read: where White's first rank sits in the picture. A photograph cannot settle it, so it is proposed and always changeable.
+_Avoid_: rotation, flip, perspective
+
+**Correction**:
+An edit the owner makes to a Board after a Scan: changing a square's piece, moving one, clearing one, or flipping the Orientation.
+_Avoid_: fix, adjustment, tweak, edit
+
+**Fixture board**:
+A photograph of a real board whose Position is known, kept in the repository to measure how accurately the Recogniser reads. Accuracy is measured on these, and it is a number we report, not a test that fails a build.
+_Avoid_: test image, sample, dataset
+
+### Getting it out
+
+**Export**:
+A Position written in a notation another tool can open. The app exports two: FEN, and PGN carrying the Position with no moves.
+_Avoid_: save, output, download, share
+
+**FEN**:
+The standard single-line notation for a Position: piece placement, side to move, castling rights, en passant target, halfmove clock, fullmove number.
+_Avoid_: position string, fen string
+
+**PGN**:
+The standard notation for a chess game. A Position exports as a PGN with the position in its tags and no moves at all.
+_Avoid_: game file, pgn file
+
+**Share sheet**:
+The Android chooser an Export leaves through. The app writes nothing to storage and uploads nothing anywhere.
+_Avoid_: save dialog, export dialog
+
+**Licence notice**:
+The record of every third-party component and model the app ships, its licence, and where it came from. Shown in the app and committed to the repository.
+_Avoid_: credits, attributions, legal page
