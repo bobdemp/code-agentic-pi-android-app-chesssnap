@@ -137,3 +137,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.289
+
+## #7 — 06 · Licence notice: generated doc, in-app screen, CI check (issue-7-06-licence-notice-generated-doc-in-app-screen-ci-check, 2026-12-10T15-16-08Z)
+
+Session exported to: ignore_files/issue-7-06-licence-notice-generated-doc-in-app-screen-ci-check-2026-12-10T15-16-08Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261210T113929Z-10047/issue-7/sessions/2026-12-10T14-40-45-163Z_issue-7-20261210T113929Z-10047.jsonl
+ID: issue-7-20261210T113929Z-10047
+
+Messages
+Total: 198
+User: 1
+Assistant: 92
+Tools: 104 calls, 104 results
+
+Tokens
+Input: 11711743
+  Cached: 11481600 (98.0%)
+  Uncached: 230143
+Output: 112625
+Total: 11824368
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.079
