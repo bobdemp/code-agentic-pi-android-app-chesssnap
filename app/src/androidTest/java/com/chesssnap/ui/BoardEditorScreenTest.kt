@@ -58,7 +58,12 @@ class BoardEditorScreenTest {
 
     private fun quantity(id: Int, count: Int): String = context.resources.getQuantityString(id, count, count)
 
-    private fun show(board: RecognitionResult.BoardRead = read, onBack: () -> Unit = {}) {
+    private fun show(
+        board: RecognitionResult.BoardRead = read,
+        onBack: () -> Unit = {},
+        onShowPositionDetails: () -> Unit = {},
+        onShowExport: () -> Unit = {},
+    ) {
         compose.setContent {
             editor = remember { mutableStateOf(BoardEditorState.of(board)) }
             ChessSnapTheme {
@@ -66,6 +71,8 @@ class BoardEditorScreenTest {
                     state = editor.value,
                     onStateChange = { editor.value = it },
                     onBack = onBack,
+                    onShowPositionDetails = onShowPositionDetails,
+                    onShowExport = onShowExport,
                     modifier = Modifier,
                 )
             }
@@ -322,5 +329,18 @@ class BoardEditorScreenTest {
         tap(string(R.string.editor_back_description))
 
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun theEditorOffersPositionDetailsAndExportAsTwoWaysOn() {
+        var details = 0
+        var exports = 0
+        show(onShowPositionDetails = { details++ }, onShowExport = { exports++ })
+
+        tap(string(R.string.editor_position_details_description))
+        tap(string(R.string.editor_export_description))
+
+        assertEquals(1, details)
+        assertEquals(1, exports)
     }
 }

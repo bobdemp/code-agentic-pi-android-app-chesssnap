@@ -87,6 +87,8 @@ fun BoardEditorScreen(
     state: BoardEditorState,
     onStateChange: (BoardEditorState) -> Unit,
     onBack: () -> Unit,
+    onShowPositionDetails: () -> Unit,
+    onShowExport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val backDescription = stringResource(R.string.editor_back_description)
@@ -167,6 +169,27 @@ fun BoardEditorScreen(
                     description = R.string.editor_clear_board_description,
                     onClick = { onStateChange(state.clearBoard()) },
                     outlined = true,
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // The two ways on from the board: declare what a photograph could not show, and leave with
+            // the Position in the notation another tool can open.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
+                DescribedAction(
+                    label = R.string.editor_position_details_label,
+                    description = R.string.editor_position_details_description,
+                    onClick = onShowPositionDetails,
+                    outlined = true,
+                )
+                DescribedAction(
+                    label = R.string.editor_export_label,
+                    description = R.string.editor_export_description,
+                    onClick = onShowExport,
                 )
             }
         }

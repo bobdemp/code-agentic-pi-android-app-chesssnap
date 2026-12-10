@@ -72,6 +72,51 @@
     <string name="editor_initial_position_description">Initial position — replace the board with the starting position</string>
     <string name="editor_clear_board_label">Clear board</string>
     <string name="editor_clear_board_description">Clear board — empty every square</string>
+    <string name="editor_position_details_label">Position details</string>
+    <string name="editor_position_details_description">Position details — declare the side to move, castling rights, en passant target and move counters</string>
+    <string name="editor_export_label">Export</string>
+    <string name="editor_export_description">Export — copy or share this position as FEN or PGN</string>
+
+    <!-- Position details: the fields a photograph cannot show -->
+    <string name="position_details_title">Position details</string>
+    <string name="position_details_back_label">Back</string>
+    <string name="position_details_back_description">Back — return to the board you are correcting</string>
+    <string name="position_details_done_label">Done</string>
+    <string name="position_details_done_description">Done — keep these declarations and return to the board</string>
+    <string name="position_details_side_to_move_title">Side to move</string>
+    <string name="position_details_white_label">White</string>
+    <string name="position_details_black_label">Black</string>
+    <string name="position_details_side_to_move_description">%1$s to move</string>
+    <string name="position_details_castling_title">Castling rights</string>
+    <string name="position_details_white_king_side_label">White O-O</string>
+    <string name="position_details_white_queen_side_label">White O-O-O</string>
+    <string name="position_details_black_king_side_label">Black O-O</string>
+    <string name="position_details_black_queen_side_label">Black O-O-O</string>
+    <string name="position_details_castling_description">%1$s — this colour may still castle on that side</string>
+    <string name="position_details_en_passant_title">En passant target</string>
+    <string name="position_details_en_passant_none_label">None</string>
+    <string name="position_details_en_passant_none_description">None — this position has no en passant target</string>
+    <string name="position_details_en_passant_square_label">Square</string>
+    <string name="position_details_en_passant_change_description">En passant target — %1$s. Choose a square</string>
+    <string name="position_details_en_passant_square_description">En passant target %1$s</string>
+    <string name="position_details_halfmove_clock_label">Halfmove clock</string>
+    <string name="position_details_halfmove_clock_description">Halfmove clock — how many half moves since the last capture or pawn move</string>
+    <string name="position_details_fullmove_number_label">Fullmove number</string>
+    <string name="position_details_fullmove_number_description">Fullmove number — which move of the game this position is</string>
+    <string name="position_details_illegal_advisory">⚠ No real game could reach this position: %1$s. It is advisory only, so Done and Export still work.</string>
+
+    <!-- Export: the FEN and the PGN exactly as they leave the phone -->
+    <string name="export_title">Export</string>
+    <string name="export_back_label">Back</string>
+    <string name="export_back_description">Back — return to the board you are correcting</string>
+    <string name="export_fen_title">FEN</string>
+    <string name="export_pgn_title">PGN (position, no moves)</string>
+    <string name="export_copy_label">Copy</string>
+    <string name="export_copy_description">Copy the %1$s — put it on the clipboard</string>
+    <string name="export_share_label">Share…</string>
+    <string name="export_share_description">Share the %1$s — send it through the share sheet</string>
+    <string name="export_share_chooser_title">Share %1$s</string>
+    <string name="export_clip_label">ChessSnap %1$s</string>
 
     <!-- Licence notices -->
     <string name="licence_notice_title">Licence notices</string>

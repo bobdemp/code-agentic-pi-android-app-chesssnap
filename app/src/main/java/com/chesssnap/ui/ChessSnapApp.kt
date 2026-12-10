@@ -21,10 +21,11 @@ import kotlinx.coroutines.launch
  * The screens, wired to the one seam: Capture asks for a photo — with the shutter or from the
  * gallery — [BoardRecogniser] reads the Scan, Confirm shows what was read (ADR-0005), and Use board
  * hands it to the editor, which corrects the one Position everything downstream exports (ADR-0011).
+ * From the editor, Position details declares what a photograph cannot show and Export writes the same
+ * Position as FEN and PGN (ADR-0012); both come back to the board they were opened from.
  *
  * Licence notices opens over whichever screen the owner is on and comes back to it, so the Scan in
- * progress is not lost by looking at what the app ships. Export carries its own row to the same
- * screen once it exists.
+ * progress is not lost by looking at what the app ships — Capture and Export both lead there.
  *
  * The recogniser, the camera and the gallery are parameters so that a screen test drives the whole
  * path through fakes, rather than stubbing CameraX, a permission dialog or a photo picker. The app
@@ -52,6 +53,10 @@ fun ChessSnapApp(
     // The editor's state lives beside the Scan→Confirm state, for the same reason: no issue has claimed
     // a ViewModel yet, so turning the phone starts the whole path again at Capture.
     var editing by remember { mutableStateOf<BoardEditorState?>(null) }
+    // Position details and Export are opened over the editor and return to it: the board — and the
+    // Position every Correction made — is still there when the owner comes back.
+    var showingPositionDetails by remember { mutableStateOf(false) }
+    var showingExport by remember { mutableStateOf(false) }
 
     // A photo from the shutter and a photo from the gallery take the same path from here.
     val readScan: (Scan) -> Unit = { scan -> scope.launch { flow.onScan(scan) } }
@@ -68,10 +73,32 @@ fun ChessSnapApp(
     // Correcting the board takes the whole screen: it is the Position the owner is about to export.
     val editor = editing
     if (editor != null) {
+        if (showingExport) {
+            ExportScreen(
+                position = editor.position,
+                onBack = { showingExport = false },
+                onShowLicenceNotice = { showingLicenceNotice = true },
+                modifier = modifier,
+            )
+            return
+        }
+
+        if (showingPositionDetails) {
+            PositionDetailsScreen(
+                position = editor.position,
+                onPositionChange = { position -> editing = editing?.copy(position = position) },
+                onDone = { showingPositionDetails = false },
+                modifier = modifier,
+            )
+            return
+        }
+
         BoardEditorScreen(
             state = editor,
             onStateChange = { editing = it },
             onBack = { editing = null },
+            onShowPositionDetails = { showingPositionDetails = true },
+            onShowExport = { showingExport = true },
             modifier = modifier,
         )
         return
@@ -94,7 +121,11 @@ fun ChessSnapApp(
         is ScanState.Read -> ConfirmScreen(
             scan = current.scan,
             result = current.result,
-            onUseBoard = { board -> editing = BoardEditorState.of(board) },
+            onUseBoard = { board ->
+                editing = BoardEditorState.of(board)
+                showingPositionDetails = false
+                showingExport = false
+            },
             onRetake = flow::startAgain,
             onChooseAnother = { galleryPicker.pick(readScan) },
             modifier = modifier,

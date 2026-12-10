@@ -90,11 +90,15 @@ Two other bodies, same frame:
 │  ╰──╯╰──╯╰──╯╰──╯╰──╯╰──╯╰──╯ │
 ├────────────────────────────────┤
 │  [ Initial position ] [ Clear ]│
-│  [ FEN… ]  [ Position details ]│
+│  [ Position details ] [ Export ]│
 └────────────────────────────────┘
 ```
 
 Gestures: tap a square then a palette piece to place it (sticky — repeated taps place the same piece) · drag a piece to another square · drag a piece off the board to delete it · long-press to clear a square · rotate and flip in the top bar.
+
+The bottom row is the two ways on from the board: **Position details** declares what a photograph
+cannot show, and **Export** carries the Position out as FEN and as PGN. The mock above says `FEN…`; the
+screen says Export because both notations are offered there, and neither is a route to the other.
 
 ## 4. Position details
 
@@ -157,6 +161,6 @@ The two payloads are shown in full, never truncated, because the owner has to be
 
 **Licence notices** is not wireframed: it renders `app/docs/THIRD-PARTY-NOTICES.md` — the generated
 component table and the hand-maintained model section — as headings, paragraphs and rows, with a way
-back and nothing to decide. Export's "Licence notices ›" row is its way in; until Export exists
-(issue #10), the same screen opens from **Licences** in Capture's top bar, so the notice is reachable
-in the app today.
+back and nothing to decide. Export's **Licences** row is its way in, and the same screen opens from
+**Licences** in Capture's top bar: a legal record should be readable before a photograph is taken, as
+well as from the Position it belongs to. Both open it over the screen the owner is on and come back.
