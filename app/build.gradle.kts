@@ -1,4 +1,5 @@
 import java.security.MessageDigest
+import java.util.Properties
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -21,6 +22,84 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+/** What `keystore.properties` states, once it states everything a release build needs. */
+data class UploadSigning(
+    val storeFile: File,
+    val storePassword: String,
+    val keyAlias: String,
+    val keyPassword: String,
+)
+
+/** The release signing material, or why the build cannot sign a release. */
+sealed interface UploadSigningSetup {
+    data class Ready(val signing: UploadSigning) : UploadSigningSetup
+    data class Missing(val reason: String) : UploadSigningSetup
+}
+
+/**
+ * Reads the gitignored `keystore.properties` at the repository root (ADR-0006).
+ *
+ * The file, not Gradle, is where the path and passwords live: no secret is ever in this build, and a
+ * checkout without it is a normal checkout, not a broken one. A release build is the case that must
+ * stop, which `requireReleaseSigning` does — never with the debug key standing in, because a release
+ * signed with the wrong key is worse than no release.
+ */
+fun Project.uploadSigningSetup(): UploadSigningSetup {
+    val propertiesFile = rootProject.file("keystore.properties")
+    val handover = rootProject.file("app/docs/RELEASE.md")
+    val hint = "See $handover for the one-time keystore step and its custody."
+    if (!propertiesFile.isFile) {
+        return UploadSigningSetup.Missing(
+            "no keystore.properties at $propertiesFile, so a release would be unsigned. " +
+                "A release signed with the wrong key is worse than no release. $hint",
+        )
+    }
+
+    val properties = Properties()
+    propertiesFile.inputStream().use(properties::load)
+    fun stated(key: String) = properties.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() }
+
+    val absent = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").filter { stated(it) == null }
+    if (absent.isNotEmpty()) {
+        return UploadSigningSetup.Missing(
+            "$propertiesFile does not state ${absent.joinToString()}. $hint",
+        )
+    }
+
+    val storeFile = resolveStoreFile(stated("storeFile")!!)
+    if (!storeFile.isFile) {
+        return UploadSigningSetup.Missing(
+            "$propertiesFile names $storeFile, which is not a file. The keystore stays outside " +
+                "this repository and must be backed up: without it the owner cannot sign an update. $hint",
+        )
+    }
+
+    return UploadSigningSetup.Ready(
+        UploadSigning(
+            storeFile = storeFile,
+            storePassword = stated("storePassword")!!,
+            keyAlias = stated("keyAlias")!!,
+            keyPassword = stated("keyPassword")!!,
+        ),
+    )
+}
+
+/**
+ * A `storeFile` is absolute, relative to the repository root, or starts with `~` for the owner's home;
+ * the keystore lives outside the repository, so an absolute path is the normal case.
+ */
+fun Project.resolveStoreFile(value: String): File {
+    val home = System.getProperty("user.home")
+    val expanded = when {
+        value == "~" -> home
+        value.startsWith("~/") -> home + value.removePrefix("~")
+        else -> value
+    }
+    return if (File(expanded).isAbsolute) File(expanded) else rootProject.file(expanded)
+}
+
+val uploadSigningSetup = rootProject.uploadSigningSetup()
+
 android {
     namespace = "com.chesssnap"
 
@@ -38,6 +117,27 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // No signingConfig called "release" when the keystore is absent: the release build type then has
+    // nothing to sign with, and requireReleaseSigning stops the build before packaging.
+    signingConfigs {
+        (uploadSigningSetup as? UploadSigningSetup.Ready)?.let { ready ->
+            create("release") {
+                storeFile = ready.signing.storeFile
+                storePassword = ready.signing.storePassword
+                keyAlias = ready.signing.keyAlias
+                keyPassword = ready.signing.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            // Explicitly null rather than inherited: the debug key never stands in for the upload key.
+            signingConfig = (uploadSigningSetup as? UploadSigningSetup.Ready)
+                ?.let { signingConfigs.getByName("release") }
+        }
     }
 
     buildFeatures {
@@ -265,6 +365,26 @@ val requireRecogniserModels = tasks.register("requireRecogniserModels") {
 
 // The one place a release could stop: every release variant's asset merge waits for the check.
 tasks.matching { it.name.startsWith("preRelease") }.configureEach { dependsOn(requireRecogniserModels) }
+
+/**
+ * Refuses a release build that would be unsigned.
+ *
+ * Every route that packages a release waits here, including `assembleRelease` and `bundleRelease`
+ * invoked directly: the keystore is not optional, and an unsigned file in `build/outputs` is the one
+ * thing this check exists to make impossible.
+ */
+val requireReleaseSigning = tasks.register("requireReleaseSigning") {
+    group = "verification"
+    description = "Fails a release build that would be unsigned instead of signed with the upload keystore."
+    doLast {
+        when (val setup = rootProject.uploadSigningSetup()) {
+            is UploadSigningSetup.Missing -> throw GradleException(setup.reason)
+            is UploadSigningSetup.Ready -> Unit
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(requireReleaseSigning) }
 
 /** The fixture photographs the instrumented accuracy test reads, taken from the spike's own set. */
 val syncSpikeFixtures = tasks.register<Sync>("syncSpikeFixtures") {
