@@ -2,9 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
+        The camera is how a Scan starts (ADR-0008), and it is the only permission the app asks for.
         No INTERNET permission, ever (ADR-0003): reading happens on the device and nothing is
-        uploaded. Do not add <uses-permission> entries here without revisiting that decision.
+        uploaded or written to storage.
     -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- A phone without a camera is still a phone that reads a board from the gallery. -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
 
     <application
         android:allowBackup="false"

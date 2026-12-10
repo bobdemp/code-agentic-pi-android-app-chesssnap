@@ -46,7 +46,15 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.core)
+
+    // The camera route: CameraX's live preview and a still taken into memory (ADR-0008).
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
 
     // The seam and the Scan->Confirm path are plain Kotlin, so they test in milliseconds on a JVM.
     testImplementation(libs.kotlin.test.junit5)

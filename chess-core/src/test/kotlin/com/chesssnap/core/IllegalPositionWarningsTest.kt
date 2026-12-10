@@ -6,6 +6,8 @@ import kotlin.test.assertTrue
 
 class IllegalPositionWarningsTest {
 
+    private val INITIAL_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
     private data class IllegalCase(
         val description: String,
         val fen: String,
@@ -139,6 +141,20 @@ class IllegalPositionWarningsTest {
                 IllegalPositionReason.TOO_MANY_PAWNS,
             ),
             IllegalPositionWarnings.of(position).map { it.reason },
+        )
+    }
+
+    @Test
+    fun `the pawns on back ranks are named as advisory data, in algebraic order`() {
+        val position = Fen.parse("4k2P/8/8/8/8/8/8/p3K3 w - - 0 1")
+
+        assertEquals(
+            listOf(Square.of("a1"), Square.of("h8")),
+            IllegalPositionWarnings.backRankPawns(position.pieces),
+        )
+        assertEquals(
+            emptyList(),
+            IllegalPositionWarnings.backRankPawns(Fen.parse(INITIAL_POSITION).pieces),
         )
     }
 
