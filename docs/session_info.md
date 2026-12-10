@@ -221,3 +221,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.103
+
+## #10 — 09 · Position details and Export (issue-10-09-position-details-and-export, 2026-12-10T17-23-12Z)
+
+Session exported to: ignore_files/issue-10-09-position-details-and-export-2026-12-10T17-23-12Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261210T113929Z-10047/issue-10/sessions/2026-12-10T16-44-42-350Z_issue-10-20261210T113929Z-10047.jsonl
+ID: issue-10-20261210T113929Z-10047
+
+Messages
+Total: 245
+User: 1
+Assistant: 112
+Tools: 131 calls, 131 results
+
+Tokens
+Input: 13808116
+  Cached: 13363968 (96.8%)
+  Uncached: 444148
+Output: 157781
+Total: 13965897
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.110
