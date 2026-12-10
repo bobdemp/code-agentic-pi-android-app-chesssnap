@@ -2,10 +2,37 @@
 <resources>
     <string name="app_name">ChessSnap</string>
 
+    <!-- Capture -->
     <string name="capture_guidance">Fill the frame with the board</string>
     <string name="capture_preview_description">Camera preview area</string>
     <string name="capture_shutter_label">Shutter</string>
     <string name="capture_shutter_description">Shutter — take a photo of the board</string>
     <string name="capture_gallery_label">Gallery</string>
     <string name="capture_gallery_description">Gallery — choose a photo of a board</string>
+
+    <!-- Confirm board -->
+    <string name="confirm_title">Looks right?</string>
+    <string name="confirm_reading_message">Reading the board…</string>
+    <string name="confirm_no_board_message">We couldn\'t find a chessboard in this photo.</string>
+    <string name="confirm_unreadable_board_message">We found a chessboard but couldn\'t read its squares. Try again from another angle, with the whole board in frame and less glare.</string>
+    <string name="confirm_retake_label">Retake</string>
+    <string name="confirm_retake_description">Retake — photograph the board again</string>
+    <string name="confirm_choose_another_label">Choose another</string>
+    <string name="confirm_choose_another_description">Choose another — pick a different photo from the gallery</string>
+    <string name="confirm_use_board_label">Use board</string>
+    <string name="confirm_use_board_description">Use board — accept the board that was read</string>
+
+    <!-- The board a Scan was read as -->
+    <string name="confirm_orientation_white_at_bottom">Read with White\'s first rank at the bottom</string>
+    <string name="confirm_orientation_white_at_top">Read with White\'s first rank at the top</string>
+    <string name="confirm_square_description">%1$s, %2$s %3$s</string>
+    <string name="confirm_square_description_empty">%1$s, empty</string>
+    <string name="piece_colour_white">white</string>
+    <string name="piece_colour_black">black</string>
+    <string name="piece_king">king</string>
+    <string name="piece_queen">queen</string>
+    <string name="piece_rook">rook</string>
+    <string name="piece_bishop">bishop</string>
+    <string name="piece_knight">knight</string>
+    <string name="piece_pawn">pawn</string>
 </resources>
