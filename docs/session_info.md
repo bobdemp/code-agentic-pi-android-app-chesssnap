@@ -109,3 +109,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.114
+
+## #6 — 05 · Fixture boards and the recogniser spike, measured (issue-6-05-fixture-boards-and-the-recogniser-spike-measured, 2026-12-10T14-40-23Z)
+
+Session exported to: ignore_files/issue-6-05-fixture-boards-and-the-recogniser-spike-measured-2026-12-10T14-40-23Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261210T113929Z-10047/issue-6/sessions/2026-12-10T13-09-58-546Z_issue-6-20261210T113929Z-10047.jsonl
+ID: issue-6-20261210T113929Z-10047
+
+Messages
+Total: 490
+User: 1
+Assistant: 216
+Tools: 272 calls, 272 results
+
+Tokens
+Input: 34055580
+  Cached: 33449216 (98.2%)
+  Uncached: 606364
+Output: 282833
+Total: 34338413
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.289
