@@ -1,13 +1,15 @@
 package com.chesssnap.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
-
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.chesssnap.R
@@ -38,6 +40,8 @@ class ChessSnapAppTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun string(id: Int): String = context.getString(id)
+
+    private fun string(id: Int, vararg args: String): String = context.getString(id, *args)
 
     /** A gallery with one photo per pick, and no photo picker behind it. */
     private class ScriptedGallery(vararg photos: Scan) : GalleryPicker {
@@ -226,6 +230,94 @@ class ChessSnapAppTest {
 
         compose.onNodeWithContentDescription(string(R.string.capture_gallery_description)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.confirm_no_board_message)).assertDoesNotExist()
+    }
+
+    /** The path to the editor: a photo from the gallery, read, and its board accepted. */
+    private fun openTheEditor() {
+        launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
+        compose.onNodeWithText(string(R.string.editor_title)).assertIsDisplayed()
+    }
+
+    private fun click(description: String) = compose.onNodeWithContentDescription(description).performClick()
+
+    /** A control on a screen that scrolls: scrolled to before it is touched. */
+    private fun clickInList(description: String) =
+        compose.onNodeWithContentDescription(description).performScrollTo().performClick()
+
+    private fun type(description: String, text: String) {
+        compose.onNodeWithContentDescription(description).performScrollTo().performTextClearance()
+        compose.onNodeWithContentDescription(description).performTextInput(text)
+    }
+
+    @Test
+    fun whatPositionDetailsDeclaresIsWhatExportShows() {
+        openTheEditor()
+
+        click(string(R.string.editor_position_details_description))
+        compose.onNodeWithText(string(R.string.position_details_title)).assertIsDisplayed()
+
+        clickInList(string(R.string.position_details_side_to_move_description, string(R.string.position_details_black_label)))
+        clickInList(
+            string(
+                R.string.position_details_castling_description,
+                string(R.string.position_details_white_king_side_label),
+            ),
+        )
+        clickInList(
+            string(
+                R.string.position_details_en_passant_change_description,
+                string(R.string.position_details_en_passant_none_label),
+            ),
+        )
+        clickInList(string(R.string.position_details_en_passant_square_description, "e3"))
+        type(string(R.string.position_details_halfmove_clock_description), "5")
+        type(string(R.string.position_details_fullmove_number_description), "9")
+
+        clickInList(string(R.string.position_details_done_description))
+        compose.onNodeWithText(string(R.string.editor_title)).assertIsDisplayed()
+
+        click(string(R.string.editor_export_description))
+
+        // Every declaration made in Position details is in the FEN Export shows: side to move, the one
+        // castling right, the en passant target and both counters.
+        compose.onNodeWithText("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b K e3 5 9").assertIsDisplayed()
+        compose.onNodeWithText(
+            """
+            [SetUp "1"]
+            [FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b K e3 5 9"]
+
+            *
+            """.trimIndent(),
+        ).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun exportOpensOverTheEditorAndBackReturnsToTheBoard() {
+        openTheEditor()
+
+        click(string(R.string.editor_export_description))
+        compose.onNodeWithText(string(R.string.export_title)).assertIsDisplayed()
+
+        click(string(R.string.export_back_description))
+
+        compose.onNodeWithText(string(R.string.editor_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theLicenceNoticeOpensFromExportAndBackReturnsToIt() {
+        openTheEditor()
+        click(string(R.string.editor_export_description))
+
+        click(string(R.string.licence_notice_action_description))
+
+        compose.onNodeWithText("Third-party notices").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription(string(R.string.licence_notice_back_description)).performClick()
+
+        compose.onNodeWithText(string(R.string.export_title)).assertIsDisplayed()
     }
 
     @Test

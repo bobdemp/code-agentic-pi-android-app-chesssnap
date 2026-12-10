@@ -102,7 +102,25 @@ to another square to move it, or off the board to delete it. Rotate and Flip tur
 Position together. Squares the recogniser was unsure about carry a "?", and Next unclear steps through
 them, and only them, until none is left. Every one of those gestures has a tap-based equivalent, and each
 square, palette entry and control is labelled, so the editor works with a screen reader. Everything done
-here edits the one Position FEN and PGN will carry; Position details and Export arrive with issue #10.
+here edits the one Position FEN and PGN will carry.
+
+**Position details.** The form says what a photograph cannot show, all of it starting at the empty FEN
+values rather than a guess: the side to move, the four castling rights, an en passant target of none or
+one of the sixteen squares a pawn has just crossed, and the editable halfmove clock and fullmove number
+(`0` and `1`). A half-typed counter is left in the field and not declared, so the number in the field,
+the Position and the FEN stay one number. An Illegal Position — two kings of one colour, nine pawns, the
+side not to move in check, a pawn on a back rank — is advised about here and changes nothing else: Done
+and Export stay usable, because a deliberately constructed position is still its owner's to export.
+**Done** and Back return to the board.
+
+**Export.** The FEN and the PGN are shown in full and the screen scrolls rather than truncating, because
+the owner has to be able to check what is about to leave. The PGN carries the position and no moves —
+`[SetUp "1"]`, the `[FEN "…"]` tag and the result `*`. **Copy** puts that payload on the clipboard and
+**Share…** opens the system share sheet on it (`ACTION_SEND`, plain text, the payload as `EXTRA_TEXT`),
+and each notation has its own pair, so neither is a route to the other. What leaves is byte-for-byte
+what was shown, and nothing is written to storage: there is no file anywhere on the path, and a device
+test checks the app's file directories are unchanged after copying and sharing both notations.
+**Licences** opens the notice from here, as it does from Capture, and comes back.
 
 The gallery works the same way end to end. A build armed with the recogniser's weights reads the photo
 for real: OpenCV finds the board and its grid, and the two classifiers read the 64 squares, which read

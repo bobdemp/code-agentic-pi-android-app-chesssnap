@@ -23,9 +23,24 @@ internal fun DescribedAction(
     onClick: () -> Unit,
     outlined: Boolean = false,
 ) {
+    DescribedAction(
+        label = label,
+        description = stringResource(description),
+        onClick = onClick,
+        outlined = outlined,
+    )
+}
+
+/** [DescribedAction] whose description is a sentence already, such as "Copy the FEN — …". */
+@Composable
+internal fun DescribedAction(
+    @StringRes label: Int,
+    description: String,
+    onClick: () -> Unit,
+    outlined: Boolean = false,
+) {
     val text = stringResource(label)
-    val spoken = stringResource(description)
-    val modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }
+    val modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description }
 
     if (outlined) {
         OutlinedButton(onClick = onClick, modifier = modifier) { Text(text) }
