@@ -1,0 +1,10 @@
+# Licences a human decided, for components whose own published metadata states none.
+#
+# One row per component: coordinate<TAB>licence<TAB>source. This list is checked against the
+# resolved dependency graph like the notice itself: a row for a component that no longer ships fails
+# generation, so it cannot drift either. Verify before adding a row - the point of the file is the
+# look someone took, not the row.
+com.google.auto.value:auto-value-annotations	Apache-2.0	https://github.com/google/auto
+com.google.guava:failureaccess	Apache-2.0	https://github.com/google/guava
+com.google.guava:guava	Apache-2.0	https://github.com/google/guava
+com.google.guava:listenablefuture	Apache-2.0	https://github.com/google/guava

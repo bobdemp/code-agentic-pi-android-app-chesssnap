@@ -43,6 +43,13 @@
         <item quantity="other">%1$d squares were unclear</item>
     </plurals>
 
+    <!-- Licence notices -->
+    <string name="licence_notice_title">Licence notices</string>
+    <string name="licence_notice_action_label">Licences</string>
+    <string name="licence_notice_action_description">Licences — the third-party libraries and models ChessSnap ships</string>
+    <string name="licence_notice_back_label">Back</string>
+    <string name="licence_notice_back_description">Back — return to the previous screen</string>
+
     <!-- The board a Scan was read as -->
     <string name="confirm_orientation_white_at_bottom">Read with White\'s first rank at the bottom</string>
     <string name="confirm_orientation_white_at_top">Read with White\'s first rank at the top</string>

@@ -1,0 +1,191 @@
+package com.chesssnap.licence
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/**
+ * The Licence notice, as the app reads it: the committed document
+ * (`app/docs/THIRD-PARTY-NOTICES.md`, copied into assets at build time) parsed into the blocks a
+ * screen can show. The committed document itself is the subject, so a notice that stops being a
+ * notice fails here rather than on a phone.
+ */
+class LicenceNoticeTest {
+
+    private val committed = File(
+        requireNotNull(System.getProperty("licence.notice.dir")) { "licence.notice.dir is set by :app's build" },
+        "THIRD-PARTY-NOTICES.md",
+    ).readText()
+
+    private fun parse(markdown: String) = LicenceNotice.parse(markdown)
+
+    @Test
+    fun `the committed notice carries the title, both sections and a licence for every component`() {
+        val notice = parse(committed)
+
+        assertEquals("Third-party notices", notice.title)
+        val headings = notice.blocks.filterIsInstance<LicenceNotice.Block.Heading>().map { it.text }
+        assertTrue("Libraries shipped in the app" in headings, "headings were $headings")
+        assertTrue("Model weights and training data" in headings, "headings were $headings")
+
+        val table = notice.blocks.filterIsInstance<LicenceNotice.Block.Table>().first()
+        assertEquals(listOf("Component", "Version", "Licence", "Source"), table.header)
+        assertTrue(table.rows.size >= 50, "only ${table.rows.size} components listed")
+        assertTrue(table.rows.all { it.size == 4 })
+        assertTrue(table.rows.all { it[2].isNotBlank() }, "a component has no licence: $table.rows")
+        assertTrue(table.rows.all { it[3].isNotBlank() }, "a component has no source: $table.rows")
+        assertTrue(table.rows.any { it[0] == ":chess-core" && it[2] == "Apache-2.0" })
+        assertTrue(table.rows.any { it[0].startsWith("androidx.camera:camera-core") })
+    }
+
+    @Test
+    fun `the committed notice records the model provenance and the ADR-0001 rationale`() {
+        val notice = parse(committed)
+        val text = notice.blocks.joinToString("\n") { block ->
+            when (block) {
+                is LicenceNotice.Block.Heading -> block.text
+                is LicenceNotice.Block.Paragraph -> block.text
+                is LicenceNotice.Block.ListItems -> block.items.joinToString(" ") { it.text }
+                is LicenceNotice.Block.Table -> block.rows.joinToString(" ") { it.joinToString(" ") }
+            }
+        }
+
+        assertTrue("No model weights ship in this build" in text, "the notice does not say what ships")
+        assertTrue("ADR-0001" in text, "the notice does not carry the ADR-0001 rationale")
+        assertTrue("CC BY 4.0" in text, "the training-data licence is not recorded")
+        assertTrue("AGPL-3.0" in text, "what was ruled out is not recorded")
+        assertTrue("ChessReD" in text, "the non-commercial data that was ruled out is not recorded")
+    }
+
+    @Test
+    fun `a level-one heading is the title and later levels are headings in the body`() {
+        val notice = parse(
+            """
+            # Licence notices
+
+            ## Shipped
+
+            ### Models
+            """.trimIndent(),
+        )
+
+        assertEquals("Licence notices", notice.title)
+        assertEquals(
+            listOf(
+                LicenceNotice.Block.Heading(2, "Shipped"),
+                LicenceNotice.Block.Heading(3, "Models"),
+            ),
+            notice.blocks,
+        )
+    }
+
+    @Test
+    fun `wrapped source lines are one paragraph, not one per line`() {
+        val notice = parse(
+            """
+            # Notice
+
+            Regenerate this file with `./gradlew licenceNotice`, and CI
+            fails when it no longer matches.
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(LicenceNotice.Block.Paragraph("Regenerate this file with `./gradlew licenceNotice`, and CI fails when it no longer matches.")),
+            notice.blocks,
+        )
+    }
+
+    @Test
+    fun `a table row is a row, and the row that only separates header from body is not`() {
+        val notice = parse(
+            """
+            # Notice
+
+            | Component | Licence |
+            | --- | --- |
+            | com.example:a | MIT |
+            | com.example:b | Apache-2.0 |
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(
+                LicenceNotice.Block.Table(
+                    header = listOf("Component", "Licence"),
+                    rows = listOf(
+                        listOf("com.example:a", "MIT"),
+                        listOf("com.example:b", "Apache-2.0"),
+                    ),
+                ),
+            ),
+            notice.blocks,
+        )
+    }
+
+    @Test
+    fun `bulleted and numbered items keep the marker the document gave them`() {
+        val notice = parse(
+            """
+            # Notice
+
+            - first
+            - second
+
+            1. one
+            2. two
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(
+                LicenceNotice.Block.ListItems(
+                    listOf(LicenceNotice.Block.Item("•", "first"), LicenceNotice.Block.Item("•", "second")),
+                ),
+                LicenceNotice.Block.ListItems(
+                    listOf(LicenceNotice.Block.Item("1.", "one"), LicenceNotice.Block.Item("2.", "two")),
+                ),
+            ),
+            notice.blocks,
+        )
+    }
+
+    @Test
+    fun `a list item wrapped over two lines is still one item`() {
+        val notice = parse(
+            """
+            # Notice
+
+            - first item, written
+              over two lines
+            - second item
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(
+                LicenceNotice.Block.ListItems(
+                    listOf(
+                        LicenceNotice.Block.Item("•", "first item, written over two lines"),
+                        LicenceNotice.Block.Item("•", "second item"),
+                    ),
+                ),
+            ),
+            notice.blocks,
+        )
+    }
+
+    @Test
+    fun `line endings a checkout rewrote do not change what the notice says`() {
+        assertEquals(parse(committed), parse(committed.replace("\n", "\r\n")))
+    }
+
+    @Test
+    fun `a document with no title is not a notice, and says so`() {
+        val failure = assertFailsWith<IllegalArgumentException> { parse("Libraries\n\n| Component |\n") }
+
+        assertTrue(failure.message!!.contains("title"), failure.message)
+    }
+}

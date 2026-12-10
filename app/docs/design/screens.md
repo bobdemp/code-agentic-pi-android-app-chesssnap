@@ -1,6 +1,9 @@
 # ChessSnap — UI mocks (wireframes)
 
-Five screens. These are structure, not styling: Material 3 will decide type, colour and elevation. Each screen is one composable and should be built to these wireframes; rendered screenshots for the client land in this directory once the shell exists.
+Five screens, plus one legal record that is read rather than designed: the Licence notices screen
+(note under Export). These are structure, not styling: Material 3 will decide type, colour and elevation.
+Each screen is one composable and should be built to these wireframes; rendered screenshots for the
+client land in this directory once the shell exists.
 
 ## 1. Capture
 
@@ -151,3 +154,9 @@ Every field here is declared, not recognised, and defaults to the empty FEN valu
 ```
 
 The two payloads are shown in full, never truncated, because the owner has to be able to check what leaves the phone.
+
+**Licence notices** is not wireframed: it renders `app/docs/THIRD-PARTY-NOTICES.md` — the generated
+component table and the hand-maintained model section — as headings, paragraphs and rows, with a way
+back and nothing to decide. Export's "Licence notices ›" row is its way in; until Export exists
+(issue #10), the same screen opens from **Licences** in Capture's top bar, so the notice is reachable
+in the app today.
