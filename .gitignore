@@ -1,2 +1,22 @@
-#Enviroment variables 
 .env
+
+# Gradle
+.gradle/
+build/
+**/build/
+.kotlin/
+
+# Android tooling
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing material never enters the repository (ADR-0006)
+keystore.properties
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml

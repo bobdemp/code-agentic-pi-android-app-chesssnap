@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A pawn on a 108dp adaptive-icon canvas; the launcher supplies the background colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFF7EA"
+        android:pathData="M44,34 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 z" />
+    <path
+        android:fillColor="#FFF7EA"
+        android:pathData="M45,45 L63,45 L68,68 L40,68 Z" />
+    <path
+        android:fillColor="#FFF7EA"
+        android:pathData="M36,68 L72,68 L74,80 L34,80 Z" />
+</vector>

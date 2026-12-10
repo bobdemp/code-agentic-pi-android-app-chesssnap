@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keeps the pre-Compose window dark in dark mode, so the shell does not flash light. -->
+    <style name="Theme.ChessSnap" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>
