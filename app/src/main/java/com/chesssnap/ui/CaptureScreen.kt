@@ -41,16 +41,19 @@ import androidx.compose.ui.unit.dp
 import com.chesssnap.R
 
 /**
- * The Capture screen shell (wireframe 1 in `app/docs/design/screens.md`).
+ * The Capture screen (wireframe 1 in `app/docs/design/screens.md`).
  *
- * It is the application's launch screen: title, an empty preview area with a board guide frame,
- * the guidance line, and the shutter and gallery affordances. Neither affordance does anything
- * yet — camera capture and the gallery picker arrive with issue #4 — but both stay real,
- * screen-reader-usable buttons so the shell is testable on a virtualised phone as it stands.
+ * It is the application's launch screen: title, an empty preview area with a board guide frame, the
+ * guidance line, and the shutter and gallery affordances. The gallery asks its host for a photo with
+ * [onChoosePhoto], and the host hands back a Scan; the shutter stays a real, screen-reader-usable
+ * button until the camera arrives (#5).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CaptureScreen(modifier: Modifier = Modifier) {
+fun CaptureScreen(
+    onChoosePhoto: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val shutterDescription = stringResource(R.string.capture_shutter_description)
     val galleryDescription = stringResource(R.string.capture_gallery_description)
 
@@ -84,7 +87,7 @@ fun CaptureScreen(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
-                    // TODO(#4): open the camera and scan the framed board.
+                    // TODO(#5): open the camera and scan the framed board.
                     onClick = {},
                     modifier = Modifier.semantics(mergeDescendants = true) {
                         contentDescription = shutterDescription
@@ -96,8 +99,7 @@ fun CaptureScreen(modifier: Modifier = Modifier) {
                 }
 
                 OutlinedButton(
-                    // TODO(#4): open the system photo picker and scan the chosen image.
-                    onClick = {},
+                    onClick = onChoosePhoto,
                     modifier = Modifier.semantics(mergeDescendants = true) {
                         contentDescription = galleryDescription
                     },
