@@ -34,14 +34,44 @@
     <string name="confirm_use_board_description">Use board — accept the board that was read</string>
     <string name="confirm_photo_description">The photo, with the detected board outlined and an 8 by 8 grid drawn over it</string>
     <string name="confirm_photo_unavailable_description">The photo couldn\'t be shown. The board that was read is shown instead.</string>
-    <string name="confirm_rotate_label">Rotate</string>
-    <string name="confirm_rotate_description">Rotate — turn the board half a turn</string>
-    <string name="confirm_flip_label">Flip</string>
-    <string name="confirm_flip_description">Flip — turn the board half a turn, to see it from the other side</string>
     <plurals name="confirm_unclear_squares">
         <item quantity="one">%1$d square was unclear</item>
         <item quantity="other">%1$d squares were unclear</item>
     </plurals>
+
+    <!-- The board, wherever it is shown: Confirm and the editor rotate and flip it the same way -->
+    <string name="board_rotate_label">Rotate</string>
+    <string name="board_rotate_description">Rotate — turn the board half a turn</string>
+    <string name="board_flip_label">Flip</string>
+    <string name="board_flip_description">Flip — turn the board half a turn, to see it from the other side</string>
+
+    <!-- Board editor -->
+    <string name="editor_title">Correct the board</string>
+    <string name="editor_back_label">Back</string>
+    <string name="editor_back_description">Back — return to the board that was read</string>
+    <string name="editor_orientation_white_at_bottom">White\'s first rank at the bottom</string>
+    <string name="editor_orientation_white_at_top">White\'s first rank at the top</string>
+    <string name="editor_square_description_unclear">%1$s, unclear</string>
+    <string name="editor_unclear_marker">?</string>
+    <string name="editor_square_select_action">select this square</string>
+    <string name="editor_square_place_action">place the brush here</string>
+    <string name="editor_square_clear_action">clear this square</string>
+    <string name="editor_next_unclear_label">Next unclear</string>
+    <string name="editor_next_unclear_description">Next unclear — go to the next square the recogniser was unsure about</string>
+    <string name="editor_checking_square">%1$s is still to check</string>
+    <string name="editor_no_unclear_squares">No squares to check</string>
+    <plurals name="editor_unclear_squares">
+        <item quantity="one">%1$d square still to check</item>
+        <item quantity="other">%1$d squares still to check</item>
+    </plurals>
+    <string name="editor_palette_title">Piece palette</string>
+    <string name="editor_palette_piece_description">Place a %1$s %2$s — this brush stays chosen, so tap each square it goes on</string>
+    <string name="editor_palette_empty_label">Empty</string>
+    <string name="editor_palette_empty_description">Empty brush — tap a square to clear it, and keep tapping to clear more</string>
+    <string name="editor_initial_position_label">Initial position</string>
+    <string name="editor_initial_position_description">Initial position — replace the board with the starting position</string>
+    <string name="editor_clear_board_label">Clear board</string>
+    <string name="editor_clear_board_description">Clear board — empty every square</string>
 
     <!-- Licence notices -->
     <string name="licence_notice_title">Licence notices</string>

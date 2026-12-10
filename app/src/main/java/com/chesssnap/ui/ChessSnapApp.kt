@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.chesssnap.camera.CameraCapture
+import com.chesssnap.editor.BoardEditorState
 import com.chesssnap.licence.LicenceNotice
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.Scan
@@ -18,7 +19,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The screens, wired to the one seam: Capture asks for a photo — with the shutter or from the
- * gallery — [BoardRecogniser] reads the Scan, and Confirm shows what was read (ADR-0005).
+ * gallery — [BoardRecogniser] reads the Scan, Confirm shows what was read (ADR-0005), and Use board
+ * hands it to the editor, which corrects the one Position everything downstream exports (ADR-0011).
  *
  * Licence notices opens over whichever screen the owner is on and comes back to it, so the Scan in
  * progress is not lost by looking at what the app ships. Export carries its own row to the same
@@ -47,6 +49,9 @@ fun ChessSnapApp(
     val state by flow.state.collectAsState()
     val cameraState by cameraCapture.state.collectAsState()
     var showingLicenceNotice by remember { mutableStateOf(false) }
+    // The editor's state lives beside the Scan→Confirm state, for the same reason: no issue has claimed
+    // a ViewModel yet, so turning the phone starts the whole path again at Capture.
+    var editing by remember { mutableStateOf<BoardEditorState?>(null) }
 
     // A photo from the shutter and a photo from the gallery take the same path from here.
     val readScan: (Scan) -> Unit = { scan -> scope.launch { flow.onScan(scan) } }
@@ -55,6 +60,18 @@ fun ChessSnapApp(
         LicenceNoticeScreen(
             notice = licenceNotice ?: rememberLicenceNotice(),
             onBack = { showingLicenceNotice = false },
+            modifier = modifier,
+        )
+        return
+    }
+
+    // Correcting the board takes the whole screen: it is the Position the owner is about to export.
+    val editor = editing
+    if (editor != null) {
+        BoardEditorScreen(
+            state = editor,
+            onStateChange = { editing = it },
+            onBack = { editing = null },
             modifier = modifier,
         )
         return
@@ -77,8 +94,7 @@ fun ChessSnapApp(
         is ScanState.Read -> ConfirmScreen(
             scan = current.scan,
             result = current.result,
-            // TODO(#8): open the board editor with the board that was confirmed.
-            onUseBoard = {},
+            onUseBoard = { board -> editing = BoardEditorState.of(board) },
             onRetake = flow::startAgain,
             onChooseAnother = { galleryPicker.pick(readScan) },
             modifier = modifier,

@@ -41,6 +41,18 @@ class UnclearSquaresTest {
     }
 
     @Test
+    fun `unclear squares can be found from their Confidences alone`() {
+        val confidences = mapOf(
+            Square.of("h1") to Confidence(0.1f),
+            Square.of("e4") to Confidence(0.9f),
+            Square.of("a8") to Confidence(0.2f),
+            Square.of("d5") to Confidence(0.5f),
+        )
+
+        assertEquals(listOf(Square.of("a8"), Square.of("h1")), UnclearSquares.ofConfidences(confidences))
+    }
+
+    @Test
     fun `the count of unclear squares is what the owner is shown`() {
         val board = ScriptedBoard.of(emptyMap(), confidence = Confidence(0.3f))
 

@@ -80,6 +80,10 @@ _Avoid_: rotation, flip, perspective
 An edit the owner makes to a Board after a Scan: changing a square's piece, moving one, clearing one, or flipping the Orientation.
 _Avoid_: fix, adjustment, tweak, edit
 
+**Brush**:
+What the editor will put on the next square tapped: one of the twelve pieces, the empty brush that clears, or no Brush at all, which only points at the square. A Brush is sticky — it stays chosen until another is — so placing several of the same piece is one pick.
+_Avoid_: tool, mode, cursor, selection
+
 **Fixture board**:
 A photograph of a real board whose Position is known, kept in the repository to measure how accurately the Recogniser reads. Accuracy is measured on these, and it is a number we report, not a test that fails a build.
 _Avoid_: test image, sample, dataset

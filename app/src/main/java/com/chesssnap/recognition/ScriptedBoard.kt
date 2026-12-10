@@ -1,8 +1,7 @@
 package com.chesssnap.recognition
 
-import com.chesssnap.core.Color
 import com.chesssnap.core.Piece
-import com.chesssnap.core.PieceType
+import com.chesssnap.core.Position
 import com.chesssnap.core.Square
 
 /**
@@ -36,27 +35,7 @@ object ScriptedBoard {
     )
 
     /** A photo of a board in the initial position, read as White at the bottom. */
-    val initialPosition: RecognitionResult.BoardRead by lazy { of(initialPositionPieces) }
-
-    private val backRank = listOf(
-        PieceType.ROOK,
-        PieceType.KNIGHT,
-        PieceType.BISHOP,
-        PieceType.QUEEN,
-        PieceType.KING,
-        PieceType.BISHOP,
-        PieceType.KNIGHT,
-        PieceType.ROOK,
-    )
-
-    private val initialPositionPieces: Map<Square, Piece> = buildMap {
-        for (file in 0..7) {
-            put(Square(file = file, rank = 0), Piece(Color.WHITE, backRank[file]))
-            put(Square(file = file, rank = 1), Piece(Color.WHITE, PieceType.PAWN))
-            put(Square(file = file, rank = 6), Piece(Color.BLACK, PieceType.PAWN))
-            put(Square(file = file, rank = 7), Piece(Color.BLACK, backRank[file]))
-        }
-    }
+    val initialPosition: RecognitionResult.BoardRead by lazy { of(Position.initial().pieces) }
 
     private val allSquares: List<Square> = (0..7).flatMap { rank ->
         (0..7).map { file -> Square(file = file, rank = rank) }

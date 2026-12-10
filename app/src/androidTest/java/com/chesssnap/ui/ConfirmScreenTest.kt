@@ -116,8 +116,8 @@ class ConfirmScreenTest {
             .assertDoesNotExist()
         // The photo is the board view now; the glyph board is only what a broken photo falls back to.
         compose.onNodeWithContentDescription("a1, white rook").assertDoesNotExist()
-        compose.onNodeWithContentDescription(string(R.string.confirm_rotate_description)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(string(R.string.confirm_flip_description)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.board_flip_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
     }
 
@@ -183,7 +183,7 @@ class ConfirmScreenTest {
         var used: RecognitionResult.BoardRead? = null
         showConfirm(read, onUseBoard = { used = it })
 
-        click(R.string.confirm_rotate_description)
+        click(R.string.board_rotate_description)
 
         compose.onNodeWithText(string(R.string.confirm_orientation_white_at_top)).assertIsDisplayed()
 
@@ -202,7 +202,7 @@ class ConfirmScreenTest {
         var used: RecognitionResult.BoardRead? = null
         showConfirm(read, onUseBoard = { used = it })
 
-        click(R.string.confirm_flip_description)
+        click(R.string.board_flip_description)
 
         compose.onNodeWithText(string(R.string.confirm_orientation_white_at_top)).assertIsDisplayed()
 
@@ -217,8 +217,8 @@ class ConfirmScreenTest {
         var used: RecognitionResult.BoardRead? = null
         showConfirm(read, onUseBoard = { used = it })
 
-        click(R.string.confirm_rotate_description)
-        click(R.string.confirm_flip_description)
+        click(R.string.board_rotate_description)
+        click(R.string.board_flip_description)
 
         compose.onNodeWithText(string(R.string.confirm_orientation_white_at_bottom)).assertIsDisplayed()
 

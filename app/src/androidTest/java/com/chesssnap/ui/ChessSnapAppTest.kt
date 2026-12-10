@@ -15,6 +15,7 @@ import com.chesssnap.camera.CameraState
 import com.chesssnap.camera.ScriptedCamera
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.FakeBoardRecogniser
+import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.ScriptedBoard
@@ -116,6 +117,65 @@ class ChessSnapAppTest {
         compose.onNodeWithContentDescription("e4, empty").assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_retake_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun useBoardOpensTheEditorOnTheBoardThatWasRead() {
+        launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
+
+        compose.onNodeWithText(string(R.string.editor_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription("a1, white rook").assertIsDisplayed()
+        compose.onNodeWithContentDescription("e8, black king").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.editor_clear_board_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theEditorOpensTheWayRoundConfirmProposedTheBoard() {
+        // Read from the Black side: Confirm proposes White at the bottom, and the editor has to agree
+        // with the board it handed on, not with the read as it arrived (ADR-0009, ADR-0011).
+        val readFromTheBlackSide = ScriptedBoard.of(
+            ScriptedBoard.initialPosition.pieces,
+            orientation = Orientation.WHITE_AT_TOP,
+        )
+        launchApp(FakeBoardRecogniser(readFromTheBlackSide))
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
+
+        compose.onNodeWithText(string(R.string.editor_orientation_white_at_bottom)).assertIsDisplayed()
+        // Half a turn from the read as it arrived: Black's back rank is now the one named rank 1.
+        compose.onNodeWithContentDescription("a1, black rook").assertIsDisplayed()
+    }
+
+    @Test
+    fun theEditorOpensTheWayRoundConfirmWasTurned() {
+        launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+
+        compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
+
+        compose.onNodeWithText(string(R.string.editor_orientation_white_at_top)).assertIsDisplayed()
+        compose.onNodeWithContentDescription("a1, black rook").assertIsDisplayed()
+    }
+
+    @Test
+    fun backFromTheEditorReturnsToConfirmWithTheBoardStillOnScreen() {
+        launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
+
+        compose.onNodeWithContentDescription(string(R.string.editor_back_description)).performClick()
+
+        compose.onNodeWithText(string(R.string.confirm_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
     }
 
     @Test
