@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Fetch the two candidate classifiers once.  The spike itself performs no network access.
+#
+# The weights are deliberately not committed: 166 MB of binaries do not belong in the repo.
+# Run this before `run_spike.py`.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+mkdir -p models/chesscog/piece models/chesscog/occupancy
+
+fetch() {
+  local url="$1" destination="$2"
+  if [[ -f "$destination" ]]; then
+    echo "already present: $destination"
+  else
+    echo "downloading $destination"
+    curl -fSL --retry 3 --retry-delay 2 -o "$destination" "$url"
+  fi
+}
+
+fetch \
+  "https://huggingface.co/3v3r51nc3/zochess-piece-models/resolve/main/classifier/piece_classifier.onnx" \
+  "models/zochess-piece-classifier.onnx"
+
+fetch \
+  "https://github.com/georg-wolflein/chesscog/releases/download/0.1.0/piece_classifier.zip" \
+  "models/chesscog-piece-classifier.zip"
+fetch \
+  "https://github.com/georg-wolflein/chesscog/releases/download/0.1.0/occupancy_classifier.zip" \
+  "models/chesscog-occupancy-classifier.zip"
+
+if [[ ! -f models/chesscog/piece/InceptionV3.pt ]]; then
+  unzip -q -o models/chesscog-piece-classifier.zip -d models/chesscog/piece
+fi
+if [[ ! -f models/chesscog/occupancy/ResNet.pt ]]; then
+  unzip -q -o models/chesscog-occupancy-classifier.zip -d models/chesscog/occupancy
+fi
+
+echo "checking checksums ..."
+(
+  cd models
+  sha256sum -c <<'EOF'
+1db5971897dfc826bfbc6c0359068469605314d6a3d974fe5e324da909e74b2e  zochess-piece-classifier.onnx
+7f6ee7ae8d18423a325ed2862ab2db36a97d72e7b29dfe7f325fef9318b1b4ba  chesscog/piece/InceptionV3.pt
+3bacbf8ac88b0bfd15e7b4806e8c0b2bc5de7f903fe133fdb34cd1d7094ad64b  chesscog/occupancy/ResNet.pt
+EOF
+)
+
+echo "models ready"
