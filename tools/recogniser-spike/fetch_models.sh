@@ -47,3 +47,7 @@ EOF
 )
 
 echo "models ready"
+echo
+echo "One weight file is not downloaded: the occupancy classifier is a PyTorch checkpoint, which no phone"
+echo "can load, so it is exported to ONNX once by export_occupancy_onnx.py. That export is what the app"
+echo "ships; see README.md."

@@ -48,6 +48,14 @@ _Avoid_: capture, shot, upload, import
 The component that turns a Scan into a Recognition result. Everything about boards, squares and pieces passes through it, so the rest of the app never knows how a position was read.
 _Avoid_: detector, model, ML, classifier, engine
 
+**Weights**:
+The model files a build supplies to the Recogniser, and the only model files the app has: one decides whether a square holds a piece at all, the other names the piece. Their provenance, the licence of the data that trained them and their pins are in the Licence notice, and they are not committed to this repository.
+_Avoid_: model, checkpoint, ML files, assets
+
+**Classifier**:
+One of the two parts of the Recogniser that reads squares with the Weights: the occupancy classifier says whether a piece is there, the piece classifier says which. A classifier is never the Recogniser itself.
+_Avoid_: model, network, engine
+
 **Recognition result**:
 What a Scan produced. It is one of three things: **No Board Found** (no chessboard in the picture), **Unreadable Board** (a board is there, but its outline or grid could not be established), or a **Board Read** (64 squares read, each with a confidence).
 _Avoid_: prediction, inference, output

@@ -1,0 +1,192 @@
+package com.chesssnap.recognition
+
+import com.chesssnap.core.Square
+import org.opencv.core.Mat
+import org.opencv.core.MatOfByte
+import org.opencv.imgcodecs.Imgcodecs
+import org.opencv.imgproc.Imgproc
+
+/**
+ * The weights the real recogniser loads: two ONNX files, and nothing else.
+ *
+ * They are the pair the spike chose and measured (ADR-0010): zochess's MIT DINOv2-small piece
+ * classifier, and chesscog's MIT occupancy classifier exported to ONNX. Where they come from, what
+ * trained them and the ruling their training data needs are recorded in the Licence notice, and a build
+ * supplies them through `syncRecogniserModels`; no weight file is committed.
+ */
+class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
+
+    companion object {
+
+        /** The adopted piece classifier: twelve pieces, int8, 25 MB. */
+        const val PIECE_FILE = "zochess-piece-classifier.onnx"
+
+        /** The adopted occupancy classifier: empty or occupied, int8, 11 MB. */
+        const val OCCUPANCY_FILE = "occupancy-classifier-int8.onnx"
+
+        /** The asset directory a build puts both of them in. */
+        const val ASSET_DIRECTORY = "models"
+    }
+}
+
+/**
+ * The real recogniser behind the [BoardRecogniser] seam (ADR-0005): the one piece of app code that
+ * touches pixels, OpenCV, ONNX Runtime and the model files.
+ *
+ * It is the pipeline the spike pinned and measured (#6), in the order it pinned it:
+ *
+ * 1. [BoardGeometry] finds the playing surface and its eight-by-eight grid in the photo, or says which
+ *    way it failed: no board at all, or a board whose grid never came out.
+ * 2. The surface is warped to a square canvas, and the 64 squares are cropped from it twice: the
+ *    occupancy crop asks whether a piece stands there, and the piece crop asks which piece it is.
+ * 3. Each square becomes a [ReadSquare]: a piece or an empty square, with a [Confidence] that is the
+ *    product of the two classifiers' probabilities — how sure the reading is of the whole square, not
+ *    just of the label.
+ *
+ * The Orientation is proposed as [Orientation.WHITE_AT_BOTTOM]: a photograph cannot settle which way
+ * round the board is (ADR-0002), and Confirm turns the reading when that would put a pawn on a back
+ * rank. Nothing here decides anything about a Position.
+ */
+class RealBoardRecogniser(weights: RecogniserWeights) : BoardRecogniser, AutoCloseable {
+
+    // The sessions — and the read of the weights — are made on the first board that is read, not when
+    // the recogniser is built: a photo with no board, or one whose grid never came out, is answered
+    // without a model, and a phone that never takes a photo never pays for one.
+    private val pieceSession = lazy { PieceClassifier(weights.piece) }
+    private val occupancySession = lazy { OccupancyClassifier(weights.occupancy) }
+
+    private val pieces: PieceClassifier get() = pieceSession.value
+    private val occupancy: OccupancyClassifier get() = occupancySession.value
+
+    override fun recognise(scan: Scan): RecognitionResult {
+        // Bytes no decoder can read are not a board anybody can read either: Unreadable Board is the only
+        // outcome left, and it sends the owner to retake, which is the useful instruction.
+        val image = decode(scan) ?: return RecognitionResult.UnreadableBoard
+        try {
+            return when (val search = BoardGeometry.findBoard(image)) {
+                is BoardSearch.Found -> readBoard(image, search)
+                // A photo with nothing board-shaped in it: stop looking for a board in this one.
+                BoardSearch.NoBoardFound -> RecognitionResult.NoBoardFound
+                // A board-shaped outline without a readable grid: the board is there, this photo is not
+                // a reading of it. Confirm says which, in different words, so the owner knows to retake.
+                is BoardSearch.GridNotEstablished -> RecognitionResult.UnreadableBoard
+            }
+        } finally {
+            image.release()
+        }
+    }
+
+    /** The photo's bytes as a BGR image, or null when nothing can be decoded from them. */
+    private fun decode(scan: Scan): Mat? {
+        val bytes = MatOfByte(*scan.image)
+        try {
+            val image = Imgcodecs.imdecode(bytes, Imgcodecs.IMREAD_COLOR)
+            if (image.empty()) {
+                image.release()
+                return null
+            }
+            return image
+        } finally {
+            bytes.release()
+        }
+    }
+
+    private fun readBoard(image: Mat, found: BoardSearch.Found): RecognitionResult {
+        val warp = BoardGeometry.warpBoard(image, found.quad)
+        try {
+            val rgb = Mat()
+            Imgproc.cvtColor(warp, rgb, Imgproc.COLOR_BGR2RGB)
+            try {
+                return RecognitionResult.BoardRead(
+                    quad = found.quad.asBoardQuad(image.width(), image.height()),
+                    squares = readSquares(rgb, found.tilt),
+                    orientation = Orientation.WHITE_AT_BOTTOM,
+                )
+            } finally {
+                rgb.release()
+            }
+        } finally {
+            warp.release()
+        }
+    }
+
+    /**
+     * All 64 squares of the warped board, read in two stages.
+     *
+     * Occupancy first, because it is the cheaper crop and eight squares in nine are empty; then one
+     * piece classification per occupied square. The spike measured exactly this composition, so the
+     * numbers behind [RecognitionResult.BoardRead] are the numbers it reported.
+     */
+    private fun readSquares(rgb: Mat, tilt: Double): Map<Square, ReadSquare> {
+        val cells = (0..7).flatMap { row -> (0..7).map { col -> Cell(row, col) } }
+
+        val occupiedProbabilities = withCrops(
+            cells.map { cell -> BoardGeometry.occupancyCrop(rgb, cell.row, cell.col) },
+        ) { occupancy.occupiedProbabilities(it) }
+
+        val occupied = cells.filterIndexed { index, _ -> occupiedProbabilities[index] >= OCCUPIED_FROM }
+        val readings = withCrops(occupied.map { cell -> BoardGeometry.pieceCrop(rgb, cell.row, cell.col, tilt) }) {
+            pieces.read(it)
+        }
+        val piecesByCell = occupied.zip(readings).toMap()
+
+        return cells.associate { cell ->
+            val square = Orientation.WHITE_AT_BOTTOM.squareAt(row = cell.row, col = cell.col)
+            val occupiedProbability = occupiedProbabilities[cell.row * 8 + cell.col]
+            square to when (val classified = piecesByCell[cell]) {
+                null -> ReadSquare(piece = null, confidence = squareConfidence(occupiedProbability, null))
+                else -> ReadSquare(
+                    piece = classified.piece,
+                    confidence = squareConfidence(occupiedProbability, classified.probability),
+                )
+            }
+        }
+    }
+
+    /**
+     * [classify] over [crops], which are released as soon as it has read them.
+     *
+     * OpenCV's crops are native memory: the two stages read 96 of them per Scan, and a Scan that leaked
+     * them would take the app down on the fifth photo.
+     */
+    private fun <T> withCrops(crops: List<Mat>, classify: (List<Mat>) -> T): T = try {
+        classify(crops)
+    } finally {
+        crops.forEach { it.release() }
+    }
+
+    /** One square of the board as the photo shows it: [row] 0 is the far rank, [col] 0 the left file. */
+    private data class Cell(val row: Int, val col: Int)
+
+    override fun close() {
+        // Only what was ever built: a recogniser that answered a photo with no board has no sessions.
+        if (pieceSession.isInitialized()) pieceSession.value.close()
+        if (occupancySession.isInitialized()) occupancySession.value.close()
+    }
+
+    private companion object {
+        /**
+         * The probability at which the occupancy classifier is taken to have found a piece.
+         *
+         * A coin flip, as in the spike: the classifier's own answer is `argmax`, and this is the same
+         * decision expressed as a probability so that the empty square's [Confidence] means something.
+         */
+        const val OCCUPIED_FROM = 0.5f
+    }
+}
+
+/**
+ * How sure a reading is of one square, from the two classifiers that read it.
+ *
+ * An empty square is as sure as the occupancy classifier is that nothing stands there; a piece is as
+ * sure as both are — that there is a piece, and that it is this one. The product is the reading of the
+ * square as a whole, which is what [UnclearSquares] and Confirm's count are about.
+ */
+internal fun squareConfidence(occupiedProbability: Float, pieceProbability: Float?): Confidence {
+    val confidence = if (pieceProbability == null) {
+        1f - occupiedProbability
+    } else {
+        occupiedProbability * pieceProbability
+    }
+    return Confidence(confidence.coerceIn(0f, 1f))
+}

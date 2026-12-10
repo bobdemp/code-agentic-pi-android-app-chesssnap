@@ -52,7 +52,7 @@ class LicenceNoticeTest {
             }
         }
 
-        assertTrue("No model weights ship in this build" in text, "the notice does not say what ships")
+        assertTrue("No model weights are committed" in text, "the notice does not say what ships")
         assertTrue("ADR-0001" in text, "the notice does not carry the ADR-0001 rationale")
         assertTrue("CC BY 4.0" in text, "the training-data licence is not recorded")
         assertTrue("AGPL-3.0" in text, "what was ruled out is not recorded")

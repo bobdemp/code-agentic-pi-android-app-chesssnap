@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
 import com.chesssnap.camera.rememberCameraCapture
-import com.chesssnap.recognition.FakeBoardRecogniser
+import com.chesssnap.recognition.boardRecogniser
 import com.chesssnap.ui.ChessSnapApp
 import com.chesssnap.ui.theme.ChessSnapTheme
 
@@ -17,9 +17,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             ChessSnapTheme {
                 ChessSnapApp(
-                    // The real recogniser lands behind the same seam in #7; until then every Scan is
-                    // answered by the fake, so the capture and gallery routes work end to end.
-                    recogniser = remember { FakeBoardRecogniser() },
+                    // One seam, one recogniser (ADR-0005): the real one when this build carries its
+                    // weights, the fake when it does not. Nothing above it knows which (ADR-0010).
+                    recogniser = remember { boardRecogniser(applicationContext.assets) },
                     cameraCapture = rememberCameraCapture(),
                 )
             }
