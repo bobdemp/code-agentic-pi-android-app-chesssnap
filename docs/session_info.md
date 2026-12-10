@@ -25,3 +25,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.068
+
+## #3 — 02 · chess-core: Position, FEN, PGN and Illegal Position warnings (issue-3-02-chess-core-position-fen-pgn-and-illegal-position-warnings, 2026-12-10T12-19-37Z)
+
+Session exported to: ignore_files/issue-3-02-chess-core-position-fen-pgn-and-illegal-position-warnings-2026-12-10T12-19-37Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261210T113929Z-10047/issue-3/sessions/2026-12-10T12-03-40-854Z_issue-3-20261210T113929Z-10047.jsonl
+ID: issue-3-20261210T113929Z-10047
+
+Messages
+Total: 120
+User: 1
+Assistant: 53
+Tools: 65 calls, 65 results
+
+Tokens
+Input: 3571900
+  Cached: 3286016 (92.0%)
+  Uncached: 285884
+Output: 59933
+Total: 3631833
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.042
