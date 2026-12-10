@@ -60,6 +60,10 @@ _Avoid_: success, match, hit
 How sure the Recogniser is about one square. It never gates anything on its own; it points the owner at the squares most likely to be wrong.
 _Avoid_: score, probability, certainty
 
+**Unclear square**:
+A square read with a Confidence below half: a guess rather than a reading. The app counts them and points its owner at them, one at a time; being unclear never changes the Position.
+_Avoid_: low-confidence square, uncertain square, doubtful square
+
 **Orientation**:
 Which way round the Board is read: where White's first rank sits in the picture. A photograph cannot settle it, so it is proposed and always changeable.
 _Avoid_: rotation, flip, perspective

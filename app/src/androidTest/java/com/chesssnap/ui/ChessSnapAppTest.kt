@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.chesssnap.R
+import com.chesssnap.camera.CameraState
+import com.chesssnap.camera.ScriptedCamera
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.FakeBoardRecogniser
 import com.chesssnap.recognition.RecognitionResult
@@ -53,10 +55,11 @@ class ChessSnapAppTest {
     private fun launchApp(
         recogniser: BoardRecogniser,
         gallery: GalleryPicker = ScriptedGallery(Scan(byteArrayOf(1))),
+        camera: ScriptedCamera = ScriptedCamera(),
     ) {
         compose.setContent {
             ChessSnapTheme {
-                ChessSnapApp(recogniser = recogniser, galleryPicker = gallery)
+                ChessSnapApp(recogniser = recogniser, cameraCapture = camera, galleryPicker = gallery)
             }
         }
     }
@@ -113,6 +116,29 @@ class ChessSnapAppTest {
         compose.onNodeWithContentDescription("e4, empty").assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_retake_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aPhotoTakenWithTheCameraIsReadAndConfirmedJustLikeAGalleryPhoto() {
+        val photo = Scan(byteArrayOf(7, 8, 9))
+        val recogniser = FakeBoardRecogniser(ScriptedBoard.initialPosition)
+        launchApp(recogniser, camera = ScriptedCamera(CameraState.Ready, photo))
+
+        compose.onNodeWithContentDescription(string(R.string.capture_shutter_description)).performClick()
+
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        assertEquals(listOf(photo), recogniser.scans)
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aCameraThatCannotBeUsedLeavesTheGalleryRouteAvailable() {
+        launchApp(FakeBoardRecogniser(RecognitionResult.NoBoardFound), camera = ScriptedCamera(CameraState.Unavailable))
+
+        compose.onNodeWithText(string(R.string.capture_camera_unavailable_message)).assertIsDisplayed()
+
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_no_board_message))
     }
 
     @Test

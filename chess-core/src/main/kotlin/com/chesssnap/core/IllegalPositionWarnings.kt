@@ -34,6 +34,16 @@ object IllegalPositionWarnings {
         pawnOnBackRank(position)?.let(::add)
     }
 
+    /**
+     * The pawns in [pieces] standing on a back rank, in algebraic order, where no pawn can ever
+     * stand. A photograph cannot settle which way round a board is (ADR-0002), so this is also the
+     * one placement that tells the app it has read the board the wrong way round.
+     */
+    fun backRankPawns(pieces: Map<Square, Piece>): List<Square> = pieces
+        .filter { (square, piece) -> piece.type == PieceType.PAWN && square.rank in BACK_RANKS }
+        .keys
+        .sortedBy { it.name }
+
     private fun twoKingsOfOneColour(position: Position): List<IllegalPositionWarning> =
         position.countByColour(PieceType.KING).entries.mapNotNull { (color, kings) ->
             if (kings > 1) {
@@ -77,10 +87,7 @@ object IllegalPositionWarnings {
     }
 
     private fun pawnOnBackRank(position: Position): IllegalPositionWarning? {
-        val offending = position.pieces
-            .filter { (square, piece) -> piece.type == PieceType.PAWN && square.rank in BACK_RANKS }
-            .keys
-            .sortedBy { it.name }
+        val offending = backRankPawns(position.pieces)
         if (offending.isEmpty()) return null
 
         val described = offending.joinToString(", ") { square ->

@@ -1,7 +1,8 @@
 # ChessSnap
 
 An Android app that reads a chess position from a photo, lets its owner correct it, and exports it
-as FEN or PGN. Offline only: the manifest asks for no `INTERNET` permission.
+as FEN or PGN. Offline only: the manifest asks for no `INTERNET` permission, and the camera is the
+only permission it asks for at all — a photo never leaves the phone.
 
 Product spec: [issue #1](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/1) ·
 Vocabulary: [`app/CONTEXT.md`](app/CONTEXT.md) ·
@@ -32,7 +33,9 @@ present before it builds, and says so plainly when they are not.
 ```
 
 The `:app` screen tests are instrumented Compose tests (`:app:connectedDebugAndroidTest`), because
-they drive real screens; the fast lane runs neither them nor `:app:testDebugUnitTest` yet.
+they drive real screens; the fast lane runs neither them nor `:app:testDebugUnitTest` yet. They need a
+running emulator, and they need no camera hardware: the camera is a seam, like the gallery, and the
+tests script each of its states.
 
 The committed wrapper pins Gradle 9.8.2.
 
@@ -45,14 +48,27 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.chesssnap/.MainActivity
 ```
 
-The app opens on Capture: title, an empty preview area with a board guide frame, the "Fill the frame
+The app opens on Capture: title, the camera preview with a board guide frame, the "Fill the frame
 with the board" guidance, and the shutter and gallery affordances.
 
-Gallery works end to end: it opens the system photo picker, reads the chosen image into memory as a
-Scan, and lands on Confirm with what the recogniser made of it — No Board Found, Unreadable Board, or
-a Board Read you can accept with "Use board". Until the real recogniser lands (#7) the app answers
+**The camera.** The first time you want it, Capture says the camera is not on yet and offers to turn
+it on; Android's permission dialog follows. Refuse it and Capture explains the refusal and offers
+"Open settings", where allowing it brings you back to a live preview. A phone with no working camera
+is told so. In all three cases the Gallery button stays on screen. The shutter photographs the board
+into memory and hands it over as a Scan, the same way a gallery photo is; the photo is turned upright
+and never written to storage or uploaded.
+
+**Confirm.** A Board Read shows that photo with the detected board outlined and the 8×8 grid drawn
+over it, the number of squares the recogniser was unsure about, and the orientation it proposes —
+White at the bottom of the picture, silently turned the other way round when that way round would
+put a pawn on a back rank. Rotate and Flip turn the board (and the board "Use board" hands on);
+Retake goes back to Capture. No Board Found and Unreadable Board each say which failure it was and
+offer Retake and Choose another. If the photo cannot be decoded, Confirm shows the board that was
+read instead and says so.
+
+The gallery works the same way end to end. Until the real recogniser lands (#7) the app answers
 every Scan with the fake's scripted read of the initial position, so the board Confirm shows is a
-stand-in, not a reading of your photo. The shutter is still to come (#5).
+stand-in, not a reading of your photo; the photo and the grid on it are real.
 
 ## Pull-request lane
 

@@ -8,36 +8,46 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chesssnap.R
+import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
+import com.chesssnap.recognition.Scan
+import com.chesssnap.recognition.UnclearSquares
+import com.chesssnap.scan.other
+import com.chesssnap.scan.proposedBoard
+import com.chesssnap.scan.turnedTo
 
 /**
  * Confirm board (wireframe 2 in `app/docs/design/screens.md`): what the Scan produced, and what the
  * owner can do about it.
  *
- * The three Recognition results have three bodies. A Board Read shows the board and offers "Use
- * board"; No Board Found and Unreadable Board say plainly which failure this was and offer Retake and
- * Choose another. The composer is given the result rather than producing one: reading the board is
- * behind [com.chesssnap.recognition.BoardRecogniser] and nothing here knows how it happened.
+ * The three Recognition results have three bodies. A Board Read shows the photo with the detected
+ * board outlined and the grid drawn over it, the way round it is being read, and how many squares
+ * were unclear; Rotate and Flip turn the board, and Use board hands on the board as it is shown.
+ * No Board Found and Unreadable Board say plainly which failure this was and offer Retake and Choose
+ * another. The composer is given the Scan and the result rather than producing either: reading the
+ * board is behind [com.chesssnap.recognition.BoardRecogniser] and nothing here knows how it happened.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmScreen(
+    scan: Scan,
     result: RecognitionResult,
     onUseBoard: (RecognitionResult.BoardRead) -> Unit,
     onRetake: () -> Unit,
@@ -73,6 +83,7 @@ fun ConfirmScreen(
                 )
 
                 is RecognitionResult.BoardRead -> BoardReadBody(
+                    scan = scan,
                     board = result,
                     onUseBoard = onUseBoard,
                     onRetake = onRetake,
@@ -105,13 +116,13 @@ private fun FailureBody(
         Spacer(Modifier.height(24.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ConfirmAction(
+            DescribedAction(
                 label = R.string.confirm_retake_label,
                 description = R.string.confirm_retake_description,
                 onClick = onRetake,
                 outlined = true,
             )
-            ConfirmAction(
+            DescribedAction(
                 label = R.string.confirm_choose_another_label,
                 description = R.string.confirm_choose_another_description,
                 onClick = onChooseAnother,
@@ -121,41 +132,78 @@ private fun FailureBody(
     }
 }
 
-/** A Board Read: the board itself, which way round it was read, and the two things to do with it. */
+/**
+ * A Board Read: the photo with what was read drawn on it, the way round it is being read, how many
+ * squares need checking, and the two things to do with it.
+ */
 @Composable
 private fun BoardReadBody(
+    scan: Scan,
     board: RecognitionResult.BoardRead,
     onUseBoard: (RecognitionResult.BoardRead) -> Unit,
     onRetake: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The proposal is made once per read; Rotate and Flip turn it from there, and Use board hands on
+    // whatever is showing rather than the read as it arrived.
+    var shown by remember(board) { mutableStateOf(proposedBoard(board)) }
+    val unclear = UnclearSquares.count(shown.squares)
+    // Orientation has two values, and a board seen from the other side is the same board half a turn
+    // round: Rotate and Flip are one correction under the two words owners reach for (ADR-0009).
+    val turnTheBoard: () -> Unit = { shown = shown.turnedTo(shown.orientation.other) }
+
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BoardReadPreview(board = board, modifier = Modifier.fillMaxWidth())
+        ScanBoardPhoto(scan = scan, board = shown, modifier = Modifier.fillMaxWidth().weight(1f))
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            DescribedAction(
+                label = R.string.confirm_rotate_label,
+                description = R.string.confirm_rotate_description,
+                onClick = turnTheBoard,
+                outlined = true,
+            )
+            DescribedAction(
+                label = R.string.confirm_flip_label,
+                description = R.string.confirm_flip_description,
+                onClick = turnTheBoard,
+                outlined = true,
+            )
+        }
 
         Spacer(Modifier.height(8.dp))
 
         Text(
-            text = orientationCaption(board.orientation),
+            text = orientationCaption(shown.orientation),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = pluralStringResource(R.plurals.confirm_unclear_squares, unclear, unclear),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(Modifier.height(16.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ConfirmAction(
+            DescribedAction(
                 label = R.string.confirm_retake_label,
                 description = R.string.confirm_retake_description,
                 onClick = onRetake,
                 outlined = true,
             )
-            ConfirmAction(
+            DescribedAction(
                 label = R.string.confirm_use_board_label,
                 description = R.string.confirm_use_board_description,
-                onClick = { onUseBoard(board) },
+                onClick = { onUseBoard(shown) },
             )
         }
 
@@ -163,24 +211,11 @@ private fun BoardReadBody(
     }
 }
 
-/**
- * One of the Confirm screen's controls: its label, and a content description that says what pressing
- * it does rather than only how it is named.
- */
+/** Which way round the board is being read, said in the same words the squares are laid out in. */
 @Composable
-private fun ConfirmAction(
-    label: Int,
-    description: Int,
-    onClick: () -> Unit,
-    outlined: Boolean = false,
-) {
-    val text = stringResource(label)
-    val spoken = stringResource(description)
-    val modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }
-
-    if (outlined) {
-        OutlinedButton(onClick = onClick, modifier = modifier) { Text(text) }
-    } else {
-        Button(onClick = onClick, modifier = modifier) { Text(text) }
-    }
-}
+private fun orientationCaption(orientation: Orientation): String = stringResource(
+    when (orientation) {
+        Orientation.WHITE_AT_BOTTOM -> R.string.confirm_orientation_white_at_bottom
+        Orientation.WHITE_AT_TOP -> R.string.confirm_orientation_white_at_top
+    },
+)

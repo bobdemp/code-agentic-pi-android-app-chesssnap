@@ -4,7 +4,18 @@
 
     <!-- Capture -->
     <string name="capture_guidance">Fill the frame with the board</string>
-    <string name="capture_preview_description">Camera preview area</string>
+    <string name="capture_preview_ready_description">Live camera preview. Fill the frame with the board.</string>
+    <string name="capture_preview_working_description">Taking the photo.</string>
+    <string name="capture_preview_not_asked_description">Camera preview. The camera has not been turned on yet.</string>
+    <string name="capture_preview_denied_description">Camera preview. The camera permission was refused.</string>
+    <string name="capture_preview_unavailable_description">Camera preview. The camera is not available.</string>
+    <string name="capture_camera_not_asked_message">The camera isn\'t on yet. Turn it on to photograph the board, or choose a photo from the gallery.</string>
+    <string name="capture_turn_on_camera_label">Turn on camera</string>
+    <string name="capture_turn_on_camera_description">Turn on camera — allow ChessSnap to use the camera</string>
+    <string name="capture_camera_denied_message">ChessSnap doesn\'t have permission to use the camera. You can allow it in Settings, or choose a photo from the gallery instead.</string>
+    <string name="capture_open_settings_label">Open settings</string>
+    <string name="capture_open_settings_description">Open settings — allow ChessSnap to use the camera</string>
+    <string name="capture_camera_unavailable_message">This phone\'s camera isn\'t available. You can still choose a photo from the gallery.</string>
     <string name="capture_shutter_label">Shutter</string>
     <string name="capture_shutter_description">Shutter — take a photo of the board</string>
     <string name="capture_gallery_label">Gallery</string>
@@ -21,6 +32,16 @@
     <string name="confirm_choose_another_description">Choose another — pick a different photo from the gallery</string>
     <string name="confirm_use_board_label">Use board</string>
     <string name="confirm_use_board_description">Use board — accept the board that was read</string>
+    <string name="confirm_photo_description">The photo, with the detected board outlined and an 8 by 8 grid drawn over it</string>
+    <string name="confirm_photo_unavailable_description">The photo couldn\'t be shown. The board that was read is shown instead.</string>
+    <string name="confirm_rotate_label">Rotate</string>
+    <string name="confirm_rotate_description">Rotate — turn the board half a turn</string>
+    <string name="confirm_flip_label">Flip</string>
+    <string name="confirm_flip_description">Flip — turn the board half a turn, to see it from the other side</string>
+    <plurals name="confirm_unclear_squares">
+        <item quantity="one">%1$d square was unclear</item>
+        <item quantity="other">%1$d squares were unclear</item>
+    </plurals>
 
     <!-- The board a Scan was read as -->
     <string name="confirm_orientation_white_at_bottom">Read with White\'s first rank at the bottom</string>

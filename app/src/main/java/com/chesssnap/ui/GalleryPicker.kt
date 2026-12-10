@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.chesssnap.recognition.Scan
+import com.chesssnap.scan.Photos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,8 +37,8 @@ fun interface GalleryPicker {
  * The shipped [GalleryPicker]: the system photo picker, which needs no permission of its own, and the
  * image it returns read into memory as a [Scan].
  *
- * The photo is read off the main thread and passed straight to the recogniser; nothing is written to
- * storage and nothing leaves the phone (ADR-0003).
+ * The photo is read off the main thread, turned upright for display and handed to the recogniser;
+ * nothing is written to storage and nothing leaves the phone (ADR-0003).
  */
 @Composable
 fun rememberGalleryPicker(): GalleryPicker {
@@ -64,6 +65,9 @@ fun rememberGalleryPicker(): GalleryPicker {
     }
 }
 
-/** The photo the owner chose, in memory; `null` when it cannot be opened at all. */
+/** The photo the owner chose, in memory and the way they saw it; `null` when it cannot be opened. */
 private fun readScan(contentResolver: ContentResolver, uri: Uri): Scan? =
-    contentResolver.openInputStream(uri)?.use { Scan(it.readBytes()) }
+    contentResolver.openInputStream(uri)?.use { input ->
+        val bytes = input.readBytes()
+        Scan(Photos.upright(bytes, Photos.exifRotation(bytes)))
+    }
