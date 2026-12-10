@@ -165,3 +165,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.079
+
+## #8 — 07 · Real recogniser behind the seam (issue-8-07-real-recogniser-behind-the-seam, 2026-12-10T16-16-05Z)
+
+Session exported to: ignore_files/issue-8-07-real-recogniser-behind-the-seam-2026-12-10T16-16-05Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261210T113929Z-10047/issue-8/sessions/2026-12-10T15-16-11-601Z_issue-8-20261210T113929Z-10047.jsonl
+ID: issue-8-20261210T113929Z-10047
+
+Messages
+Total: 392
+User: 1
+Assistant: 183
+Tools: 207 calls, 207 results
+
+Tokens
+Input: 38733099
+  Cached: 38386432 (99.1%)
+  Uncached: 346667
+Output: 206267
+Total: 38939366
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.233
