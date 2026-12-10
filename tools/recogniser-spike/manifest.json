@@ -1,0 +1,98 @@
+{
+  "description": "Fixture boards for the recogniser spike. Each photo is a real board whose Position is known; the expected FEN records only placement plus the declared fields the photo can support. All fixtures are read WHITE_AT_BOTTOM.",
+  "orientation": "WHITE_AT_BOTTOM",
+  "fixtures": [
+    {
+      "id": "01-top-view",
+      "file": "fixtures/01-top-view.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "note": "Starting position, viewed from directly above. The board's own coordinates confirm White at the bottom.",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_top_view.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_game_Staunton_No._6_top_view.jpg",
+        "author": "Wilfredo Rodr\u00edguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Chess_game_Staunton_No._6_top_view.jpg/1280px-Chess_game_Staunton_No._6_top_view.jpg"
+      },
+      "sha256": "4ac7c2c9a558458c8c5dd12e298bde42b8d9c881759ffe8087c5a85629c23d85"
+    },
+    {
+      "id": "02-perfil-view-5-empty",
+      "file": "fixtures/02-perfil-view-5-empty.jpg",
+      "fen": "8/8/8/8/8/8/8/8 w - - 0 1",
+      "note": "Empty board: a product photograph of the set with no pieces on it. Checks that an empty board is read as empty.",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_perfil_view_5.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Chess_game_Staunton_No._6_perfil_view_5.jpg",
+        "author": "Wilfredo Rodr\u00edguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Chess_game_Staunton_No._6_perfil_view_5.jpg/1280px-Chess_game_Staunton_No._6_perfil_view_5.jpg"
+      },
+      "sha256": "e0bc0a9724353b6f49d0aacf3d82d2e69807b7df8281bd25a6485bba904a95c6"
+    },
+    {
+      "id": "03-perfil-view-6",
+      "file": "fixtures/03-perfil-view-6.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "note": "Starting position from a low, head-on angle. The far-rank pieces rise above the playing surface in the photo.",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_perfil_view_6.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Chess_game_Staunton_No._6_perfil_view_6.jpg",
+        "author": "Wilfredo Rodr\u00edguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Chess_game_Staunton_No._6_perfil_view_6.jpg/1280px-Chess_game_Staunton_No._6_perfil_view_6.jpg"
+      },
+      "sha256": "f66c0ec22733b9423591ba64a7568f429aa2afe4f79b1205844ff5a50b5699e8"
+    },
+    {
+      "id": "04-perfil-view-8",
+      "file": "fixtures/04-perfil-view-8.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "note": "Starting position from a low angle, the board filling less of the frame.",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_perfil_view_8.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/4/40/Chess_game_Staunton_No._6_perfil_view_8.jpg",
+        "author": "Wilfredo Rodr\u00edguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Chess_game_Staunton_No._6_perfil_view_8.jpg/1280px-Chess_game_Staunton_No._6_perfil_view_8.jpg"
+      },
+      "sha256": "337726d08bfae95aaab61fa0646b4b1011e4414cd5a1f236b6082db6c25589e3"
+    },
+    {
+      "id": "05-perfil-view-9-e4",
+      "file": "fixtures/05-perfil-view-9-e4.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "note": "After 1. e4: a single white pawn on e4, everything else on its starting square. Low angle.",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_perfil_view_9.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Chess_game_Staunton_No._6_perfil_view_9.jpg",
+        "author": "Wilfredo Rodr\u00edguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Chess_game_Staunton_No._6_perfil_view_9.jpg/1280px-Chess_game_Staunton_No._6_perfil_view_9.jpg"
+      },
+      "sha256": "153fb7024d82f1c536661bfdff61a0c71fe5e336cc84da42c4b7a1967582d38f"
+    },
+    {
+      "id": "06-fianchetto",
+      "file": "fixtures/06-fianchetto.jpg",
+      "fen": "rn1q1rk1/pbp2pbp/1p3np1/3pp3/4P3/1PNP1NP1/PBP2PBP/R2Q1RK1 w - - 0 10",
+      "note": "After 1. e4 e5 2. Nf3 d6 3. Nc3 Nf6 4. g3 g6 5. Bg2 Bg7 6. b3 b6 7. Bb2 Bb7 8. d3 O-O 9. O-O d5, the move list the photographer recorded. Low angle, pieces overlapping.",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Modern_Fianchetto_Setup._Chess_game_Staunton_No._6.jpg",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/1/19/Modern_Fianchetto_Setup._Chess_game_Staunton_No._6.jpg",
+        "author": "Wilfredo Rodr\u00edguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Modern_Fianchetto_Setup._Chess_game_Staunton_No._6.jpg/1280px-Modern_Fianchetto_Setup._Chess_game_Staunton_No._6.jpg"
+      },
+      "sha256": "800555dd5a27f686a3b53facd513bf66e5353edeecb6496097d2e01a9519dfa8"
+    }
+  ],
+  "committed": "The files under fixtures/ are the 1280 px Wikimedia thumbnails, byte for byte; source.thumb is the exact URL.",
+  "scoring": "Only piece placement is scored. The FEN's declared fields (side to move, castling, en passant, counters) are recorded from the position's history for completeness; a photograph cannot show them."
+}

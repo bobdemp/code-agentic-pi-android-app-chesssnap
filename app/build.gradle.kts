@@ -59,6 +59,8 @@ dependencies {
     // The seam and the Scan->Confirm path are plain Kotlin, so they test in milliseconds on a JVM.
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Reads the spike harness's recorded results in SpikeHarnessTest.
+    testImplementation(libs.json)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
 
@@ -71,4 +73,7 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // SpikeHarnessTest reads the fixture photographs and recorded results from here; resolve it
+    // from the repository root so the test does not depend on the process working directory.
+    systemProperty("spike.dir", rootProject.file("tools/recogniser-spike").absolutePath)
 }

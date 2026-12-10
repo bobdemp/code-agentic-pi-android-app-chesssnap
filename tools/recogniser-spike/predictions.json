@@ -1,0 +1,3500 @@
+{
+  "description": "Recorded recogniser spike results, replayed through BoardRecogniser by SpikeHarnessTest.",
+  "canvas": 1600,
+  "square_px": 100,
+  "board_origin_px": 400,
+  "fixtures": [
+    {
+      "id": "01-top-view",
+      "file": "fixtures/01-top-view.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "orientation": "WHITE_AT_BOTTOM",
+      "detected_quad": [
+        [
+          0.166588,
+          0.163639
+        ],
+        [
+          0.840108,
+          0.162817
+        ],
+        [
+          0.842263,
+          0.837034
+        ],
+        [
+          0.167472,
+          0.838491
+        ]
+      ],
+      "detection": {
+        "score": 0.1239,
+        "checker": 0.1837,
+        "area": 0.4547,
+        "tilt": 0.9981
+      },
+      "candidates": {
+        "zochess": {
+          "squares": {
+            "a1": {
+              "piece": "white-rook",
+              "confidence": 0.6839
+            },
+            "a2": {
+              "piece": "white-pawn",
+              "confidence": 0.6711
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.7343
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.8542
+            },
+            "b1": {
+              "piece": "white-knight",
+              "confidence": 0.5858
+            },
+            "b2": {
+              "piece": "white-pawn",
+              "confidence": 0.7413
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-pawn",
+              "confidence": 0.8092
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.5412
+            },
+            "c1": {
+              "piece": "white-knight",
+              "confidence": 0.2892
+            },
+            "c2": {
+              "piece": "white-pawn",
+              "confidence": 0.548
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-pawn",
+              "confidence": 0.767
+            },
+            "c8": {
+              "piece": "black-king",
+              "confidence": 0.3533
+            },
+            "d1": {
+              "piece": "white-pawn",
+              "confidence": 0.2498
+            },
+            "d2": {
+              "piece": "white-pawn",
+              "confidence": 0.786
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-pawn",
+              "confidence": 0.8046
+            },
+            "d8": {
+              "piece": "black-bishop",
+              "confidence": 0.3271
+            },
+            "e1": {
+              "piece": "white-bishop",
+              "confidence": 0.4472
+            },
+            "e2": {
+              "piece": "white-pawn",
+              "confidence": 0.6648
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-pawn",
+              "confidence": 0.7688
+            },
+            "e8": {
+              "piece": "black-queen",
+              "confidence": 0.2702
+            },
+            "f1": {
+              "piece": null,
+              "confidence": 0.669
+            },
+            "f2": {
+              "piece": "white-pawn",
+              "confidence": 0.7752
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-pawn",
+              "confidence": 0.8039
+            },
+            "f8": {
+              "piece": "black-bishop",
+              "confidence": 0.7005
+            },
+            "g1": {
+              "piece": "white-knight",
+              "confidence": 0.2647
+            },
+            "g2": {
+              "piece": "white-pawn",
+              "confidence": 0.7574
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-pawn",
+              "confidence": 0.7774
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.5468
+            },
+            "h1": {
+              "piece": "white-rook",
+              "confidence": 0.7059
+            },
+            "h2": {
+              "piece": "white-pawn",
+              "confidence": 0.6274
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-pawn",
+              "confidence": 0.8165
+            },
+            "h8": {
+              "piece": "black-rook",
+              "confidence": 0.8732
+            }
+          },
+          "scores": {
+            "square_ok": 57,
+            "square_total": 64,
+            "piece_ok": 25,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1754.8,
+            "warp": 2.7,
+            "read": 1378.5,
+            "total": 3136.0
+          }
+        },
+        "chesscog": {
+          "squares": {
+            "a1": {
+              "piece": "black-queen",
+              "confidence": 0.3765
+            },
+            "a2": {
+              "piece": "black-bishop",
+              "confidence": 0.2618
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.3861
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.8529
+            },
+            "b1": {
+              "piece": "black-queen",
+              "confidence": 0.3667
+            },
+            "b2": {
+              "piece": "black-pawn",
+              "confidence": 0.331
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-bishop",
+              "confidence": 0.6242
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.8202
+            },
+            "c1": {
+              "piece": "black-queen",
+              "confidence": 0.7939
+            },
+            "c2": {
+              "piece": "black-pawn",
+              "confidence": 0.3998
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-queen",
+              "confidence": 0.4601
+            },
+            "c8": {
+              "piece": "black-queen",
+              "confidence": 0.5969
+            },
+            "d1": {
+              "piece": "black-queen",
+              "confidence": 0.2698
+            },
+            "d2": {
+              "piece": "black-rook",
+              "confidence": 0.6212
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-queen",
+              "confidence": 0.7287
+            },
+            "d8": {
+              "piece": "black-queen",
+              "confidence": 0.9222
+            },
+            "e1": {
+              "piece": "black-queen",
+              "confidence": 0.2829
+            },
+            "e2": {
+              "piece": "black-queen",
+              "confidence": 0.1996
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-king",
+              "confidence": 1.0
+            },
+            "e8": {
+              "piece": "black-king",
+              "confidence": 0.9999
+            },
+            "f1": {
+              "piece": null,
+              "confidence": 0.669
+            },
+            "f2": {
+              "piece": "black-rook",
+              "confidence": 0.3048
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-queen",
+              "confidence": 0.9215
+            },
+            "f8": {
+              "piece": "black-queen",
+              "confidence": 0.7061
+            },
+            "g1": {
+              "piece": "black-queen",
+              "confidence": 0.2457
+            },
+            "g2": {
+              "piece": "black-pawn",
+              "confidence": 0.4524
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-knight",
+              "confidence": 0.5433
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.7348
+            },
+            "h1": {
+              "piece": "black-queen",
+              "confidence": 0.7927
+            },
+            "h2": {
+              "piece": "black-pawn",
+              "confidence": 0.4775
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-king",
+              "confidence": 0.2944
+            },
+            "h8": {
+              "piece": "black-queen",
+              "confidence": 0.7436
+            }
+          },
+          "scores": {
+            "square_ok": 38,
+            "square_total": 64,
+            "piece_ok": 6,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1754.8,
+            "warp": 2.7,
+            "read": 2012.4,
+            "total": 3769.9
+          }
+        }
+      }
+    },
+    {
+      "id": "02-perfil-view-5-empty",
+      "file": "fixtures/02-perfil-view-5-empty.jpg",
+      "fen": "8/8/8/8/8/8/8/8 w - - 0 1",
+      "orientation": "WHITE_AT_BOTTOM",
+      "detected_quad": [
+        [
+          0.18223,
+          0.155783
+        ],
+        [
+          0.802459,
+          0.154469
+        ],
+        [
+          0.845958,
+          0.842708
+        ],
+        [
+          0.139519,
+          0.845302
+        ]
+      ],
+      "detection": {
+        "score": 0.2234,
+        "checker": 0.3303,
+        "area": 0.4573,
+        "tilt": 0.878
+      },
+      "candidates": {
+        "zochess": {
+          "squares": {
+            "a1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h8": {
+              "piece": null,
+              "confidence": 1.0
+            }
+          },
+          "scores": {
+            "square_ok": 64,
+            "square_total": 64,
+            "piece_ok": 0,
+            "piece_total": 0,
+            "empty_ok": 64,
+            "empty_total": 64,
+            "board_correct": true
+          },
+          "timings_ms": {
+            "detect": 2622.0,
+            "warp": 1.8,
+            "read": 199.6,
+            "total": 2823.4
+          }
+        },
+        "chesscog": {
+          "squares": {
+            "a1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g8": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h2": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h8": {
+              "piece": null,
+              "confidence": 1.0
+            }
+          },
+          "scores": {
+            "square_ok": 64,
+            "square_total": 64,
+            "piece_ok": 0,
+            "piece_total": 0,
+            "empty_ok": 64,
+            "empty_total": 64,
+            "board_correct": true
+          },
+          "timings_ms": {
+            "detect": 2622.0,
+            "warp": 1.8,
+            "read": 191.5,
+            "total": 2815.3
+          }
+        }
+      }
+    },
+    {
+      "id": "03-perfil-view-6",
+      "file": "fixtures/03-perfil-view-6.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "orientation": "WHITE_AT_BOTTOM",
+      "detected_quad": [
+        [
+          0.20276,
+          0.171495
+        ],
+        [
+          0.776338,
+          0.171495
+        ],
+        [
+          0.81393,
+          0.852883
+        ],
+        [
+          0.166021,
+          0.852883
+        ]
+      ],
+      "detection": {
+        "score": 0.1614,
+        "checker": 0.25,
+        "area": 0.4166,
+        "tilt": 0.8853
+      },
+      "candidates": {
+        "zochess": {
+          "squares": {
+            "a1": {
+              "piece": "white-rook",
+              "confidence": 0.5806
+            },
+            "a2": {
+              "piece": "white-pawn",
+              "confidence": 0.3986
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.662
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.8308
+            },
+            "b1": {
+              "piece": "white-knight",
+              "confidence": 0.5177
+            },
+            "b2": {
+              "piece": "white-pawn",
+              "confidence": 0.3158
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-pawn",
+              "confidence": 0.7457
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.6236
+            },
+            "c1": {
+              "piece": "white-bishop",
+              "confidence": 0.5128
+            },
+            "c2": {
+              "piece": "white-pawn",
+              "confidence": 0.5753
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-pawn",
+              "confidence": 0.6064
+            },
+            "c8": {
+              "piece": "black-queen",
+              "confidence": 0.2599
+            },
+            "d1": {
+              "piece": "white-queen",
+              "confidence": 0.3069
+            },
+            "d2": {
+              "piece": "white-pawn",
+              "confidence": 0.4578
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 0.9932
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-pawn",
+              "confidence": 0.6929
+            },
+            "d8": {
+              "piece": "black-rook",
+              "confidence": 0.3192
+            },
+            "e1": {
+              "piece": "white-queen",
+              "confidence": 0.2333
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.7422
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-pawn",
+              "confidence": 0.5783
+            },
+            "e8": {
+              "piece": "black-rook",
+              "confidence": 0.2411
+            },
+            "f1": {
+              "piece": "white-bishop",
+              "confidence": 0.386
+            },
+            "f2": {
+              "piece": "white-pawn",
+              "confidence": 0.5979
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 0.9994
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-pawn",
+              "confidence": 0.7301
+            },
+            "f8": {
+              "piece": "black-pawn",
+              "confidence": 0.3079
+            },
+            "g1": {
+              "piece": "white-knight",
+              "confidence": 0.3845
+            },
+            "g2": {
+              "piece": "black-pawn",
+              "confidence": 0.2788
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-pawn",
+              "confidence": 0.6986
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.5781
+            },
+            "h1": {
+              "piece": "white-rook",
+              "confidence": 0.7134
+            },
+            "h2": {
+              "piece": "white-pawn",
+              "confidence": 0.3945
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.993
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-pawn",
+              "confidence": 0.6972
+            },
+            "h8": {
+              "piece": "black-rook",
+              "confidence": 0.7872
+            }
+          },
+          "scores": {
+            "square_ok": 57,
+            "square_total": 64,
+            "piece_ok": 25,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 2145.2,
+            "warp": 2.8,
+            "read": 1335.0,
+            "total": 3483.1
+          }
+        },
+        "chesscog": {
+          "squares": {
+            "a1": {
+              "piece": "black-queen",
+              "confidence": 0.5731
+            },
+            "a2": {
+              "piece": "black-queen",
+              "confidence": 0.9896
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.6078
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.9998
+            },
+            "b1": {
+              "piece": "black-bishop",
+              "confidence": 0.6844
+            },
+            "b2": {
+              "piece": "black-queen",
+              "confidence": 0.6168
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-queen",
+              "confidence": 0.7758
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.9684
+            },
+            "c1": {
+              "piece": "black-queen",
+              "confidence": 0.6408
+            },
+            "c2": {
+              "piece": "black-queen",
+              "confidence": 0.9807
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-queen",
+              "confidence": 0.7282
+            },
+            "c8": {
+              "piece": "black-bishop",
+              "confidence": 0.9979
+            },
+            "d1": {
+              "piece": "black-queen",
+              "confidence": 0.7307
+            },
+            "d2": {
+              "piece": "black-rook",
+              "confidence": 0.2665
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 0.9932
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-queen",
+              "confidence": 0.91
+            },
+            "d8": {
+              "piece": "black-queen",
+              "confidence": 0.9798
+            },
+            "e1": {
+              "piece": "black-queen",
+              "confidence": 0.4519
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.7422
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-queen",
+              "confidence": 0.6863
+            },
+            "e8": {
+              "piece": "black-king",
+              "confidence": 0.9196
+            },
+            "f1": {
+              "piece": "black-queen",
+              "confidence": 0.7425
+            },
+            "f2": {
+              "piece": "black-queen",
+              "confidence": 0.879
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 0.9994
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-queen",
+              "confidence": 0.6346
+            },
+            "f8": {
+              "piece": "black-bishop",
+              "confidence": 0.9929
+            },
+            "g1": {
+              "piece": "black-king",
+              "confidence": 0.7204
+            },
+            "g2": {
+              "piece": "black-queen",
+              "confidence": 0.9454
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-queen",
+              "confidence": 0.4198
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.988
+            },
+            "h1": {
+              "piece": "black-queen",
+              "confidence": 0.587
+            },
+            "h2": {
+              "piece": "black-queen",
+              "confidence": 0.699
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.993
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-queen",
+              "confidence": 0.8234
+            },
+            "h8": {
+              "piece": "black-knight",
+              "confidence": 0.4123
+            }
+          },
+          "scores": {
+            "square_ok": 40,
+            "square_total": 64,
+            "piece_ok": 8,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 2145.2,
+            "warp": 2.8,
+            "read": 1955.6,
+            "total": 4103.6
+          }
+        }
+      }
+    },
+    {
+      "id": "04-perfil-view-8",
+      "file": "fixtures/04-perfil-view-8.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "orientation": "WHITE_AT_BOTTOM",
+      "detected_quad": [
+        [
+          0.211034,
+          0.187697
+        ],
+        [
+          0.793454,
+          0.187765
+        ],
+        [
+          0.83218,
+          0.855127
+        ],
+        [
+          0.172895,
+          0.854112
+        ]
+      ],
+      "detection": {
+        "score": 0.1618,
+        "checker": 0.2513,
+        "area": 0.4145,
+        "tilt": 0.8834
+      },
+      "candidates": {
+        "zochess": {
+          "squares": {
+            "a1": {
+              "piece": "white-rook",
+              "confidence": 0.5905
+            },
+            "a2": {
+              "piece": "white-pawn",
+              "confidence": 0.4306
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9994
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.6652
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.8588
+            },
+            "b1": {
+              "piece": "white-knight",
+              "confidence": 0.4972
+            },
+            "b2": {
+              "piece": "white-pawn",
+              "confidence": 0.3662
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 0.9997
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-pawn",
+              "confidence": 0.7405
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.6587
+            },
+            "c1": {
+              "piece": "white-bishop",
+              "confidence": 0.4622
+            },
+            "c2": {
+              "piece": "white-pawn",
+              "confidence": 0.4842
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-pawn",
+              "confidence": 0.6337
+            },
+            "c8": {
+              "piece": "black-pawn",
+              "confidence": 0.2741
+            },
+            "d1": {
+              "piece": "white-queen",
+              "confidence": 0.3724
+            },
+            "d2": {
+              "piece": "white-pawn",
+              "confidence": 0.3922
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 0.998
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-pawn",
+              "confidence": 0.6873
+            },
+            "d8": {
+              "piece": "black-rook",
+              "confidence": 0.3262
+            },
+            "e1": {
+              "piece": "white-queen",
+              "confidence": 0.3645
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.8587
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-pawn",
+              "confidence": 0.5823
+            },
+            "e8": {
+              "piece": "black-rook",
+              "confidence": 0.2934
+            },
+            "f1": {
+              "piece": "white-bishop",
+              "confidence": 0.3297
+            },
+            "f2": {
+              "piece": "white-pawn",
+              "confidence": 0.6283
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-pawn",
+              "confidence": 0.6885
+            },
+            "f8": {
+              "piece": "black-pawn",
+              "confidence": 0.3603
+            },
+            "g1": {
+              "piece": "white-knight",
+              "confidence": 0.4201
+            },
+            "g2": {
+              "piece": "white-pawn",
+              "confidence": 0.2613
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-pawn",
+              "confidence": 0.6492
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.5738
+            },
+            "h1": {
+              "piece": "white-rook",
+              "confidence": 0.7412
+            },
+            "h2": {
+              "piece": "white-pawn",
+              "confidence": 0.4092
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.9989
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-pawn",
+              "confidence": 0.7191
+            },
+            "h8": {
+              "piece": "black-rook",
+              "confidence": 0.787
+            }
+          },
+          "scores": {
+            "square_ok": 58,
+            "square_total": 64,
+            "piece_ok": 26,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1558.4,
+            "warp": 2.7,
+            "read": 1340.2,
+            "total": 2901.3
+          }
+        },
+        "chesscog": {
+          "squares": {
+            "a1": {
+              "piece": "black-queen",
+              "confidence": 0.5574
+            },
+            "a2": {
+              "piece": "black-queen",
+              "confidence": 0.9915
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9994
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.6574
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 1.0
+            },
+            "b1": {
+              "piece": "black-bishop",
+              "confidence": 0.3146
+            },
+            "b2": {
+              "piece": "black-queen",
+              "confidence": 0.5903
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 0.9997
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-queen",
+              "confidence": 0.6552
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.9617
+            },
+            "c1": {
+              "piece": "black-queen",
+              "confidence": 0.5062
+            },
+            "c2": {
+              "piece": "black-queen",
+              "confidence": 0.9912
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-queen",
+              "confidence": 0.6
+            },
+            "c8": {
+              "piece": "black-bishop",
+              "confidence": 0.9986
+            },
+            "d1": {
+              "piece": "black-queen",
+              "confidence": 0.7042
+            },
+            "d2": {
+              "piece": "black-queen",
+              "confidence": 0.2802
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 0.998
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-queen",
+              "confidence": 0.7833
+            },
+            "d8": {
+              "piece": "black-queen",
+              "confidence": 0.9948
+            },
+            "e1": {
+              "piece": "black-queen",
+              "confidence": 0.3678
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.8587
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "e4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-queen",
+              "confidence": 0.7486
+            },
+            "e8": {
+              "piece": "black-king",
+              "confidence": 0.994
+            },
+            "f1": {
+              "piece": "black-queen",
+              "confidence": 0.7685
+            },
+            "f2": {
+              "piece": "black-queen",
+              "confidence": 0.9113
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-queen",
+              "confidence": 0.7542
+            },
+            "f8": {
+              "piece": "black-bishop",
+              "confidence": 0.9579
+            },
+            "g1": {
+              "piece": "black-king",
+              "confidence": 0.3975
+            },
+            "g2": {
+              "piece": "black-queen",
+              "confidence": 0.7996
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-queen",
+              "confidence": 0.501
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.9876
+            },
+            "h1": {
+              "piece": "black-queen",
+              "confidence": 0.5097
+            },
+            "h2": {
+              "piece": "white-queen",
+              "confidence": 0.4323
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.9989
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-queen",
+              "confidence": 0.8403
+            },
+            "h8": {
+              "piece": "black-knight",
+              "confidence": 0.5278
+            }
+          },
+          "scores": {
+            "square_ok": 40,
+            "square_total": 64,
+            "piece_ok": 8,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1558.4,
+            "warp": 2.7,
+            "read": 1969.3,
+            "total": 3530.4
+          }
+        }
+      }
+    },
+    {
+      "id": "05-perfil-view-9-e4",
+      "file": "fixtures/05-perfil-view-9-e4.jpg",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "orientation": "WHITE_AT_BOTTOM",
+      "detected_quad": [
+        [
+          0.198769,
+          0.201708
+        ],
+        [
+          0.79921,
+          0.202887
+        ],
+        [
+          0.83789,
+          0.858766
+        ],
+        [
+          0.159428,
+          0.856683
+        ]
+      ],
+      "detection": {
+        "score": 0.1622,
+        "checker": 0.2505,
+        "area": 0.4193,
+        "tilt": 0.885
+      },
+      "candidates": {
+        "zochess": {
+          "squares": {
+            "a1": {
+              "piece": "white-rook",
+              "confidence": 0.6413
+            },
+            "a2": {
+              "piece": "white-pawn",
+              "confidence": 0.4682
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9996
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.6696
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.809
+            },
+            "b1": {
+              "piece": "white-knight",
+              "confidence": 0.4984
+            },
+            "b2": {
+              "piece": "white-pawn",
+              "confidence": 0.3533
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 0.9972
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-pawn",
+              "confidence": 0.6782
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.603
+            },
+            "c1": {
+              "piece": "white-bishop",
+              "confidence": 0.4867
+            },
+            "c2": {
+              "piece": "white-pawn",
+              "confidence": 0.4838
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 0.9995
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-pawn",
+              "confidence": 0.5683
+            },
+            "c8": {
+              "piece": "black-bishop",
+              "confidence": 0.4331
+            },
+            "d1": {
+              "piece": "white-queen",
+              "confidence": 0.4107
+            },
+            "d2": {
+              "piece": "white-pawn",
+              "confidence": 0.4334
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 0.9907
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-pawn",
+              "confidence": 0.7034
+            },
+            "d8": {
+              "piece": "black-rook",
+              "confidence": 0.3041
+            },
+            "e1": {
+              "piece": "white-queen",
+              "confidence": 0.3117
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.9824
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": "white-pawn",
+              "confidence": 0.5873
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-pawn",
+              "confidence": 0.6428
+            },
+            "e8": {
+              "piece": "black-rook",
+              "confidence": 0.298
+            },
+            "f1": {
+              "piece": "white-bishop",
+              "confidence": 0.5932
+            },
+            "f2": {
+              "piece": "white-pawn",
+              "confidence": 0.6645
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 0.9981
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-pawn",
+              "confidence": 0.7148
+            },
+            "f8": {
+              "piece": "black-pawn",
+              "confidence": 0.3018
+            },
+            "g1": {
+              "piece": "white-knight",
+              "confidence": 0.3939
+            },
+            "g2": {
+              "piece": "white-pawn",
+              "confidence": 0.2701
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 0.9995
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-pawn",
+              "confidence": 0.5875
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.5276
+            },
+            "h1": {
+              "piece": "white-rook",
+              "confidence": 0.7396
+            },
+            "h2": {
+              "piece": "white-pawn",
+              "confidence": 0.4971
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.9964
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-pawn",
+              "confidence": 0.7258
+            },
+            "h8": {
+              "piece": "black-rook",
+              "confidence": 0.8243
+            }
+          },
+          "scores": {
+            "square_ok": 60,
+            "square_total": 64,
+            "piece_ok": 28,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1542.6,
+            "warp": 2.4,
+            "read": 1372.5,
+            "total": 2917.5
+          }
+        },
+        "chesscog": {
+          "squares": {
+            "a1": {
+              "piece": "black-queen",
+              "confidence": 0.4957
+            },
+            "a2": {
+              "piece": "black-queen",
+              "confidence": 0.9903
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9996
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.6874
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.9996
+            },
+            "b1": {
+              "piece": "black-bishop",
+              "confidence": 0.7212
+            },
+            "b2": {
+              "piece": "black-queen",
+              "confidence": 0.5512
+            },
+            "b3": {
+              "piece": null,
+              "confidence": 0.9972
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b7": {
+              "piece": "black-queen",
+              "confidence": 0.8575
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.8435
+            },
+            "c1": {
+              "piece": "black-bishop",
+              "confidence": 0.6094
+            },
+            "c2": {
+              "piece": "black-queen",
+              "confidence": 0.9938
+            },
+            "c3": {
+              "piece": null,
+              "confidence": 0.9995
+            },
+            "c4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c7": {
+              "piece": "black-queen",
+              "confidence": 0.7797
+            },
+            "c8": {
+              "piece": "black-bishop",
+              "confidence": 0.6495
+            },
+            "d1": {
+              "piece": "black-queen",
+              "confidence": 0.7049
+            },
+            "d2": {
+              "piece": "black-knight",
+              "confidence": 0.1788
+            },
+            "d3": {
+              "piece": null,
+              "confidence": 0.9907
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "d7": {
+              "piece": "black-queen",
+              "confidence": 0.9618
+            },
+            "d8": {
+              "piece": "black-queen",
+              "confidence": 0.9536
+            },
+            "e1": {
+              "piece": "black-queen",
+              "confidence": 0.6781
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.9824
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": "white-queen",
+              "confidence": 0.3217
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e7": {
+              "piece": "black-queen",
+              "confidence": 0.5771
+            },
+            "e8": {
+              "piece": "black-king",
+              "confidence": 0.9888
+            },
+            "f1": {
+              "piece": "black-queen",
+              "confidence": 0.5709
+            },
+            "f2": {
+              "piece": "black-queen",
+              "confidence": 0.9548
+            },
+            "f3": {
+              "piece": null,
+              "confidence": 0.9981
+            },
+            "f4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f7": {
+              "piece": "black-queen",
+              "confidence": 0.759
+            },
+            "f8": {
+              "piece": "black-bishop",
+              "confidence": 0.9509
+            },
+            "g1": {
+              "piece": "black-king",
+              "confidence": 0.7658
+            },
+            "g2": {
+              "piece": "black-queen",
+              "confidence": 0.4567
+            },
+            "g3": {
+              "piece": null,
+              "confidence": 0.9995
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g7": {
+              "piece": "black-queen",
+              "confidence": 0.6413
+            },
+            "g8": {
+              "piece": "black-knight",
+              "confidence": 0.9875
+            },
+            "h1": {
+              "piece": "black-rook",
+              "confidence": 0.6538
+            },
+            "h2": {
+              "piece": "black-queen",
+              "confidence": 0.3389
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.9964
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-queen",
+              "confidence": 0.7961
+            },
+            "h8": {
+              "piece": "black-knight",
+              "confidence": 0.7191
+            }
+          },
+          "scores": {
+            "square_ok": 40,
+            "square_total": 64,
+            "piece_ok": 8,
+            "piece_total": 32,
+            "empty_ok": 32,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1542.6,
+            "warp": 2.4,
+            "read": 1997.7,
+            "total": 3542.7
+          }
+        }
+      }
+    },
+    {
+      "id": "06-fianchetto",
+      "file": "fixtures/06-fianchetto.jpg",
+      "fen": "rn1q1rk1/pbp2pbp/1p3np1/3pp3/4P3/1PNP1NP1/PBP2PBP/R2Q1RK1 w - - 0 10",
+      "orientation": "WHITE_AT_BOTTOM",
+      "detected_quad": [
+        [
+          0.180076,
+          0.173001
+        ],
+        [
+          0.819961,
+          0.175051
+        ],
+        [
+          0.861036,
+          0.845594
+        ],
+        [
+          0.137438,
+          0.844403
+        ]
+      ],
+      "detection": {
+        "score": 0.1596,
+        "checker": 0.236,
+        "area": 0.4575,
+        "tilt": 0.8843
+      },
+      "candidates": {
+        "zochess": {
+          "squares": {
+            "a1": {
+              "piece": "white-rook",
+              "confidence": 0.5736
+            },
+            "a2": {
+              "piece": "white-pawn",
+              "confidence": 0.5062
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9993
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.6689
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 0.8217
+            },
+            "b1": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "b2": {
+              "piece": "white-pawn",
+              "confidence": 0.4905
+            },
+            "b3": {
+              "piece": "white-pawn",
+              "confidence": 0.3447
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 0.9954
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": "black-pawn",
+              "confidence": 0.7244
+            },
+            "b7": {
+              "piece": "black-king",
+              "confidence": 0.3417
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.3658
+            },
+            "c1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c2": {
+              "piece": "white-pawn",
+              "confidence": 0.6292
+            },
+            "c3": {
+              "piece": "white-knight",
+              "confidence": 0.6951
+            },
+            "c4": {
+              "piece": "white-knight",
+              "confidence": 0.4603
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": "black-knight",
+              "confidence": 0.6064
+            },
+            "c7": {
+              "piece": "black-pawn",
+              "confidence": 0.3585
+            },
+            "c8": {
+              "piece": "black-pawn",
+              "confidence": 0.3291
+            },
+            "d1": {
+              "piece": "black-queen",
+              "confidence": 0.3148
+            },
+            "d2": {
+              "piece": null,
+              "confidence": 0.9791
+            },
+            "d3": {
+              "piece": "white-pawn",
+              "confidence": 0.5666
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 0.9991
+            },
+            "d5": {
+              "piece": "black-pawn",
+              "confidence": 0.6733
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 0.9955
+            },
+            "d7": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "d8": {
+              "piece": "black-rook",
+              "confidence": 0.1873
+            },
+            "e1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": "white-pawn",
+              "confidence": 0.4886
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 0.9995
+            },
+            "e6": {
+              "piece": "black-pawn",
+              "confidence": 0.6392
+            },
+            "e7": {
+              "piece": null,
+              "confidence": 0.5295
+            },
+            "e8": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "f1": {
+              "piece": "white-rook",
+              "confidence": 0.5664
+            },
+            "f2": {
+              "piece": "white-pawn",
+              "confidence": 0.5135
+            },
+            "f3": {
+              "piece": "white-knight",
+              "confidence": 0.5333
+            },
+            "f4": {
+              "piece": "white-knight",
+              "confidence": 0.3438
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": "black-knight",
+              "confidence": 0.5437
+            },
+            "f7": {
+              "piece": "black-knight",
+              "confidence": 0.236
+            },
+            "f8": {
+              "piece": "black-rook",
+              "confidence": 0.8493
+            },
+            "g1": {
+              "piece": "white-queen",
+              "confidence": 0.3741
+            },
+            "g2": {
+              "piece": "white-bishop",
+              "confidence": 0.2724
+            },
+            "g3": {
+              "piece": "white-pawn",
+              "confidence": 0.5817
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 0.9842
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": "black-pawn",
+              "confidence": 0.6959
+            },
+            "g7": {
+              "piece": "black-pawn",
+              "confidence": 0.4759
+            },
+            "g8": {
+              "piece": "black-pawn",
+              "confidence": 0.3166
+            },
+            "h1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h2": {
+              "piece": "white-pawn",
+              "confidence": 0.5457
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.9976
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-pawn",
+              "confidence": 0.6187
+            },
+            "h8": {
+              "piece": null,
+              "confidence": 0.9433
+            }
+          },
+          "scores": {
+            "square_ok": 50,
+            "square_total": 64,
+            "piece_ok": 23,
+            "piece_total": 32,
+            "empty_ok": 27,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1927.9,
+            "warp": 2.1,
+            "read": 1596.1,
+            "total": 3526.2
+          }
+        },
+        "chesscog": {
+          "squares": {
+            "a1": {
+              "piece": "black-queen",
+              "confidence": 0.4245
+            },
+            "a2": {
+              "piece": "black-queen",
+              "confidence": 0.9957
+            },
+            "a3": {
+              "piece": null,
+              "confidence": 0.9993
+            },
+            "a4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "a7": {
+              "piece": "black-pawn",
+              "confidence": 0.6007
+            },
+            "a8": {
+              "piece": "black-rook",
+              "confidence": 1.0
+            },
+            "b1": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "b2": {
+              "piece": "black-bishop",
+              "confidence": 0.9177
+            },
+            "b3": {
+              "piece": "black-queen",
+              "confidence": 0.9941
+            },
+            "b4": {
+              "piece": null,
+              "confidence": 0.9954
+            },
+            "b5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "b6": {
+              "piece": "black-queen",
+              "confidence": 0.9216
+            },
+            "b7": {
+              "piece": "black-queen",
+              "confidence": 0.4213
+            },
+            "b8": {
+              "piece": "black-knight",
+              "confidence": 0.2868
+            },
+            "c1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c2": {
+              "piece": "black-queen",
+              "confidence": 0.5402
+            },
+            "c3": {
+              "piece": "black-knight",
+              "confidence": 0.5294
+            },
+            "c4": {
+              "piece": "white-knight",
+              "confidence": 0.2441
+            },
+            "c5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "c6": {
+              "piece": "black-knight",
+              "confidence": 0.4981
+            },
+            "c7": {
+              "piece": "black-knight",
+              "confidence": 0.6151
+            },
+            "c8": {
+              "piece": "black-pawn",
+              "confidence": 0.2224
+            },
+            "d1": {
+              "piece": "black-queen",
+              "confidence": 0.8064
+            },
+            "d2": {
+              "piece": null,
+              "confidence": 0.9791
+            },
+            "d3": {
+              "piece": "black-queen",
+              "confidence": 0.6699
+            },
+            "d4": {
+              "piece": null,
+              "confidence": 0.9991
+            },
+            "d5": {
+              "piece": "black-queen",
+              "confidence": 0.9991
+            },
+            "d6": {
+              "piece": null,
+              "confidence": 0.9955
+            },
+            "d7": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "d8": {
+              "piece": "black-queen",
+              "confidence": 0.9972
+            },
+            "e1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e2": {
+              "piece": null,
+              "confidence": 0.9999
+            },
+            "e3": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "e4": {
+              "piece": "white-queen",
+              "confidence": 0.5269
+            },
+            "e5": {
+              "piece": null,
+              "confidence": 0.9995
+            },
+            "e6": {
+              "piece": "black-queen",
+              "confidence": 0.9776
+            },
+            "e7": {
+              "piece": null,
+              "confidence": 0.5295
+            },
+            "e8": {
+              "piece": null,
+              "confidence": 0.9998
+            },
+            "f1": {
+              "piece": "white-rook",
+              "confidence": 0.3112
+            },
+            "f2": {
+              "piece": "white-pawn",
+              "confidence": 0.2216
+            },
+            "f3": {
+              "piece": "black-knight",
+              "confidence": 0.826
+            },
+            "f4": {
+              "piece": "white-pawn",
+              "confidence": 0.4193
+            },
+            "f5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "f6": {
+              "piece": "black-knight",
+              "confidence": 0.6278
+            },
+            "f7": {
+              "piece": "black-knight",
+              "confidence": 0.5437
+            },
+            "f8": {
+              "piece": "black-knight",
+              "confidence": 0.9109
+            },
+            "g1": {
+              "piece": "white-rook",
+              "confidence": 0.4014
+            },
+            "g2": {
+              "piece": "black-queen",
+              "confidence": 0.5671
+            },
+            "g3": {
+              "piece": "black-queen",
+              "confidence": 0.9898
+            },
+            "g4": {
+              "piece": null,
+              "confidence": 0.9842
+            },
+            "g5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "g6": {
+              "piece": "black-queen",
+              "confidence": 0.9145
+            },
+            "g7": {
+              "piece": "black-queen",
+              "confidence": 0.5756
+            },
+            "g8": {
+              "piece": "black-king",
+              "confidence": 0.9421
+            },
+            "h1": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h2": {
+              "piece": "black-queen",
+              "confidence": 0.969
+            },
+            "h3": {
+              "piece": null,
+              "confidence": 0.9976
+            },
+            "h4": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h5": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h6": {
+              "piece": null,
+              "confidence": 1.0
+            },
+            "h7": {
+              "piece": "black-queen",
+              "confidence": 0.9979
+            },
+            "h8": {
+              "piece": null,
+              "confidence": 0.9433
+            }
+          },
+          "scores": {
+            "square_ok": 35,
+            "square_total": 64,
+            "piece_ok": 8,
+            "piece_total": 32,
+            "empty_ok": 27,
+            "empty_total": 32,
+            "board_correct": false
+          },
+          "timings_ms": {
+            "detect": 1927.9,
+            "warp": 2.1,
+            "read": 2341.6,
+            "total": 4271.7
+          }
+        }
+      }
+    }
+  ]
+}
