@@ -53,3 +53,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.042
+
+## #4 — 03 · Recogniser seam, fake and the Scan→Confirm path (issue-4-03-recogniser-seam-fake-and-the-scan-confirm-path, 2026-12-10T12-37-52Z)
+
+Session exported to: ignore_files/issue-4-03-recogniser-seam-fake-and-the-scan-confirm-path-2026-12-10T12-37-52Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261210T113929Z-10047/issue-4/sessions/2026-12-10T12-19-40-105Z_issue-4-20261210T113929Z-10047.jsonl
+ID: issue-4-20261210T113929Z-10047
+
+Messages
+Total: 245
+User: 1
+Assistant: 106
+Tools: 137 calls, 137 results
+
+Tokens
+Input: 12001759
+  Cached: 11797760 (98.3%)
+  Uncached: 203999
+Output: 113518
+Total: 12115277
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.077
