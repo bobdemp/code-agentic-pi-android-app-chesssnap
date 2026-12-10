@@ -6,6 +6,8 @@ The reason is test speed and honesty about where the interesting logic is: nearl
 
 `compileSdk`/`targetSdk` 37 rather than a conservative 36 because API 37 is the only platform installed in the build environment; sessions must be able to build without downloading and licensing additional SDK packages.
 
+Compose 1.13 requires the API 37.1 minor platform, so the build compiles against `android-37.1` (`compileSdk = 37`, `compileSdkMinor = 1`, `targetSdk` stays 37). Both 37.0 and 37.1 are installed, so the promise still holds: this is no download.
+
 ## Consequences
 
 - `:chess-core` must not depend on Android, so it cannot use `android.util.Log`, `Uri` or any platform type.
