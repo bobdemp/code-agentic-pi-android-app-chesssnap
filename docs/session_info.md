@@ -193,3 +193,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.233
+
+## #9 — 08 · Board editor: correct by tap and drag, uncertain squares, resets (issue-9-08-board-editor-correct-by-tap-and-drag-uncertain-squares-re, 2026-12-10T16-44-38Z)
+
+Session exported to: ignore_files/issue-9-08-board-editor-correct-by-tap-and-drag-uncertain-squares-re-2026-12-10T16-44-38Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261210T113929Z-10047/issue-9/sessions/2026-12-10T16-16-10-982Z_issue-9-20261210T113929Z-10047.jsonl
+ID: issue-9-20261210T113929Z-10047
+
+Messages
+Total: 221
+User: 1
+Assistant: 97
+Tools: 122 calls, 122 results
+
+Tokens
+Input: 12201403
+  Cached: 11994112 (98.3%)
+  Uncached: 207291
+Output: 102546
+Total: 12303949
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.103
