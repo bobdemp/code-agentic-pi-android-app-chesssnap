@@ -35,4 +35,36 @@ data class Position(
 
     /** The piece standing on [square], or `null` when the square is empty. */
     fun pieceAt(square: Square): Piece? = pieces[square]
+
+    companion object {
+
+        /**
+         * The Position a game starts from: each colour's back rank, its eight pawns, White to move and
+         * every declared field at its empty FEN value (ADR-0002).
+         *
+         * The declared fields are deliberately left empty: castling rights are a fact a photograph
+         * cannot show, and this is the placement the editor offers as "Initial position".
+         */
+        fun initial(): Position = Position(pieces = INITIAL_PIECES)
+
+        private val BACK_RANK = listOf(
+            PieceType.ROOK,
+            PieceType.KNIGHT,
+            PieceType.BISHOP,
+            PieceType.QUEEN,
+            PieceType.KING,
+            PieceType.BISHOP,
+            PieceType.KNIGHT,
+            PieceType.ROOK,
+        )
+
+        private val INITIAL_PIECES: Map<Square, Piece> = buildMap {
+            for (file in 0..7) {
+                put(Square(file = file, rank = 0), Piece(Color.WHITE, BACK_RANK[file]))
+                put(Square(file = file, rank = 1), Piece(Color.WHITE, PieceType.PAWN))
+                put(Square(file = file, rank = 6), Piece(Color.BLACK, PieceType.PAWN))
+                put(Square(file = file, rank = 7), Piece(Color.BLACK, BACK_RANK[file]))
+            }
+        }
+    }
 }

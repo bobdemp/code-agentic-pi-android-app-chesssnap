@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chesssnap.R
-import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.UnclearSquares
@@ -162,14 +161,14 @@ private fun BoardReadBody(
 
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             DescribedAction(
-                label = R.string.confirm_rotate_label,
-                description = R.string.confirm_rotate_description,
+                label = R.string.board_rotate_label,
+                description = R.string.board_rotate_description,
                 onClick = turnTheBoard,
                 outlined = true,
             )
             DescribedAction(
-                label = R.string.confirm_flip_label,
-                description = R.string.confirm_flip_description,
+                label = R.string.board_flip_label,
+                description = R.string.board_flip_description,
                 onClick = turnTheBoard,
                 outlined = true,
             )
@@ -178,7 +177,11 @@ private fun BoardReadBody(
         Spacer(Modifier.height(8.dp))
 
         Text(
-            text = orientationCaption(shown.orientation),
+            text = orientationCaption(
+                shown.orientation,
+                whiteAtBottom = R.string.confirm_orientation_white_at_bottom,
+                whiteAtTop = R.string.confirm_orientation_white_at_top,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
@@ -210,12 +213,3 @@ private fun BoardReadBody(
         Spacer(Modifier.height(16.dp))
     }
 }
-
-/** Which way round the board is being read, said in the same words the squares are laid out in. */
-@Composable
-private fun orientationCaption(orientation: Orientation): String = stringResource(
-    when (orientation) {
-        Orientation.WHITE_AT_BOTTOM -> R.string.confirm_orientation_white_at_bottom
-        Orientation.WHITE_AT_TOP -> R.string.confirm_orientation_white_at_top
-    },
-)

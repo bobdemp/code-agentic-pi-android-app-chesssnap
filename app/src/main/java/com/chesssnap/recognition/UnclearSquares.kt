@@ -15,8 +15,16 @@ object UnclearSquares {
     val UNCLEAR_BELOW: Confidence = Confidence(0.5f)
 
     /** The squares of a Board Read read with less than [UNCLEAR_BELOW] confidence, in algebraic order. */
-    fun of(squares: Map<Square, ReadSquare>): List<Square> = squares
-        .filterValues { it.confidence.value < UNCLEAR_BELOW.value }
+    fun of(squares: Map<Square, ReadSquare>): List<Square> = ofConfidences(
+        squares.mapValues { (_, square) -> square.confidence },
+    )
+
+    /**
+     * The squares read with less than [UNCLEAR_BELOW] confidence, in algebraic order: the same rule as
+     * [of], for a board whose Confidences the editor owns once the read has become a Position.
+     */
+    fun ofConfidences(confidences: Map<Square, Confidence>): List<Square> = confidences
+        .filterValues { it.value < UNCLEAR_BELOW.value }
         .keys
         .sortedBy { it.name }
 

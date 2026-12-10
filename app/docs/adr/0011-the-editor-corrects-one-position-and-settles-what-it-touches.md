@@ -1,0 +1,69 @@
+# The editor corrects one Position, and a square the owner touches is no longer unclear
+
+"Use board" hands the editor the board Confirm is showing, and from that moment there is **one
+Position**: the editor holds it, every Correction edits it, and Position details and Export (#10) will
+read the same object rather than a copy of what was read. The declared fields stay at their empty FEN
+values (ADR-0002) — a Correction here is about placement — and the editor never guesses what a
+photograph could not show.
+
+The editor's state is one immutable `BoardEditorState`: the Position, the Orientation it is shown in,
+the read's per-square Confidence, the sticky brush and the selected square. Every Correction is a
+function of that state and returns the next one, so tap, long press, drag, rotate, the resets and Next
+unclear are all tested on the JVM without a screen. The screen is stateless: it renders the state it is
+given and hands back the state each Correction makes.
+
+**The brush is what makes correction quick.** It is one of twelve pieces, the empty brush, or no brush
+at all — and it stays chosen. Tapping a square then a palette piece places it, and choosing the piece
+first and then tapping squares places it on each of them. The palette applies to the square the owner
+is **pointing at** — the one they tapped, long-pressed or reached with Next unclear — so the two-step
+order the wireframe shows needs no second tap. A drag and the two resets are finished corrections and
+leave nothing pointing, so choosing a piece afterwards cannot quietly overwrite what was just moved.
+The empty brush clears a square, and a long press clears one square without disturbing the rest, leaving
+that square pointing so the right piece can be chosen straight away.
+
+A drag moves a piece to the square it is dropped on, and a drag that leaves the 8×8 grid deletes it; the
+arithmetic of "how many squares did that drag cover" is one pure function, so a gesture cannot move a
+piece somewhere the tests did not describe.
+
+**Rotate and Flip are one Correction**, as they are on Confirm (ADR-0009): the Orientation, every
+square's piece, every Confidence and the en passant target all turn together, so the Position the owner
+exports is exactly the board on screen. Turning is a rename, not a rearrangement: the piece the photo
+held in a corner stays in that corner. **Initial position** restores the starting placement and **Clear
+board** empties every square; both leave the declared fields, the Orientation and the brush as the owner
+set them, because they reset the Board and not the owner's declarations.
+
+**A square the owner corrects stops being unclear.** The Confidence pointed at the squares most likely
+to be wrong (ADR-0009); a person has now said what is there, so that guess has been answered. Next
+unclear steps through the squares still below half confidence, one at a time and round again, so it
+visits exactly the squares that are still guesses — and when there are none the affordance is not
+offered at all.
+
+**Every gesture has a tap-based equivalent**, because a screen reader cannot long-press or drag: place
+a piece with the palette and a tap, move one by placing the brush on the destination and the empty brush
+on the source, delete one with the empty brush and a tap. Each square is announced with its name, its
+occupant and whether it is unclear; each palette entry says what it places; Next unclear is a button and
+the square it moves to is announced.
+
+## Consequences
+
+- The editor has no Position-details or Export step yet: Back returns to Confirm, and #10 continues from
+  the same `BoardEditorState.position` this screen edits.
+- A Correction is deliberately lossy: settling a square throws away the Confidence that pointed at it,
+  so the count of unclear squares only ever falls.
+- **Initial position restores the starting placement, not the starting FEN.** The declared fields are
+  the owner's statements about the game (ADR-0002), and a Board action does not touch them; Clear board
+  empties every square and leaves them alone too. If a future screen wants a whole-Position reset it has
+  to ask for one explicitly, because silently discarding a declaration is the kind of guessing the
+  declared fields exist to prevent.
+- **Rotate and Flip are named for the board, not the screen.** They do the same Correction on Confirm and
+  in the editor, so the two screens share one pair of labels and descriptions rather than two copies.
+- A drag is measured in whole squares from the square it started on, so it cannot start on an empty
+  square and it needs the grid to have been measured; before that, the piece stays put.
+- The editor's state lives in composition, like the Scan→Confirm state: turning the phone starts again
+  at Capture until something claims a ViewModel.
+- Back leaves the editor for Confirm and discards the corrections, because Confirm's board is the source
+  of truth for "Use board". Once the editor has a forward path (Position details, Export), Back must not
+  be the only way out of it.
+- Turning the Board after fields have been declared turns the en passant target too, which is the same
+  rename applied to every square. Castling rights and the side to move do not depend on the way round
+  the board is shown and are left alone.

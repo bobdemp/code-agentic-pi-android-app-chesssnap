@@ -1,5 +1,6 @@
 package com.chesssnap.recognition
 
+import com.chesssnap.core.Piece
 import com.chesssnap.core.Square
 
 /**
@@ -31,6 +32,10 @@ sealed interface RecognitionResult {
                 "a Board Read holds all $SQUARE_COUNT squares, was ${squares.size}"
             }
         }
+
+        /** The pieces of the read, without the Confidences: what FEN, PGN and the editor need. */
+        val pieces: Map<Square, Piece>
+            get() = squares.mapNotNull { (square, read) -> read.piece?.let { square to it } }.toMap()
     }
 }
 

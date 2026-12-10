@@ -94,6 +94,16 @@ Retake goes back to Capture. No Board Found and Unreadable Board each say which 
 offer Retake and Choose another. If the photo cannot be decoded, Confirm shows the board that was
 read instead and says so.
 
+**The editor.** Use board opens the board editor: the read board with its coordinates around it, the
+piece palette, and Initial position and Clear board. Tap a square and then a piece to place it — the
+brush stays chosen, so the next taps place the same piece — or pick the piece first and tap every square
+it goes on. The empty brush, and a long press, clear one square without disturbing the rest. Drag a piece
+to another square to move it, or off the board to delete it. Rotate and Flip turn the board and its
+Position together. Squares the recogniser was unsure about carry a "?", and Next unclear steps through
+them, and only them, until none is left. Every one of those gestures has a tap-based equivalent, and each
+square, palette entry and control is labelled, so the editor works with a screen reader. Everything done
+here edits the one Position FEN and PGN will carry; Position details and Export arrive with issue #10.
+
 The gallery works the same way end to end. A build armed with the recogniser's weights reads the photo
 for real: OpenCV finds the board and its grid, and the two classifiers read the 64 squares, which read
 90% of a fixture board's squares and 97.8% of its empty ones (the measured table is in

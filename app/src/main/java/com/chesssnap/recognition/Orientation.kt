@@ -28,3 +28,13 @@ fun Orientation.squareAt(row: Int, col: Int): Square = when (this) {
     Orientation.WHITE_AT_BOTTOM -> Square(file = col, rank = 7 - row)
     Orientation.WHITE_AT_TOP -> Square(file = 7 - col, rank = row)
 }
+
+/**
+ * [this] square as the board names it when turned half a turn: the square it is when the board is
+ * seen from the other side.
+ *
+ * A half turn is the whole of what Rotate and Flip do (ADR-0009), so a board read from the Black side,
+ * an Orientation the owner changes, and a piece the photo held in one corner all move through this one
+ * function. It is an involution: turning a square twice is the square itself.
+ */
+fun Square.turned(): Square = Square(file = 7 - file, rank = 7 - rank)

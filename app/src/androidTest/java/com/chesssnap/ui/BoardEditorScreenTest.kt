@@ -1,0 +1,326 @@
+package com.chesssnap.ui
+
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.chesssnap.R
+import com.chesssnap.core.Color
+import com.chesssnap.core.Piece
+import com.chesssnap.core.PieceType
+import com.chesssnap.core.Square
+import com.chesssnap.editor.BoardEditorState
+import com.chesssnap.editor.Brush
+import com.chesssnap.recognition.Confidence
+import com.chesssnap.recognition.Orientation
+import com.chesssnap.recognition.RecognitionResult
+import com.chesssnap.recognition.ScriptedBoard
+import com.chesssnap.ui.theme.ChessSnapTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The Board editor as its owner meets it: the board that was read, the coordinates, the palette, the
+ * gestures and their non-gesture equivalents, the resets, and the squares the read was unsure about.
+ *
+ * The state is held the way the app holds it — outside the screen — so each test can read the Position
+ * the owner would export after the corrections they just made.
+ */
+@RunWith(AndroidJUnit4::class)
+class BoardEditorScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private lateinit var editor: MutableState<BoardEditorState>
+
+    private val read = ScriptedBoard.initialPosition
+
+    private fun string(id: Int): String = context.getString(id)
+
+    private fun string(id: Int, vararg args: String): String = context.getString(id, *args)
+
+    private fun quantity(id: Int, count: Int): String = context.resources.getQuantityString(id, count, count)
+
+    private fun show(board: RecognitionResult.BoardRead = read, onBack: () -> Unit = {}) {
+        compose.setContent {
+            editor = remember { mutableStateOf(BoardEditorState.of(board)) }
+            ChessSnapTheme {
+                BoardEditorScreen(
+                    state = editor.value,
+                    onStateChange = { editor.value = it },
+                    onBack = onBack,
+                    modifier = Modifier,
+                )
+            }
+        }
+    }
+
+    private fun state(): BoardEditorState = editor.value
+
+    private fun square(description: String) = compose.onNodeWithContentDescription(description)
+
+    private fun tap(description: String) = square(description).performClick()
+
+    private fun palettePiece(piece: Piece) = tap(
+        string(R.string.editor_palette_piece_description, colourText(piece.color), kindText(piece.type)),
+    )
+
+    // The editor's own words for a colour and a kind, so a test names a palette entry the way the app does.
+    private fun colourText(color: Color): String = context.getString(colourWord(color))
+
+    private fun kindText(type: PieceType): String = context.getString(kindWord(type))
+
+    /** [read] with [squares] read with a Confidence that makes them unclear. */
+    private fun readWithUnclear(vararg squares: Square): RecognitionResult.BoardRead {
+        val unclear = squares.toSet()
+        return read.copy(
+            squares = read.squares.mapValues { (square, readSquare) ->
+                if (square in unclear) readSquare.copy(confidence = Confidence(0.2f)) else readSquare
+            },
+        )
+    }
+
+    @Test
+    fun theBoardThatWasReadIsShownWithItsCoordinatesAndTheSamePosition() {
+        show()
+
+        square("a1, white rook").assertIsDisplayed()
+        square("e1, white king").assertIsDisplayed()
+        square("e8, black king").assertIsDisplayed()
+        square("e4, empty").assertIsDisplayed()
+
+        // The coordinates are visible around the board, the way the wireframe has them: files along
+        // the top and bottom, ranks down both sides.
+        compose.onAllNodesWithText("a").fetchSemanticsNodes().let { assertEquals(2, it.size) }
+        compose.onAllNodesWithText("8").fetchSemanticsNodes().let { assertEquals(2, it.size) }
+
+        assertEquals(read.pieces, state().position.pieces)
+        assertEquals(read.orientation, state().orientation)
+    }
+
+    @Test
+    fun tappingASquareThenAPalettePiecePlacesItAndTheBrushStaysChosen() {
+        show()
+
+        tap("a3, empty")
+        palettePiece(Piece(Color.WHITE, PieceType.KNIGHT))
+
+        square("a3, white knight").assertIsDisplayed()
+        compose.onNodeWithContentDescription(
+            string(R.string.editor_palette_piece_description, "white", "knight"),
+        ).assertIsSelected()
+
+        tap("a4, empty")
+
+        square("a4, white knight").assertIsDisplayed()
+        assertEquals(
+            Piece(Color.WHITE, PieceType.KNIGHT),
+            state().position.pieceAt(Square.of("a4")),
+        )
+        assertEquals(Brush.Placing(Piece(Color.WHITE, PieceType.KNIGHT)), state().brush)
+    }
+
+    @Test
+    fun choosingThePieceFirstThenTappingSquaresPlacesItOnEachOfThem() {
+        show()
+
+        palettePiece(Piece(Color.BLACK, PieceType.QUEEN))
+        tap("d5, empty")
+        tap("d6, empty")
+
+        square("d5, black queen").assertIsDisplayed()
+        square("d6, black queen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theEmptyBrushClearsTheSquareItIsUsedOn() {
+        show()
+
+        tap(string(R.string.editor_palette_empty_description))
+        tap("h1, white rook")
+
+        square("h1, empty").assertIsDisplayed()
+        square("a1, white rook").assertIsDisplayed()
+        assertEquals(Brush.Empty, state().brush)
+    }
+
+    @Test
+    fun aLongPressClearsOneSquareAndLeavesTheRestAlone() {
+        show()
+
+        square("h1, white rook").performTouchInput { longClick() }
+
+        square("h1, empty").assertIsDisplayed()
+        square("g1, white knight").assertIsDisplayed()
+        square("a1, white rook").assertIsDisplayed()
+    }
+
+    @Test
+    fun draggingAPieceToAnotherSquareMovesIt() {
+        show()
+
+        square("e2, white pawn").performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -height * 2f))
+            up()
+        }
+
+        square("e4, white pawn").assertIsDisplayed()
+        square("e2, empty").assertIsDisplayed()
+    }
+
+    @Test
+    fun draggingAPieceOffTheBoardDeletesIt() {
+        show()
+
+        square("a1, white rook").performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 2f, 0f))
+            up()
+        }
+
+        square("a1, empty").assertIsDisplayed()
+        assertEquals(null, state().position.pieceAt(Square.of("a1")))
+    }
+
+    @Test
+    fun initialPositionAndClearBoardAreBothOfferedAndBothResetThePlacement() {
+        show()
+
+        tap(string(R.string.editor_clear_board_description))
+        square("a1, empty").assertIsDisplayed()
+        square("e8, empty").assertIsDisplayed()
+
+        tap(string(R.string.editor_initial_position_description))
+        square("a1, white rook").assertIsDisplayed()
+        square("e8, black king").assertIsDisplayed()
+        assertEquals(32, state().position.pieces.size)
+    }
+
+    @Test
+    fun rotateTurnsTheDisplayedBoardAndThePositionWithIt() {
+        show()
+
+        compose.onNodeWithText(string(R.string.editor_orientation_white_at_bottom)).assertIsDisplayed()
+
+        tap(string(R.string.board_rotate_description))
+
+        compose.onNodeWithText(string(R.string.editor_orientation_white_at_top)).assertIsDisplayed()
+        square("a1, black rook").assertIsDisplayed()
+        square("h8, white rook").assertIsDisplayed()
+        assertEquals(Orientation.WHITE_AT_TOP, state().orientation)
+        assertEquals(Piece(Color.BLACK, PieceType.ROOK), state().position.pieceAt(Square.of("a1")))
+    }
+
+    @Test
+    fun flipTurnsTheBoardTheSameWayRound() {
+        show()
+
+        tap(string(R.string.board_flip_description))
+
+        compose.onNodeWithText(string(R.string.editor_orientation_white_at_top)).assertIsDisplayed()
+        assertEquals(Orientation.WHITE_AT_TOP, state().orientation)
+    }
+
+    @Test
+    fun aSquareTheReadWasUnsureAboutIsMarkedAndAnnounced() {
+        show(readWithUnclear(Square.of("a8"), Square.of("d5")))
+
+        square("a8, black rook, unclear").assertIsDisplayed()
+        square("d5, empty, unclear").assertIsDisplayed()
+        square("e4, empty").assertIsDisplayed()
+        compose.onNodeWithText(quantity(R.plurals.editor_unclear_squares, 2)).assertIsDisplayed()
+    }
+
+    @Test
+    fun nextUnclearVisitsExactlyTheUnclearSquaresOneAtATimeAndComesBackRound() {
+        show(readWithUnclear(Square.of("h1"), Square.of("a8"), Square.of("d5")))
+
+        val next = string(R.string.editor_next_unclear_description)
+
+        tap(next)
+        compose.onNodeWithText(string(R.string.editor_checking_square, "a8")).assertIsDisplayed()
+
+        tap(next)
+        compose.onNodeWithText(string(R.string.editor_checking_square, "d5")).assertIsDisplayed()
+
+        tap(next)
+        compose.onNodeWithText(string(R.string.editor_checking_square, "h1")).assertIsDisplayed()
+
+        tap(next)
+        compose.onNodeWithText(string(R.string.editor_checking_square, "a8")).assertIsDisplayed()
+    }
+
+    @Test
+    fun correctingTheOnlyUnclearSquareTakesTheNextUnclearAffordanceAway() {
+        show(readWithUnclear(Square.of("d5")))
+
+        tap("d5, empty, unclear")
+        palettePiece(Piece(Color.WHITE, PieceType.ROOK))
+
+        square("d5, white rook").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.editor_no_unclear_squares)).assertIsDisplayed()
+    }
+
+    @Test
+    fun whenNoSquareIsUnclearNextUnclearIsNotOffered() {
+        show()
+
+        compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.editor_no_unclear_squares)).assertIsDisplayed()
+    }
+
+    @Test
+    fun everyPaletteEntryIsLabelledAndTheEmptyBrushIsOneOfThem() {
+        show()
+
+        for (color in Color.entries) {
+            for (type in PieceType.entries) {
+                compose.onNodeWithContentDescription(
+                    string(R.string.editor_palette_piece_description, colourText(color), kindText(type)),
+                ).assertIsDisplayed()
+            }
+        }
+        compose.onNodeWithContentDescription(string(R.string.editor_palette_empty_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenReaderHearsEverySquareAsItsNameAndOccupant() {
+        show()
+
+        square("a8, black rook").assertIsDisplayed()
+        square("d1, white queen").assertIsDisplayed()
+        square("h2, white pawn").assertIsDisplayed()
+        square("c5, empty").assertIsDisplayed()
+        // The glyphs are decoration: a square is announced once, as words.
+        compose.onNodeWithText("♜").assertDoesNotExist()
+    }
+
+    @Test
+    fun backLeavesTheEditor() {
+        var backs = 0
+        show(onBack = { backs++ })
+
+        tap(string(R.string.editor_back_description))
+
+        assertEquals(1, backs)
+    }
+}
