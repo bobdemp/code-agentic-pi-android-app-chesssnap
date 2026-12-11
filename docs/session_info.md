@@ -249,3 +249,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.110
+
+## #12 — 11 · Instrumented smoke path on the emulator, main only (issue-12-11-instrumented-smoke-path-on-the-emulator-main-only, 2026-12-11T12-16-26Z)
+
+Session exported to: ignore_files/issue-12-11-instrumented-smoke-path-on-the-emulator-main-only-2026-12-11T12-16-26Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261211T115152Z-11652/issue-12/sessions/2026-12-11T11-51-57-633Z_issue-12-20261211T115152Z-11652.jsonl
+ID: issue-12-20261211T115152Z-11652
+
+Messages
+Total: 204
+User: 1
+Assistant: 87
+Tools: 115 calls, 115 results
+
+Tokens
+Input: 11448164
+  Cached: 10130432 (88.5%)
+  Uncached: 1317732
+Output: 87315
+Total: 11535479
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.174
