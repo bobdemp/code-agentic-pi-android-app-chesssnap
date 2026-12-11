@@ -28,6 +28,10 @@ _Avoid_: Ticket, card, task
 The sequence the Loop performs for a single Issue, from its branch through to its Archive.
 _Avoid_: job, iteration, step
 
+**CI re-run**:
+One bounded re-run of a pull request's failed checks before the Loop calls a red rollup a regression: only the failed jobs of the branch's concluded Actions runs are re-run, the same rollup is read again under the same CI wait, and the attempt is recorded in the Run log and on the pull request. A red after the re-run bound is spent aborts the Run; a red with nothing re-runnable aborts on the first. `LOOP_CI_RERUNS` bounds the count, and zero restores fail-fast.
+_Avoid_: retry, flake retry, Resume
+
 **Resume**:
 To carry on an Issue cycle from the Resume point the previous Run reached, rather than starting the cycle again. A Run Resumes an Issue when its Resume record says the previous attempt was interrupted.
 _Avoid_: restart, retry, recover, rerun
