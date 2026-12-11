@@ -162,3 +162,14 @@ and debug APK** — is the one branch protection must require, so a failure bloc
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
 merges depend on KVM. They run on `main` only, which issue #11 sets up. They stand the recogniser's
 accuracy test down when the build carries no weights, which is how CI builds.
+
+## Main lane
+
+`.github/workflows/main.yml` runs the pull-request lane's own command on every push to `main`, and
+its real job is the cache: `setup-gradle` saves Gradle build state only from jobs on the default
+branch, so the main lane is what fills the Gradle user home that every pull request then restores.
+Without it each pull request starts empty and downloads Gradle, AGP, Kotlin and the recogniser's
+natives from three registries afresh — slow, and a merge gate that fails whenever a lookup does.
+
+The cache is warm from the second run onwards: `workflow_dispatch` can only run a workflow that is
+already on the default branch, so the first main-lane run is the merge that adds it.

@@ -1,0 +1,78 @@
+name: Main lane
+
+# The same gate on the default branch, run for two reasons: a merged commit is
+# re-checked on its own, and `setup-gradle` saves Gradle build state only from
+# jobs on the default branch - so this job is what fills the cache every pull
+# request then restores.
+#
+# Without it the pull-request lane starts from an empty Gradle user home every
+# time and re-downloads Gradle, AGP, Kotlin and the recogniser's natives from
+# three registries on every run: slow, and a merge gate that fails whenever a
+# registry lookup does. The run on 2026-12-10 aborted an entire Run that way -
+# `org.jetbrains.kotlin.plugin.compose:2.4.20` was "not found" in Google, Maven
+# Central and the Plugin Portal with no transport error in the log, and the same
+# commit passed on a re-run.
+#
+# Instrumented tests will join this lane rather than the pull-request one: an
+# emulator needs KVM, and a flaky one must not deadlock the merge path.
+
+on:
+  push:
+    branches: [main]
+  # `workflow_dispatch` only runs a workflow that already exists on the default
+  # branch, so this cannot be exercised from the pull request that adds it: the
+  # first real run is the merge, and a cache is warm from the next run onwards.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Merges arrive in batches - the Loop works one Issue after another - and the
+# newest run warms the cache the same way, so a superseded one has nothing left
+# to finish.
+concurrency:
+  group: main-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint, chess-core tests and debug APK (main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Saves the Gradle user home when this job succeeds, and restores it when
+      # one already exists. `cache-read-only` is left at its default, which is
+      # false on the default branch: this is the one job that writes.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # The same check as the pull-request lane: no build step may download an
+      # SDK package (ADR-0004), so a missing package is one readable error here
+      # too rather than a Gradle failure with an SDK URL in it.
+      - name: Verify the runner already has the API 37 SDK packages
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          missing=0
+          for path in platforms/android-37.1/android.jar build-tools/37.0.0/aapt2; do
+            if [ ! -e "$sdk/$path" ]; then
+              echo "::error::Missing $sdk/$path. This lane never downloads SDK packages; use a runner image that already has platform 37.1 and build-tools 37.0.0."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      # The pull-request lane's command, unchanged: a merged commit is checked
+      # with the same gate, and the state this job saves is exactly the state a
+      # pull request asks for. `checkLicenceNotice` regenerates the notices from
+      # the graph this build resolves (ADR-0001).
+      - name: Lint, test and assemble
+        run: ./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
