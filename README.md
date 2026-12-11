@@ -40,7 +40,8 @@ screens and the real recogniser, so they need a running emulator; they need no c
 the camera is a seam, like the gallery, and the tests script each of its states. The JVM ones
 (`:app:testDebugUnitTest`) run the seam, the fake, the Scan→Confirm path, and — with the recogniser's
 weights present — the whole OpenCV/ONNX pipeline against the fixture photographs, in seconds, using the
-desktop builds of the same two native libraries the app ships. The fast lane runs neither yet.
+desktop builds of the same two native libraries the app ships. The pull-request lane runs neither;
+the main lane runs the instrumented ones on an emulator, below.
 
 The committed wrapper pins Gradle 9.8.2.
 
@@ -103,6 +104,12 @@ adb shell am start -n com.chesssnap/.MainActivity
 
 The app opens on Capture: title, the camera preview with a board guide frame, the "Fill the frame
 with the board" guidance, and the shutter and gallery affordances.
+
+The whole path is also one instrumented test, `SmokePathTest`: a fixture photograph from
+`tools/recogniser-spike/fixtures` goes in through the gallery seam, the fake recogniser reads it, one
+square is corrected, and both notations are asserted at the share intent. `./gradlew
+:app:connectedDebugAndroidTest` runs it with the rest of the device tests; the main lane runs that
+suite on an API 37 emulator.
 
 **The camera.** The first time you want it, Capture says the camera is not on yet and offers to turn
 it on; Android's permission dialog follows. Refuse it and Capture explains the refusal and offers
@@ -186,8 +193,8 @@ an artefact. Its check — **PR fast lane / Lint, chess-core tests and debug APK
 protection must require, so a failure blocks the merge.
 
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
-merges depend on KVM. They run on `main` only, which issue #11 sets up. They stand the recogniser's
-accuracy test down when the build carries no weights, which is how CI builds.
+merges depend on KVM. They run on `main` only, as the next section describes. They stand the
+recogniser's accuracy test down when the build carries no weights, which is how CI builds.
 
 ## Main lane
 
@@ -196,6 +203,15 @@ its real job is the cache: `setup-gradle` saves Gradle build state only from job
 branch, so the main lane is what fills the Gradle user home that every pull request then restores.
 Without it each pull request starts empty and downloads Gradle, AGP, Kotlin and the recogniser's
 natives from three registries afresh — slow, and a merge gate that fails whenever a lookup does.
+
+A second job, **Instrumented smoke path on an API 37 emulator (main)**, runs the instrumented suite on
+a `google_apis` x86_64 phone once the gate has passed. It needs KVM and says so plainly when
+`/dev/kvm` is absent rather than waiting out a boot that cannot finish. The hosted runner ships no AVD
+system image, so this job installs exactly one pinned package,
+`system-images;android-37;google_apis;x86_64`, and accepts that package's licence in its own step —
+the one place a licence is accepted. The build still downloads no SDK package (ADR-0004, as amended),
+and the job keeps the same platform/build-tools check as both other lanes. Boot and test waits are
+bounded well inside the job's timeout, and a failing smoke test fails the main build.
 
 The cache is warm from the second run onwards: `workflow_dispatch` can only run a workflow that is
 already on the default branch, so the first main-lane run is the merge that adds it.

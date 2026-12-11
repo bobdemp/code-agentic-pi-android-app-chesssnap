@@ -43,20 +43,6 @@ class ChessSnapAppTest {
 
     private fun string(id: Int, vararg args: String): String = context.getString(id, *args)
 
-    /** A gallery with one photo per pick, and no photo picker behind it. */
-    private class ScriptedGallery(vararg photos: Scan) : GalleryPicker {
-
-        private val queued = ArrayDeque(photos.toList())
-
-        var picks = 0
-            private set
-
-        override fun pick(onScan: (Scan) -> Unit) {
-            picks++
-            onScan(queued.removeFirst())
-        }
-    }
-
     private fun launchApp(
         recogniser: BoardRecogniser,
         gallery: GalleryPicker = ScriptedGallery(Scan(byteArrayOf(1))),

@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.chesssnap.camera.CameraCapture
 import com.chesssnap.editor.BoardEditorState
+import com.chesssnap.export.ExportActions
 import com.chesssnap.licence.LicenceNotice
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.Scan
@@ -31,7 +32,9 @@ import kotlinx.coroutines.launch
  * path through fakes, rather than stubbing CameraX, a permission dialog or a photo picker. The app
  * itself runs on the recogniser [com.chesssnap.recognition.boardRecogniser] picks — the real one when
  * the build carries its weights, the fake otherwise — and on CameraX for the camera, which is what
- * makes both routes work.
+ * makes both routes work. [exportActions] is the matching boundary for Export: the clipboard and the
+ * share sheet exactly as the app hands them to the operating system, so a device smoke test can
+ * assert both payloads without a chooser on screen.
  */
 @Composable
 fun ChessSnapApp(
@@ -42,6 +45,7 @@ fun ChessSnapApp(
     // Null rather than a default that reads the asset: the notice is parsed when the owner opens it,
     // not on the app's launch path. A screen test passes the notice it wants to see.
     licenceNotice: LicenceNotice? = null,
+    exportActions: ExportActions = rememberExportActions(),
 ) {
     val flow = remember(recogniser) { ScanFlow(recogniser) }
     val scope = rememberCoroutineScope()
@@ -79,6 +83,7 @@ fun ChessSnapApp(
                 onBack = { showingExport = false },
                 onShowLicenceNotice = { showingLicenceNotice = true },
                 modifier = modifier,
+                actions = exportActions,
             )
             return
         }
