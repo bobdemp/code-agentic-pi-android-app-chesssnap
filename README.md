@@ -32,6 +32,7 @@ present before it builds, and says so plainly when they are not.
 ./gradlew lint                 # Android lint
 ./gradlew licenceNotice        # regenerate the Licence notice from the resolved graph
 ./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
+scripts/build-local.test.sh   # the local build script's keystore and signature checks, in seconds
 ```
 
 The `:app` tests come in two kinds. The instrumented ones (`:app:connectedDebugAndroidTest`) drive real
@@ -42,6 +43,30 @@ weights present — the whole OpenCV/ONNX pipeline against the fixture photograp
 desktop builds of the same two native libraries the app ships. The fast lane runs neither yet.
 
 The committed wrapper pins Gradle 9.8.2.
+
+## Release builds
+
+`scripts/build-local.sh` builds the three artefacts the owner needs, and prints each path:
+
+```sh
+scripts/build-local.sh debug        # app/build/outputs/apk/debug/app-debug.apk
+scripts/build-local.sh release-apk  # app/build/outputs/apk/release/app-release.apk, signed
+scripts/build-local.sh release-aab  # app/build/outputs/bundle/release/app-release.aab, signed
+```
+
+The release targets read the upload keystore's path and passwords from a gitignored
+`keystore.properties` at the repository root. With no keystore they fail before Gradle runs, with a
+message that says what is missing — never by falling back to the debug key, because a release signed
+with the wrong key is worse than no release. After a release build the script checks the signature
+itself: `apksigner` for the APK, `jarsigner` for the bundle, and both against the certificate in the
+keystore, so a wrongly signed file fails and its path is never printed. Invoking Gradle directly runs
+the same check (`requireReleaseSigning`).
+
+The keystore is generated once by the owner, outside this repository, and its custody is part of the
+handover: without it there is no update. The application ID `com.chesssnap` is permanent, and Play App
+Signing is the intended arrangement on the first upload. [`app/docs/RELEASE.md`](app/docs/RELEASE.md)
+records the command, the custody and the first upload; [ADR-0006](app/docs/adr/0006-application-id-signing-and-build-variants.md)
+records why. A release also needs the recogniser's weights (below), or it is refused.
 
 ## Arming the recogniser
 
@@ -155,9 +180,10 @@ the screen itself already takes its place.
 
 ## Pull-request lane
 
-`.github/workflows/pr.yml` runs lint, the `:chess-core` tests, the licence-notice tool's tests,
-`assembleDebug` and the Licence notice check, then uploads the debug APK as an artefact. Its check — **PR fast lane / Lint, chess-core tests
-and debug APK** — is the one branch protection must require, so a failure blocks the merge.
+`.github/workflows/pr.yml` runs lint, the `:chess-core` tests, the licence-notice tool's tests, the
+local build script's tests, `assembleDebug` and the Licence notice check, then uploads the debug APK as
+an artefact. Its check — **PR fast lane / Lint, chess-core tests and debug APK** — is the one branch
+protection must require, so a failure blocks the merge.
 
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
 merges depend on KVM. They run on `main` only, which issue #11 sets up. They stand the recogniser's

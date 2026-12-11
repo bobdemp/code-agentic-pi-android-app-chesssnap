@@ -1,7 +1,7 @@
 name: PR fast lane
 
-# The merge gate: lint, the :chess-core JVM tests, a debug APK and the Licence notice check, in
-# about a minute.
+# The merge gate: the local build script's tests, lint, the :chess-core JVM tests, a debug APK and the
+# Licence notice check, in about a minute.
 # Instrumented tests deliberately stay out of this lane - an emulator on every pull request would
 # make merges depend on KVM - and run on `main` only (issue #11).
 
@@ -55,6 +55,11 @@ jobs:
             fi
           done
           exit $missing
+
+      # The local build script's own promises: its three targets, its refusal to release without a
+      # keystore, and its signature checks. It builds nothing app-sized, so it is seconds.
+      - name: Test the local build script
+        run: scripts/build-local.test.sh
 
       # `android.builder.sdkDownload=false` in gradle.properties keeps it that way during the build.
       # checkLicenceNotice regenerates the notices from the graph this build resolves and fails when
