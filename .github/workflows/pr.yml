@@ -32,8 +32,15 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # The Gradle user home this restores is saved by the main lane
+      # (`.github/workflows/main.yml`): `setup-gradle` writes state only from
+      # jobs on the default branch. This job writes its own entry too, which is
+      # scoped to this pull request - it can only speed up a re-run of the same
+      # attempt, which is exactly what a failed run is resumed by.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       # No build step may download an SDK package (ADR-0004), so the runner image has to provide
       # these already. Check first, so a missing package is one readable error, not a red merge gate.
