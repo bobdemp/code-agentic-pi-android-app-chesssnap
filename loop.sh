@@ -15,6 +15,7 @@
 # actually changed - the commits the Session made and the files they touched,
 # read from the branch rather than from the Session's own account of itself -
 # on the Issue and in the pull request that closes it, watch CI to conclusion,
+# giving a red check one bounded re-run before it counts as a regression,
 # squash-merge what is green with the branch deleted on both sides, and read the
 # Issue's state back so that "merged and closed" is a checked fact rather than
 # an assumption. A Run ends when the last Issue is done: there is no daemon, no
@@ -92,6 +93,8 @@
 #   LOOP_SESSION_TIMEOUT  seconds a Session may run for   (default: 7200)
 #   LOOP_CI_TIMEOUT       seconds CI may take to conclude (default: 1800; the CI
 #                         wait is bounded on its own, never by the Session timeout)
+#   LOOP_CI_RERUNS        re-runs of the failed checks before their red counts
+#                         (default: 1; 0 fails fast on the first red)
 #   LOOP_MODEL            pi model for every Session      (default: pi's own choice)
 #   LOOP_THINKING         pi thinking level per Session   (default: pi's own choice)
 #   LOOP_LOG_DIR          parent of the per-Run log area  (default: <git-dir>/loop-logs;
@@ -128,6 +131,7 @@ LOOP_BASE_BRANCH="${LOOP_BASE_BRANCH:-main}"
 LOOP_REQUIRED_SKILLS="${LOOP_REQUIRED_SKILLS:-implement tdd code-review}"
 LOOP_SESSION_TIMEOUT="${LOOP_SESSION_TIMEOUT:-7200}"
 LOOP_CI_TIMEOUT="${LOOP_CI_TIMEOUT:-1800}"
+LOOP_CI_RERUNS="${LOOP_CI_RERUNS:-1}"
 LOOP_MODEL="${LOOP_MODEL:-}"
 LOOP_THINKING="${LOOP_THINKING:-}"
 
@@ -143,6 +147,12 @@ readonly CLOSE_VERIFY_DELAY=3
 # yet", so a repo without CI is usable without a check having to appear.
 readonly CI_POLL_SECONDS=10
 readonly CI_NO_CHECKS_GRACE=60
+
+# How many of the branch's most recent runs a re-run looks at. A pull request's
+# branch is short-lived, so the failed checks of its head are among the newest
+# runs; the cap keeps one re-run from turning into a sweep of a long branch's
+# stale runs.
+readonly CI_RERUN_LOOKBACK=20
 
 # How much of a change the report publishes. Both the Issue's closing comment
 # and the pull request body carry it, and a GitHub comment has a size limit, so
@@ -1091,7 +1101,8 @@ preflight_environment() {
   fi
 
   # Both waits are counted in seconds, and the CI wait is added up by the Loop
-  # itself, so a non-numeric override would otherwise surface mid-Run.
+  # itself; the re-run bound is a count. A non-numeric override for any of them
+  # would otherwise surface mid-Run.
   if [[ ! "$LOOP_SESSION_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
     refuse "LOOP_SESSION_TIMEOUT is not a whole number of seconds: '$LOOP_SESSION_TIMEOUT'" \
       "set it to a positive number of seconds, or unset it for the default of 7200"
@@ -1100,6 +1111,11 @@ preflight_environment() {
   if [[ ! "$LOOP_CI_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
     refuse "LOOP_CI_TIMEOUT is not a whole number of seconds: '$LOOP_CI_TIMEOUT'" \
       "set it to a positive number of seconds, or unset it for the default of 1800"
+  fi
+
+  if [[ ! "$LOOP_CI_RERUNS" =~ ^[0-9]+$ ]]; then
+    refuse "LOOP_CI_RERUNS is not a whole number: '$LOOP_CI_RERUNS'" \
+      "set it to a whole number of re-runs (0 fails fast), or unset it for the default of 1"
   fi
 
   read -r -a skills <<<"$LOOP_REQUIRED_SKILLS"
@@ -2299,19 +2315,97 @@ change_report() {
   (( hidden_files == 0 )) || printf -- '- ... and %s more file(s)\n' "$hidden_files"
 }
 
-# CI is watched to conclusion with fail-fast, against its own bounded wait that
-# is deliberately separate from the Session timeout: a wedged pipeline must not
-# spend the agent's budget, and the agent's budget must not bound the pipeline.
-# The rollup is read from the pull request, so checks from any source count -
-# GitHub Actions, or anything else that reports a status - rather than only the
-# checks of one forge feature. Returns once every check has passed; a failure
-# ends the Issue cycle on the next poll rather than waiting the timeout out.
+# Whether a check's status - or a run's conclusion - is a red one: failed
+# rather than passed or still going. The rollup reports it in upper case and
+# `gh run list` in lower, so the set is written once here and compared in one
+# case.
+is_red_status() {
+  case "${1,,}" in
+    failure|timed_out|cancelled|action_required|startup_failure|stale|error) return 0 ;;
+  esac
+  return 1
+}
+
+# Re-run only the failed jobs of the branch's red GitHub Actions runs, printing
+# the run ids it re-ran. It fails - printing why - when nothing can be re-run,
+# so the caller can report a red it could not re-run instead of silently calling
+# it a regression. A run that has not concluded has no failed jobs to re-run;
+# a check with no Actions run at all is not something `gh run rerun` can reach.
+#
+# Only a workflow's newest run belongs to the pull request's head: an older
+# failed run is a superseded attempt, and re-running it would spend CI on work
+# the head never asked for. gh lists runs newest first.
+rerun_failed_checks() {
+  local branch="$1" listing id workflow state conclusion output refused_detail
+  local -a candidates=() re_ran=() refused=()
+  local -A newest=()
+
+  if ! listing="$(gh run list --branch "$branch" --limit "$CI_RERUN_LOOKBACK" \
+        --json databaseId,workflowName,status,conclusion \
+        --jq '.[] | [(.databaseId|tostring), (.workflowName // ""), (.status // ""), (.conclusion // "")] | @tsv' 2>&1)"; then
+    printf 'could not list the Actions runs on %s: %s' "$branch" \
+      "$(printf '%s' "$listing" | tr '\n' ' ')"
+    return 1
+  fi
+
+  while IFS=$'\t' read -r id workflow state conclusion; do
+    [[ -n "$id" ]] || continue
+    if [[ -n "${newest[$workflow]:-}" ]]; then
+      continue
+    fi
+    newest[$workflow]=1
+    [[ "$state" == "completed" ]] || continue
+    if is_red_status "$conclusion"; then
+      candidates+=("$id")
+    fi
+  done <<<"$listing"
+
+  if (( ${#candidates[@]} == 0 )); then
+    printf 'no completed, failed GitHub Actions run at the head of %s' "$branch"
+    return 1
+  fi
+
+  for id in "${candidates[@]}"; do
+    if output="$(gh run rerun "$id" --failed 2>&1)"; then
+      re_ran+=("$id")
+    else
+      refused_detail="$(printf '%s' "$output" | tr '\n' ' ')"
+      refused+=("$id ($refused_detail)")
+      note "note: could not re-run the failed checks of run $id: $refused_detail"
+    fi
+  done
+
+  if (( ${#re_ran[@]} == 0 )); then
+    printf 'GitHub refused to re-run the failed checks: %s' "${refused[*]}"
+    return 1
+  fi
+
+  printf '%s' "${re_ran[*]}"
+}
+
+# CI is watched to conclusion against its own bounded wait that is deliberately
+# separate from the Session timeout: a wedged pipeline must not spend the
+# agent's budget, and the agent's budget must not bound the pipeline. The rollup
+# is read from the pull request, so checks from any source count - GitHub Actions,
+# or anything else that reports a status - rather than only the checks of one
+# forge feature.
+#
+# A red check is re-run once by default before the Loop calls it a regression:
+# only the failed jobs of the branch's concluded Actions runs are re-run, the
+# same rollup is read again, and the wait's clock is never reset - so
+# LOOP_CI_TIMEOUT still bounds the whole wait, re-run included. Nothing
+# re-runnable - no Actions run on the branch, a run that has not concluded, or an
+# API refusal - aborts on the first red just as LOOP_CI_RERUNS=0 does. A second
+# red aborts with both reds in its reason, so a flaky check is recorded rather
+# than absorbed. Returns once every check has passed.
 watch_ci() {
   local number="$1" branch="$2" pr="$3"
   local started="$SECONDS" pairs entry status total pending remaining
+  local reruns_total="$LOOP_CI_RERUNS" reruns_used=0 first_red="" re_ran_this_poll=0
+  local rerun_output comment
   local -a failing=()
 
-  log "ci:       watching $pr for up to ${LOOP_CI_TIMEOUT}s, in steps of ${CI_POLL_SECONDS}s"
+  log "ci:       watching $pr for up to ${LOOP_CI_TIMEOUT}s, in steps of ${CI_POLL_SECONDS}s, with $reruns_total re-run(s) of a red"
 
   while :; do
     if ! pairs="$(gh pr view "$pr" --json statusCheckRollup \
@@ -2327,16 +2421,43 @@ watch_ci() {
       total=$(( total + 1 ))
       case "$status" in
         SUCCESS|NEUTRAL|SKIPPED) ;;
-        FAILURE|TIMED_OUT|CANCELLED|ACTION_REQUIRED|STARTUP_FAILURE|STALE|ERROR)
-          failing+=("$entry ($status)") ;;
-        *) pending=$(( pending + 1 )) ;;
+        *)
+          if is_red_status "$status"; then
+            failing+=("$entry ($status)")
+          else
+            pending=$(( pending + 1 ))
+          fi
+          ;;
       esac
     done <<<"$pairs"
 
-    # Fail-fast: a red check ends the wait here, and the merge is never
-    # attempted, rather than the Loop sitting out the rest of the timeout.
+    # A red check is re-run once before it counts as a regression, so a
+    # configuration hiccup or a flaky test does not end the Batch. The re-run is
+    # recorded on the pull request as well as in the Run log: a genuinely flaky
+    # check should leave a trace, not be absorbed. Once the bound is spent, the
+    # red ends the Run rather than the Loop sitting out the timeout.
+    re_ran_this_poll=0
     if (( ${#failing[@]} )); then
-      abort_run "$number" "$branch" "CI failed on $pr: ${failing[*]}"
+      if (( reruns_used < reruns_total )); then
+        if rerun_output="$(rerun_failed_checks "$branch")"; then
+          reruns_used=$(( reruns_used + 1 ))
+          [[ -n "$first_red" ]] || first_red="${failing[*]}"
+          re_ran_this_poll=1
+          log "ci:       $pr is red (${failing[*]}); re-ran the failed checks of run(s) $rerun_output - attempt $reruns_used of $reruns_total"
+          comment="$(printf 'The Agentic Pi Loop re-ran the failed CI checks on this pull request (attempt %s of %s).\n\n- check(s): %s\n- run(s): %s\n\nThe wait is still bounded by `LOOP_CI_TIMEOUT`. Once the re-run bound is spent, a red aborts the Run, and its reason names the reds from before and after the re-run.\n' \
+            "$reruns_used" "$reruns_total" "${failing[*]}" "$rerun_output")"
+          gh pr comment "$pr" --body "$comment" >/dev/null 2>&1 \
+            || note "note: could not comment the re-run on $pr - the Run log has it"
+        else
+          abort_run "$number" "$branch" \
+            "CI failed on $pr: ${failing[*]} - could not re-run the failed checks: $rerun_output"
+        fi
+      elif (( reruns_used > 0 )); then
+        abort_run "$number" "$branch" \
+          "CI failed on $pr after re-running the failed checks ($reruns_used re-run(s)): ${failing[*]} (the first red was: $first_red)"
+      else
+        abort_run "$number" "$branch" "CI failed on $pr: ${failing[*]}"
+      fi
     fi
 
     if (( total == 0 )); then
@@ -2347,7 +2468,7 @@ watch_ci() {
         log "ci:       no checks are configured for this Target repo - treating $pr as passing"
         return 0
       fi
-    elif (( pending == 0 )); then
+    elif (( pending == 0 && re_ran_this_poll == 0 )); then
       log "ci:       $pr passed all $total check(s)"
       return 0
     fi
