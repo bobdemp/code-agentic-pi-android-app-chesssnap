@@ -151,9 +151,12 @@ private fun ExportSection(
     }
 }
 
-/** The clipboard and share sheet the app leaves through, on the screen's own context. */
+/**
+ * The clipboard and share sheet the app leaves through, on the screen's own context. It is what
+ * [ChessSnapApp] passes by default, so the whole app can be given a recorder in a device test.
+ */
 @Composable
-private fun rememberExportActions(): ExportActions {
+internal fun rememberExportActions(): ExportActions {
     val context = LocalContext.current
     return remember(context) { ExportActions(context) }
 }

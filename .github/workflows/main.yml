@@ -13,8 +13,9 @@ name: Main lane
 # Central and the Plugin Portal with no transport error in the log, and the same
 # commit passed on a re-run.
 #
-# Instrumented tests will join this lane rather than the pull-request one: an
-# emulator needs KVM, and a flaky one must not deadlock the merge path.
+# Instrumented tests join this lane rather than the pull-request one: an emulator needs KVM, and a
+# flaky one must not deadlock the merge path. The `smoke` job below is the smoke path on an API 37
+# `google_apis` x86_64 phone; a failure there is a real regression on the default branch.
 
 on:
   push:
@@ -76,3 +77,135 @@ jobs:
       # the graph this build resolves (ADR-0001).
       - name: Lint, test and assemble
         run: ./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
+
+  # The one path that proves the app works on a phone: a fixture photograph becomes a corrected
+  # Position and both notations leave through the share sheet, with the fake Recogniser behind the
+  # seam so a Recogniser change cannot break it. It runs here, on `main` only, so an emulator problem
+  # can never deadlock a merge.
+  smoke:
+    name: Instrumented smoke path on an API 37 emulator (main)
+    # The gate warms the Gradle cache this job then restores, and a red gate does not spend emulator
+    # time. The emulator is the slow part, so it waits for the quick one.
+    needs: validate
+    runs-on: ubuntu-latest
+    # Image download, AVD, boot and the instrumented suite. The boot and test waits below are bounded
+    # well inside this so a wedged emulator fails rather than eating the lane.
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # The same check as both other lanes: the build downloads no SDK package (ADR-0004), so the
+      # platform and build-tools have to be on the runner before Gradle starts.
+      - name: Verify the runner already has the API 37 SDK packages
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          missing=0
+          for path in platforms/android-37.1/android.jar build-tools/37.0.0/aapt2; do
+            if [ ! -e "$sdk/$path" ]; then
+              echo "::error::Missing $sdk/$path. This lane never downloads SDK packages; use a runner image that already has platform 37.1 and build-tools 37.0.0."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      # An emulator without KVM either refuses to start or creeps along until the lane runs out.
+      # Say which it is before doing any work, rather than waiting out a boot that cannot finish.
+      - name: Check the runner has KVM for the emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This job needs KVM to run the Android emulator, and /dev/kvm is absent. It refuses to run rather than hang waiting for a boot that cannot happen."
+            exit 1
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::/dev/kvm exists but is not readable and writable by this job, so the emulator cannot use it."
+            exit 1
+          fi
+          ls -l /dev/kvm
+
+      # ADR-0004 as amended: the build still downloads nothing and accepts no licence, but this runner
+      # ships no AVD system image at all. Exactly one package is named here and one licence answer is
+      # given; a second prompt gets end-of-input and fails, because a second package or licence would
+      # be a change to the ADR, not a parameter of it. The here-string is deliberate: a pipe from
+      # `echo` can take SIGPIPE when sdkmanager does not prompt at all, which `-o pipefail` turns red.
+      - name: Install the one pinned system image
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          timeout 900 sdkmanager --sdk_root="$sdk" --install "system-images;android-37;google_apis;x86_64" <<< y
+
+      - name: Create the AVD
+        run: |
+          avdmanager create avd --force \
+            --name chesssnap-api37 \
+            --package "system-images;android-37;google_apis;x86_64" \
+            --device pixel_7 <<< no
+
+      - name: Boot the emulator
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          nohup "$sdk/emulator/emulator" -avd chesssnap-api37 \
+            -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/emulator.pid"
+
+          # Bounded well inside the job's timeout: a boot that never completes fails here, with the
+          # emulator's own log, instead of eating the lane.
+          deadline=$((SECONDS + 600))
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::The emulator did not finish booting within 10 minutes."
+              tail -n 200 "$RUNNER_TEMP/emulator.log" || true
+              exit 1
+            fi
+            sleep 2
+          done
+
+          # The acceptance is an API 37 google_apis x86_64 phone: prove the device that booted is one.
+          api="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
+          if [ "$api" != "37" ] || [ "$abi" != "x86_64" ]; then
+            echo "::error::The smoke path needs an API 37 x86_64 phone; this device reports API $api, ABI $abi."
+            exit 1
+          fi
+
+          # Compose's test clock drives the app; device animations would race it.
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell wm dismiss-keyguard || true
+
+      # The whole instrumented suite, which includes the smoke path; bounded so a wedged test run
+      # fails rather than eating the lane. The real-Recogniser accuracy test stands itself down when
+      # the build carries no weights, which is how this build is made.
+      - name: Run the instrumented tests
+        run: timeout 1200 ./gradlew :app:connectedDebugAndroidTest --stacktrace
+
+      # A failing smoke test is a red `main` job; these are what make the red job diagnosable.
+      - name: Upload the test reports and the emulator log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            ${{ runner.temp }}/emulator.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop the emulator
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/emulator.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/emulator.pid")" || true
+          fi
+          adb kill-server || true
