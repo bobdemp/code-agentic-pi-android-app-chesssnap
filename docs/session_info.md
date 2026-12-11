@@ -277,3 +277,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.174
+
+## #25 — Loop: re-run a failed CI check once before aborting the Run (issue-25-loop-re-run-a-failed-ci-check-once-before-aborting-the-run, 2026-12-11T12-27-30Z)
+
+Session exported to: ignore_files/issue-25-loop-re-run-a-failed-ci-check-once-before-aborting-the-run-2026-12-11T12-27-30Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261211T115152Z-11652/issue-25/sessions/2026-12-11T12-16-29-432Z_issue-25-20261211T115152Z-11652.jsonl
+ID: issue-25-20261211T115152Z-11652
+
+Messages
+Total: 151
+User: 1
+Assistant: 68
+Tools: 81 calls, 81 results
+
+Tokens
+Input: 5630224
+  Cached: 5469440 (97.1%)
+  Uncached: 160784
+Output: 67717
+Total: 5697941
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.046
