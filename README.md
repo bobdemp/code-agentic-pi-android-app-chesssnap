@@ -142,23 +142,16 @@ all, without retaking it. Each handle also has four screen-reader actions, one p
 returns to the read that was there.
 
 **The editor.** Use board opens the board editor: the read board with its coordinates around it, the
-piece palette, and Initial position and Clear board. Tap a square and then a piece to place it — the
-brush stays chosen, so the next taps place the same piece — or pick the piece first and tap every square
-it goes on. The empty brush, and a long press, clear one square without disturbing the rest. Drag a piece
-to another square to move it, or off the board to delete it. Rotate and Flip turn the board and its
-Position together. Squares the recogniser was unsure about carry a "?", and Next unclear steps through
-them, and only them, until none is left. Every one of those gestures has a tap-based equivalent, and each
-square, palette entry and control is labelled, so the editor works with a screen reader. Everything done
-here edits the one Position FEN and PGN will carry.
-
-**Position details.** The form says what a photograph cannot show, all of it starting at the empty FEN
-values rather than a guess: the side to move, the four castling rights, an en passant target of none or
-one of the sixteen squares a pawn has just crossed, and the editable halfmove clock and fullmove number
-(`0` and `1`). A half-typed counter is left in the field and not declared, so the number in the field,
-the Position and the FEN stay one number. An Illegal Position — two kings of one colour, nine pawns, the
-side not to move in check, a pawn on a back rank — is advised about here and changes nothing else: Done
-and Export stay usable, because a deliberately constructed position is still its owner's to export.
-**Done** and Back return to the board.
+piece palette, and Clear board and Export. Tap a square and then a piece to place it — the brush stays
+chosen, so the next taps place the same piece — or pick the piece first and tap every square it goes on.
+The Clear brush, and a long press, clear one square without disturbing the rest. Drag a piece to another
+square to move it, or off the board to delete it. Flip looks at the same Position from the other side:
+the pieces move on screen and the coordinates change, while the Position stays as it is. Squares the recogniser was unsure about carry a "?", and Next unclear steps
+through them, and only them, until none is left. **White to move** declares the side to move and turns
+with the other colour; it is the one declared field the editor offers, and the others stay at their
+empty FEN values. Every one of those gestures has a tap-based equivalent, and each square, palette entry
+and control is labelled, so the editor works with a screen reader. Everything done here edits the one
+Position FEN and PGN will carry.
 
 **Export.** The FEN and the PGN are shown in full and the screen scrolls rather than truncating, because
 the owner has to be able to check what is about to leave. The PGN carries the position and no moves —

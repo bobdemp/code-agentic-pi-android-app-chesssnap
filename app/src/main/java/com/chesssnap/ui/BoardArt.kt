@@ -57,7 +57,7 @@ internal fun pieceSprite(piece: Piece): PieceSprite = when (piece.color) {
 /**
  * Whether the cell at [row], [column] of the displayed grid is a light one. The first cell is light,
  * as the reference's `a8` is, and the diagonal alternates from there. A half turn moves a cell by
- * eight rows and eight columns, so the parity — and the tile under a square — survives Rotate.
+ * eight rows and eight columns, so the parity — and the tile under a square — survives a flip.
  */
 internal fun isLightTile(row: Int, column: Int): Boolean = (row + column) % 2 == 0
 

@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
  * hands it to the editor, which corrects the one Position everything downstream exports (ADR-0011).
  * Adjust board opens over Confirm on any read (ADR-0013): the owner moves the board's outline and the
  * same Scan is read again inside it, which is the way back from a board the Recogniser misplaced.
- * From the editor, Position details declares what a photograph cannot show and Export writes the same
- * Position as FEN and PGN (ADR-0012); both come back to the board they were opened from.
+ * From the editor, Export writes the same Position as FEN and PGN (ADR-0012) and comes back to the
+ * board it was opened from; the side to move is declared on the board itself.
  *
  * Licence notices opens over whichever screen the owner is on and comes back to it, so the Scan in
  * progress is not lost by looking at what the app ships — Capture and Export both lead there.
@@ -59,9 +59,8 @@ fun ChessSnapApp(
     // The editor's state lives beside the Scan→Confirm state, for the same reason: no issue has claimed
     // a ViewModel yet, so turning the phone starts the whole path again at Capture.
     var editing by remember { mutableStateOf<BoardEditorState?>(null) }
-    // Position details and Export are opened over the editor and return to it: the board — and the
-    // Position every Correction made — is still there when the owner comes back.
-    var showingPositionDetails by remember { mutableStateOf(false) }
+    // Export is opened over the editor and returns to it: the board — and the Position every
+    // Correction made — is still there when the owner comes back.
     var showingExport by remember { mutableStateOf(false) }
     // The outline the owner is adjusting over the Scan it belongs to (ADR-0013). Like the rest of the
     // Scan path it lives in composition: turning the phone starts again at Capture.
@@ -93,21 +92,10 @@ fun ChessSnapApp(
             return
         }
 
-        if (showingPositionDetails) {
-            PositionDetailsScreen(
-                position = editor.position,
-                onPositionChange = { position -> editing = editing?.copy(position = position) },
-                onDone = { showingPositionDetails = false },
-                modifier = modifier,
-            )
-            return
-        }
-
         BoardEditorScreen(
             state = editor,
             onStateChange = { editing = it },
             onBack = { editing = null },
-            onShowPositionDetails = { showingPositionDetails = true },
             onShowExport = { showingExport = true },
             modifier = modifier,
         )
@@ -139,7 +127,6 @@ fun ChessSnapApp(
                     result = current.result,
                     onUseBoard = { board ->
                         editing = BoardEditorState.of(board)
-                        showingPositionDetails = false
                         showingExport = false
                     },
                     onRetake = flow::startAgain,

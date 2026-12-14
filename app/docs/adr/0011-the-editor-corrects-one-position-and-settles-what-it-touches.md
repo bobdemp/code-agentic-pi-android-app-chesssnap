@@ -67,3 +67,28 @@ the square it moves to is announced.
 - Turning the Board after fields have been declared turns the en passant target too, which is the same
   rename applied to every square. Castling rights and the side to move do not depend on the way round
   the board is shown and are left alone.
+
+## Amendment (2026-12-14): the editor keeps Flip, Clear board and the side to move
+
+Issue #32 edited the board screen down. **Rotate is gone from the editor**: on a board seen from above it made the same
+Correction as Flip (ADR-0009), and the two buttons were one action under two words. **Initial position
+is gone** with it: Clear board is the reset the owner needs, and it still leaves the declared fields and
+the Orientation as they were. **Flip** now turns the view, not the Position: the Orientation changes, so
+the pieces move on screen and the file and rank labels name the squares the new way round, while every
+piece stays on its algebraic square and Export carries the same Position. This is the correction Issue
+#32 asked for, and it departs from the earlier consequence that the editor receives a board whose
+squares were renamed by Confirm's turn: Confirm still chooses the reading it hands on (ADR-0009), and
+the editor only looks at that corrected Position from the other side.
+
+The editor now also declares the **side to move**, with one button labelled **White to move** or
+**Black to move** — the Turn with White or Black control — that names the colour whose move is next and
+turns with the other colour. That is a declared field (ADR-0002), not a Correction: it changes
+nothing about the placement, the Orientation or the brush, and it is the one declaration the collapsed
+screen still offers. It lives on `BoardEditorState` (`declareSideToMove`) so the side to move the owner
+sees is the side to move Export writes.
+
+The orientation caption and the "No squares to check" sentence are gone. The count of unclear squares is
+shown only while there are some, and the line under the board carries the Turn with White or Black button
+either way. The empty brush is still the domain's **empty brush**, but its palette label is now **Clear**,
+which is the word the owner reaches for; a square's long press and the Clear brush remain the two ways to
+empty one square.

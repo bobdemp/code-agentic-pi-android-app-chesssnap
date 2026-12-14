@@ -23,7 +23,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -52,7 +56,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -67,20 +70,21 @@ import com.chesssnap.recognition.Orientation
 import kotlin.math.roundToInt
 
 /**
- * Correct the board (wireframe 3 in `app/docs/design/screens.md`): the board the read produced, laid
- * out with its coordinates, and every Correction within one tap.
+ * Edit the board (wireframe 3 in `app/docs/design/screens.md`): the board the read produced, laid out
+ * with its coordinates, and every Correction within one tap.
  *
  * The screen is stateless: it shows the [BoardEditorState] it is given and hands back the state every
  * Correction makes, so the Position the owner edits here is the one Confirm handed on and the one
- * Position details and Export will read (ADR-0011). Tap a square then a palette piece to place it, or
- * choose the piece first and tap every square it goes on — the brush is sticky. A long press, and the
- * empty brush, clear one square without disturbing the rest. A drag moves a piece to another square,
- * and a drag off the board deletes it. Rotate and Flip turn the board with its Position. Initial
- * position and Clear board reset the placement without touching the declared fields.
+ * Export will read (ADR-0011). Tap a square then a palette piece to place it, or choose the piece first
+ * and tap every square it goes on — the brush is sticky. A long press, and the Clear brush, clear one
+ * square without disturbing the rest. A drag moves a piece to another square, and a drag off the board
+ * deletes it. Flip looks at the same Position from the other side, and the Turn with White or Black
+ * button declares the side to move. Clear board empties the placement without touching the declared
+ * fields.
  *
  * **Every gesture has a non-gesture equivalent**, because a screen reader cannot drag or long-press.
  * Placing a piece is the palette brush and a tap; moving one is the same brush on the destination
- * followed by the empty brush on the source; deleting one is the empty brush and a tap, which is what a
+ * followed by the Clear brush on the source; deleting one is the Clear brush and a tap, which is what a
  * long press and a drag off the board do too. Every square is announced with its name and its occupant,
  * every palette entry is announced with the piece it places, and Next unclear moves the owner through
  * exactly the squares the read was unsure about.
@@ -91,16 +95,14 @@ fun BoardEditorScreen(
     state: BoardEditorState,
     onStateChange: (BoardEditorState) -> Unit,
     onBack: () -> Unit,
-    onShowPositionDetails: () -> Unit,
     onShowExport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val backDescription = stringResource(R.string.editor_back_description)
-    val rotateDescription = stringResource(R.string.board_rotate_description)
     val flipDescription = stringResource(R.string.board_flip_description)
-    // Orientation has two values, and a board seen from the other side is the same board half a turn
-    // round: Rotate and Flip are one Correction under the two words owners reach for (ADR-0009).
-    val turnTheBoard: () -> Unit = { onStateChange(state.turn()) }
+    // Orientation has two values, and this screen only looks at the corrected Position from the other
+    // side: Flip changes the view, not the Position (ADR-0011).
+    val flipTheBoard: () -> Unit = { onStateChange(state.flip()) }
 
     // System back leaves the editor for Confirm, the same as the Back button does.
     BackHandler { onBack() }
@@ -111,22 +113,16 @@ fun BoardEditorScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.editor_title)) },
                 navigationIcon = {
-                    TextButton(
+                    IconButton(
                         onClick = onBack,
                         modifier = Modifier.semantics { contentDescription = backDescription },
                     ) {
-                        Text(stringResource(R.string.editor_back_label))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
                 actions = {
                     TextButton(
-                        onClick = turnTheBoard,
-                        modifier = Modifier.semantics { contentDescription = rotateDescription },
-                    ) {
-                        Text(stringResource(R.string.board_rotate_label))
-                    }
-                    TextButton(
-                        onClick = turnTheBoard,
+                        onClick = flipTheBoard,
                         modifier = Modifier.semantics { contentDescription = flipDescription },
                     ) {
                         Text(stringResource(R.string.board_flip_label))
@@ -150,7 +146,7 @@ fun BoardEditorScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            UnclearLine(state = state, onStateChange = onStateChange)
+            BoardStatus(state = state, onStateChange = onStateChange)
 
             Spacer(Modifier.height(8.dp))
 
@@ -158,36 +154,16 @@ fun BoardEditorScreen(
 
             Spacer(Modifier.height(8.dp))
 
+            // The two actions that reset or leave the board: Clear board empties the placement, and
+            // Export carries the Position out in the notation another tool can open.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             ) {
-                DescribedAction(
-                    label = R.string.editor_initial_position_label,
-                    description = R.string.editor_initial_position_description,
-                    onClick = { onStateChange(state.restoreInitialPosition()) },
-                    outlined = true,
-                )
                 DescribedAction(
                     label = R.string.editor_clear_board_label,
                     description = R.string.editor_clear_board_description,
                     onClick = { onStateChange(state.clearBoard()) },
-                    outlined = true,
-                )
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // The two ways on from the board: declare what a photograph could not show, and leave with
-            // the Position in the notation another tool can open.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            ) {
-                DescribedAction(
-                    label = R.string.editor_position_details_label,
-                    description = R.string.editor_position_details_description,
-                    onClick = onShowPositionDetails,
                     outlined = true,
                 )
                 DescribedAction(
@@ -407,62 +383,76 @@ private fun SquareCell(
     }
 }
 
-/** How many squares are still worth checking, and the way to the next one. */
+/**
+ * The board's status line: the squares still worth checking, and the side to move the owner declares.
+ *
+ * The count and the square Next unclear moved to are a live region, so a screen reader hears the move
+ * rather than silently watching the highlight. Nothing is said when every square is settled: the line
+ * simply carries the Turn with White or Black button.
+ */
 @Composable
-private fun UnclearLine(state: BoardEditorState, onStateChange: (BoardEditorState) -> Unit) {
+private fun BoardStatus(state: BoardEditorState, onStateChange: (BoardEditorState) -> Unit) {
     val unclear = state.unclearSquares
     val selected = state.selected
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (unclear.isNotEmpty()) {
-            DescribedAction(
-                label = R.string.editor_next_unclear_label,
-                description = R.string.editor_next_unclear_description,
-                onClick = { onStateChange(state.nextUnclear()) },
-                outlined = true,
-            )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (unclear.isNotEmpty()) {
+                DescribedAction(
+                    label = R.string.editor_next_unclear_label,
+                    description = R.string.editor_next_unclear_description,
+                    onClick = { onStateChange(state.nextUnclear()) },
+                    outlined = true,
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            SideToMoveAction(state = state, onStateChange = onStateChange)
         }
 
-        Spacer(Modifier.weight(1f))
+        // A live region, so the square Next unclear moved to is announced rather than silently highlighted.
+        val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
 
-        Text(
-            text = orientationCaption(
-                state.orientation,
-                whiteAtBottom = R.string.editor_orientation_white_at_bottom,
-                whiteAtTop = R.string.editor_orientation_white_at_top,
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.End,
-        )
-    }
-
-    // A live region, so the square Next unclear moved to is announced rather than silently highlighted.
-    val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-
-    if (unclear.isEmpty()) {
-        Text(
-            text = stringResource(R.string.editor_no_unclear_squares),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = live,
-        )
-    } else {
-        Text(
-            text = pluralStringResource(R.plurals.editor_unclear_squares, unclear.size, unclear.size),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = live,
-        )
-
-        if (selected != null && selected in unclear) {
+        if (unclear.isNotEmpty()) {
             Text(
-                text = stringResource(R.string.editor_checking_square, selected.name),
+                text = pluralStringResource(R.plurals.editor_unclear_squares, unclear.size, unclear.size),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = live,
             )
+
+            if (selected != null && selected in unclear) {
+                Text(
+                    text = stringResource(R.string.editor_checking_square, selected.name),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = live,
+                )
+            }
         }
     }
+}
+
+/** The side to move the owner declares, named by the colour that moves next and toggled from there. */
+@Composable
+private fun SideToMoveAction(state: BoardEditorState, onStateChange: (BoardEditorState) -> Unit) {
+    val white = state.position.sideToMove == PieceColor.WHITE
+    DescribedAction(
+        label = if (white) R.string.editor_turn_with_white_label else R.string.editor_turn_with_black_label,
+        description = if (white) {
+            R.string.editor_turn_with_white_description
+        } else {
+            R.string.editor_turn_with_black_description
+        },
+        onClick = {
+            onStateChange(
+                state.declareSideToMove(if (white) PieceColor.BLACK else PieceColor.WHITE),
+            )
+        },
+        outlined = true,
+    )
 }
 
 /**

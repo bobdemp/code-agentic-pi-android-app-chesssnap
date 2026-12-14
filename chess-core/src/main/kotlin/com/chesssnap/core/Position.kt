@@ -43,7 +43,8 @@ data class Position(
          * every declared field at its empty FEN value (ADR-0002).
          *
          * The declared fields are deliberately left empty: castling rights are a fact a photograph
-         * cannot show, and this is the placement the editor offers as "Initial position".
+         * cannot show; a photograph of a board in its starting position is what the Recogniser reads,
+         * and the editor's Clear board is the reset it offers.
          */
         fun initial(): Position = Position(pieces = INITIAL_PIECES)
 

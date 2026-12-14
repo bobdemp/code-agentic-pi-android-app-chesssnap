@@ -9,8 +9,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextClearance
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.chesssnap.R
@@ -151,7 +149,6 @@ class ChessSnapAppTest {
 
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
 
-        compose.onNodeWithText(string(R.string.editor_orientation_white_at_bottom)).assertIsDisplayed()
         // Half a turn from the read as it arrived: Black's back rank is now the one named rank 1.
         compose.onNodeWithContentDescription("a1, black rook").assertIsDisplayed()
     }
@@ -165,7 +162,6 @@ class ChessSnapAppTest {
         compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).performClick()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
 
-        compose.onNodeWithText(string(R.string.editor_orientation_white_at_top)).assertIsDisplayed()
         compose.onNodeWithContentDescription("a1, black rook").assertIsDisplayed()
     }
 
@@ -311,51 +307,22 @@ class ChessSnapAppTest {
 
     private fun click(description: String) = compose.onNodeWithContentDescription(description).performClick()
 
-    /** A control on a screen that scrolls: scrolled to before it is touched. */
-    private fun clickInList(description: String) =
-        compose.onNodeWithContentDescription(description).performScrollTo().performClick()
-
-    private fun type(description: String, text: String) {
-        compose.onNodeWithContentDescription(description).performScrollTo().performTextClearance()
-        compose.onNodeWithContentDescription(description).performTextInput(text)
-    }
-
     @Test
-    fun whatPositionDetailsDeclaresIsWhatExportShows() {
+    fun theTurnWithButtonDeclaresTheSideToMoveAndExportShowsIt() {
         openTheEditor()
 
-        click(string(R.string.editor_position_details_description))
-        compose.onNodeWithText(string(R.string.position_details_title)).assertIsDisplayed()
-
-        clickInList(string(R.string.position_details_side_to_move_description, string(R.string.position_details_black_label)))
-        clickInList(
-            string(
-                R.string.position_details_castling_description,
-                string(R.string.position_details_white_king_side_label),
-            ),
-        )
-        clickInList(
-            string(
-                R.string.position_details_en_passant_change_description,
-                string(R.string.position_details_en_passant_none_label),
-            ),
-        )
-        clickInList(string(R.string.position_details_en_passant_square_description, "e3"))
-        type(string(R.string.position_details_halfmove_clock_description), "5")
-        type(string(R.string.position_details_fullmove_number_description), "9")
-
-        clickInList(string(R.string.position_details_done_description))
+        click(string(R.string.editor_turn_with_white_description))
         compose.onNodeWithText(string(R.string.editor_title)).assertIsDisplayed()
 
         click(string(R.string.editor_export_description))
 
-        // Every declaration made in Position details is in the FEN Export shows: side to move, the one
-        // castling right, the en passant target and both counters.
-        compose.onNodeWithText("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b K e3 5 9").assertIsDisplayed()
+        // The side to move is the one declared field the editor still offers, and the untouched
+        // fields keep the empty FEN values ADR-0002 gives them.
+        compose.onNodeWithText("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b - - 0 1").assertIsDisplayed()
         compose.onNodeWithText(
             """
             [SetUp "1"]
-            [FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b K e3 5 9"]
+            [FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b - - 0 1"]
 
             *
             """.trimIndent(),

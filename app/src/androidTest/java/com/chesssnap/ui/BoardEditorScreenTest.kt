@@ -29,6 +29,7 @@ import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.ScriptedBoard
 import com.chesssnap.ui.theme.ChessSnapTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,7 +62,6 @@ class BoardEditorScreenTest {
     private fun show(
         board: RecognitionResult.BoardRead = read,
         onBack: () -> Unit = {},
-        onShowPositionDetails: () -> Unit = {},
         onShowExport: () -> Unit = {},
     ) {
         compose.setContent {
@@ -71,7 +71,6 @@ class BoardEditorScreenTest {
                     state = editor.value,
                     onStateChange = { editor.value = it },
                     onBack = onBack,
-                    onShowPositionDetails = onShowPositionDetails,
                     onShowExport = onShowExport,
                     modifier = Modifier,
                 )
@@ -82,6 +81,16 @@ class BoardEditorScreenTest {
     private fun state(): BoardEditorState = editor.value
 
     private fun square(description: String) = compose.onNodeWithContentDescription(description)
+
+    /** The file label along the left edge of the board: a is leftmost with White at the bottom. */
+    private fun leftmostFileLabel(): String = ('a'..'h')
+        .flatMap { file ->
+            compose.onAllNodesWithText(file.toString()).fetchSemanticsNodes()
+                .map { file to it.boundsInRoot }
+        }
+        .minBy { (_, bounds) -> bounds.left }
+        .first
+        .toString()
 
     private fun tap(description: String) = square(description).performClick()
 
@@ -208,42 +217,46 @@ class BoardEditorScreenTest {
     }
 
     @Test
-    fun initialPositionAndClearBoardAreBothOfferedAndBothResetThePlacement() {
+    fun clearBoardEmptiesEverySquareAndInitialPositionIsGone() {
         show()
 
         tap(string(R.string.editor_clear_board_description))
         square("a1, empty").assertIsDisplayed()
         square("e8, empty").assertIsDisplayed()
+        assertEquals(0, state().position.pieces.size)
 
-        tap(string(R.string.editor_initial_position_description))
-        square("a1, white rook").assertIsDisplayed()
-        square("e8, black king").assertIsDisplayed()
-        assertEquals(32, state().position.pieces.size)
+        compose.onNodeWithText("Initial position").assertDoesNotExist()
     }
 
     @Test
-    fun rotateTurnsTheDisplayedBoardAndThePositionWithIt() {
+    fun flipTurnsTheBoardWithItsPiecesAndItsCoordinates() {
         show()
 
-        compose.onNodeWithText(string(R.string.editor_orientation_white_at_bottom)).assertIsDisplayed()
-
-        tap(string(R.string.board_rotate_description))
-
-        compose.onNodeWithText(string(R.string.editor_orientation_white_at_top)).assertIsDisplayed()
-        square("a1, black rook").assertIsDisplayed()
-        square("h8, white rook").assertIsDisplayed()
-        assertEquals(Orientation.WHITE_AT_TOP, state().orientation)
-        assertEquals(Piece(Color.BLACK, PieceType.ROOK), state().position.pieceAt(Square.of("a1")))
-    }
-
-    @Test
-    fun flipTurnsTheBoardTheSameWayRound() {
-        show()
+        // Rotate is gone: a board seen from above is turned by one word, Flip.
+        compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).assertDoesNotExist()
+        val before = square("a1, white rook").fetchSemanticsNode().boundsInRoot
+        assertEquals("a", leftmostFileLabel())
 
         tap(string(R.string.board_flip_description))
 
-        compose.onNodeWithText(string(R.string.editor_orientation_white_at_top)).assertIsDisplayed()
+        // The pieces move on screen with the board: White's rook was along the bottom and is now along
+        // the top, while its Position is untouched. The files and ranks are read off the same
+        // Orientation, so the letters change too: h is now the leftmost file.
+        val after = square("a1, white rook").fetchSemanticsNode().boundsInRoot
+        assertTrue("a1 should move from the bottom to the top, was $before, now $after", after.top < before.top)
+        assertEquals("h", leftmostFileLabel())
         assertEquals(Orientation.WHITE_AT_TOP, state().orientation)
+        assertEquals(Piece(Color.WHITE, PieceType.ROOK), state().position.pieceAt(Square.of("a1")))
+        assertEquals(Piece(Color.BLACK, PieceType.ROOK), state().position.pieceAt(Square.of("a8")))
+    }
+
+    @Test
+    fun theOrientationCaptionAndTheNoUnclearMessageAreGone() {
+        show()
+
+        compose.onNodeWithText("White\'s first rank at the bottom").assertDoesNotExist()
+        compose.onNodeWithText("White\'s first rank at the top").assertDoesNotExist()
+        compose.onNodeWithText("No squares to check").assertDoesNotExist()
     }
 
     @Test
@@ -284,7 +297,7 @@ class BoardEditorScreenTest {
 
         square("d5, white rook").assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.editor_no_unclear_squares)).assertIsDisplayed()
+        compose.onNodeWithText("No squares to check").assertDoesNotExist()
     }
 
     @Test
@@ -292,7 +305,7 @@ class BoardEditorScreenTest {
         show()
 
         compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.editor_no_unclear_squares)).assertIsDisplayed()
+        compose.onNodeWithText("No squares to check").assertDoesNotExist()
     }
 
     @Test
@@ -307,6 +320,8 @@ class BoardEditorScreenTest {
             }
         }
         compose.onNodeWithContentDescription(string(R.string.editor_palette_empty_description)).assertIsDisplayed()
+        // The brush is the domain's empty brush, but its label is the word owners reach for: Clear.
+        assertEquals("Clear", string(R.string.editor_palette_empty_label))
     }
 
     @Test
@@ -322,25 +337,44 @@ class BoardEditorScreenTest {
     }
 
     @Test
-    fun backLeavesTheEditor() {
+    fun backLeavesTheEditorFromAnArrow() {
         var backs = 0
         show(onBack = { backs++ })
 
         tap(string(R.string.editor_back_description))
 
         assertEquals(1, backs)
+        compose.onNodeWithText("Back").assertDoesNotExist()
     }
 
     @Test
-    fun theEditorOffersPositionDetailsAndExportAsTwoWaysOn() {
-        var details = 0
+    fun theEditorOffersExportAndPositionDetailsIsGone() {
         var exports = 0
-        show(onShowPositionDetails = { details++ }, onShowExport = { exports++ })
+        show(onShowExport = { exports++ })
 
-        tap(string(R.string.editor_position_details_description))
         tap(string(R.string.editor_export_description))
 
-        assertEquals(1, details)
         assertEquals(1, exports)
+        compose.onNodeWithText("Position details").assertDoesNotExist()
+    }
+
+    @Test
+    fun theTurnWithButtonChoosesWhiteOrBlackAndNothingElse() {
+        show()
+        val before = state().position.pieces
+
+        compose.onNodeWithContentDescription(string(R.string.editor_turn_with_white_description))
+            .assertIsDisplayed()
+        tap(string(R.string.editor_turn_with_white_description))
+
+        assertEquals(Color.BLACK, state().position.sideToMove)
+        assertEquals(before, state().position.pieces)
+        compose.onNodeWithContentDescription(string(R.string.editor_turn_with_black_description))
+            .assertIsDisplayed()
+
+        tap(string(R.string.editor_turn_with_black_description))
+
+        assertEquals(Color.WHITE, state().position.sideToMove)
+        assertEquals(before, state().position.pieces)
     }
 }

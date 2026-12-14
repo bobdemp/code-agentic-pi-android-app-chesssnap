@@ -36,7 +36,7 @@ class ExportsTest {
     }
 
     @Test
-    fun `the declared fields an owner sets in Position details appear in both notations`() {
+    fun `the declared fields a Position carries appear in both notations`() {
         val position = Position.initial().copy(
             sideToMove = Color.BLACK,
             castlingRights = setOf(CastlingRight.WHITE_KING_SIDE, CastlingRight.BLACK_QUEEN_SIDE),

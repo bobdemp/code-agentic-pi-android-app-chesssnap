@@ -45,6 +45,7 @@ metadata states one, and the place that artefact is published where it does not.
 | androidx.compose.foundation:foundation-layout-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0 |
 | androidx.compose.material3:material3-android | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0 |
 | androidx.compose.material3:material3-ripple-android | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0 |
+| androidx.compose.material:material-icons-core-android | 1.7.8 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material#1.7.8 |
 | androidx.compose.material:material-ripple-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0 |
 | androidx.compose.runtime:runtime-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
 | androidx.compose.runtime:runtime-annotation-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
