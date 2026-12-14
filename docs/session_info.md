@@ -361,3 +361,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.092
+
+## #34 — UI Adjustmusts (issue-34-ui-adjustmusts, 2026-12-14T16-34-40Z)
+
+Session exported to: ignore_files/issue-34-ui-adjustmusts-2026-12-14T16-34-40Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261214T160252Z-53095/issue-34/sessions/2026-12-14T16-02-55-769Z_issue-34-20261214T160252Z-53095.jsonl
+ID: issue-34-20261214T160252Z-53095
+
+Messages
+Total: 255
+User: 1
+Assistant: 106
+Tools: 147 calls, 147 results
+
+Tokens
+Input: 10299167
+  Cached: 10121984 (98.3%)
+  Uncached: 177183
+Output: 52906
+Total: 10352073
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.080
