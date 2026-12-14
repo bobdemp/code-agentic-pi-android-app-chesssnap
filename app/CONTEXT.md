@@ -91,6 +91,13 @@ _Avoid_: rotation, flip, perspective
 The Board's four corners in the picture, each stated as a fraction of the photo. The Recogniser proposes an Outline in every Board Read, Confirm draws it over the photo, and the owner can move its corners and have the Scan read again inside it. An Outline is geometry, not pixels: adjusting it never edits the photo.
 _Avoid_: quad, crop, rectangle, selection
 
+**Ghost piece**:
+The semi-transparent sprite of a piece a Board Read put on a square, drawn over the photo in that
+square's cell so the photo's own piece stays visible and the two can be compared. There is one per
+read square, placed from the read's own Outline and Orientation, and a square the read was unsure
+about carries the editor's marker as well.
+_Avoid_: ghost overlay, sprite, shadow piece
+
 **Adjust**:
 To move an Outline's corners, and so read the Scan again inside them. It is what rescues a Scan whose board the Recogniser placed wrongly or could not find at all. Adjusting is not a Correction: a Correction changes a Board after it has been read, while Adjust happens before the read that produces one.
 _Avoid_: crop, edit image, retry, recapture

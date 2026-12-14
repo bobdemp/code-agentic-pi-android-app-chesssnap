@@ -35,7 +35,7 @@
     <string name="confirm_use_board_description">Use board — accept the board that was read</string>
     <string name="confirm_adjust_label">Adjust board</string>
     <string name="confirm_adjust_description">Adjust board — move the four corners onto the board and read it again</string>
-    <string name="confirm_photo_description">The photo, with the detected board outlined and an 8 by 8 grid drawn over it</string>
+    <string name="confirm_photo_description">The photo, with the detected board outlined, an 8 by 8 grid drawn over it, and the pieces that were read</string>
     <string name="confirm_photo_unavailable_description">The photo couldn\'t be shown. The board that was read is shown instead.</string>
     <plurals name="confirm_unclear_squares">
         <item quantity="one">%1$d square was unclear</item>
@@ -63,6 +63,8 @@
     <string name="adjust_corner_down_description">Move this corner down</string>
 
     <!-- The board, wherever it is shown: Confirm rotates and flips the reading, the editor flips the view -->
+    <string name="board_square_description_unclear">%1$s, unclear</string>
+    <string name="board_unclear_marker">?</string>
     <string name="board_rotate_label">Rotate</string>
     <string name="board_rotate_description">Rotate — turn the board half a turn</string>
     <string name="board_flip_label">Flip</string>
@@ -71,8 +73,6 @@
     <!-- Board editor -->
     <string name="editor_title">Edit Board</string>
     <string name="editor_back_description">Back — return to the board that was read</string>
-    <string name="editor_square_description_unclear">%1$s, unclear</string>
-    <string name="editor_unclear_marker">?</string>
     <string name="editor_square_select_action">select this square</string>
     <string name="editor_square_place_action">place the brush here</string>
     <string name="editor_square_clear_action">clear this square</string>

@@ -41,8 +41,13 @@ States: permission not yet asked · permission denied (with "Open settings") · 
 │                                │
 │   ┌──────────────────────────┐ │
 │   │  photo with the detected │ │
-│   │  board quad in corners   │ │
-│   │  and the 8×8 grid drawn  │ │
+│   │  board quad in corners,  │ │
+│   │  the 8×8 grid drawn over │ │
+│   │  it, and the read's      │ │
+│   │  pieces as semi-         │ │
+│   │  transparent ghosts in   │ │
+│   │  the squares they were   │ │
+│   │  read from.  ? = unclear │ │
 │   └──────────────────────────┘ │
 │                                │
 │   [ ⟳ Rotate ]   [ ⇋ Flip ]    │
@@ -54,6 +59,15 @@ States: permission not yet asked · permission denied (with "Open settings") · 
 │   ╰──────────╯  ╰───────────╯  │
 └────────────────────────────────┘
 ```
+
+The ghosts are one per square of the read, positioned from the read's own Outline and Orientation and
+drawn through the same fitted rectangle as the grid and the outline, so **Rotate** and **Flip** carry
+the pieces with the board. Each is drawn at half opacity, so the photo's own piece stays visible
+underneath it, because comparing the two is the point. A square the read was unsure about carries the
+editor's **?** badge (wireframe 3) as well as the words, and the badges on the photo are the count the
+line below states. Every square is announced with its name, its piece or emptiness, and whether it is
+unclear, so a read can be checked without sight. A read of an empty board draws no ghost and says so
+square by square, which is a different body from either failure below.
 
 Two other bodies, same frame:
 
