@@ -1,5 +1,6 @@
 package com.chesssnap.editor
 
+import com.chesssnap.core.Color
 import com.chesssnap.core.Piece
 import com.chesssnap.core.Position
 import com.chesssnap.core.Square
@@ -7,7 +8,6 @@ import com.chesssnap.recognition.Confidence
 import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.UnclearSquares
-import com.chesssnap.recognition.turned
 import com.chesssnap.scan.other
 
 /**
@@ -35,10 +35,10 @@ sealed interface Brush {
  * and the [selected] square.
  *
  * The state is immutable and every Correction is a function of it, so what a tap, a long press, a drag,
- * a reset or Next unclear does is tested on the JVM without a screen, and the screen is left with
- * nothing to decide. The editor starts from what Confirm handed on ([of]) and never rewrites the
- * declared fields (ADR-0002): it holds the same Position the owner is about to export, and a Correction
- * here is a Correction everywhere.
+ * a reset, a flip or Next unclear does is tested on the JVM without a screen, and the screen is left
+ * with nothing to decide. The editor starts from what Confirm handed on ([of]) and declares only the
+ * side to move: the rest of the declared fields keep their empty FEN values (ADR-0002), so it holds the
+ * same Position the owner is about to export, and a Correction here is a Correction everywhere.
  *
  * A square the owner has corrected is no longer unclear. The Confidence pointed at the squares most
  * likely to be wrong (ADR-0009); once a person has said what stands there, the guess has been answered
@@ -91,29 +91,26 @@ data class BoardEditorState(
         )
     }
 
-    /** The starting placement, with the declared fields, Orientation and brush the owner set kept. */
-    fun restoreInitialPosition(): BoardEditorState = resetTo(Position.initial().pieces)
+    /**
+     * The side to move the owner declares: the one declared field the editor still offers, set here so
+     * the Position the exporter reads carries it. Nothing else about the Board changes.
+     */
+    fun declareSideToMove(color: Color): BoardEditorState = copy(position = position.copy(sideToMove = color))
 
     /** Every square empty, with the declared fields, Orientation and brush the owner set kept. */
-    fun clearBoard(): BoardEditorState = resetTo(emptyMap())
-
-    private fun resetTo(pieces: Map<Square, Piece>): BoardEditorState = copy(
-        position = position.copy(pieces = pieces),
+    fun clearBoard(): BoardEditorState = copy(
+        position = position.copy(pieces = emptyMap()),
         confidence = confidence.certainEverywhere(),
         selected = null,
     )
 
     /**
-     * The Board the other way round: Rotate and Flip are one Correction (ADR-0009), so the Orientation,
-     * every square's piece, every Confidence, the en passant target and the square being looked at all
-     * turn together, and the Position the owner will export is what the screen shows.
+     * The Board the other way round: Flip changes the view, not the Position, so every piece stays on
+     * its algebraic square while the screen shows White's first rank on the other side and the
+     * coordinates name the squares the other way round. The Confidences, the en passant target, the
+     * brush and the square being pointed at all keep their squares too.
      */
-    fun turn(): BoardEditorState = copy(
-        position = position.turned(),
-        orientation = orientation.other,
-        confidence = confidence.mapKeys { (square, _) -> square.turned() },
-        selected = selected?.turned(),
-    )
+    fun flip(): BoardEditorState = copy(orientation = orientation.other)
 
     /** The square Next unclear goes to: the next one still worth checking, round the Board and back. */
     fun nextUnclear(): BoardEditorState {
@@ -140,8 +137,9 @@ data class BoardEditorState(
 
         /**
          * The editor for [board]: the Position Confirm handed on, with every Confidence and the
-         * Orientation it is shown in. The declared fields are their empty FEN values, because no
-         * photograph can show them and the owner declares them in Position details (ADR-0002).
+         * Orientation it is shown in. The declared fields start at their empty FEN values, because no
+         * photograph can show them (ADR-0002); the editor declares the side to move, and the rest stay
+         * empty until something offers them.
          */
         fun of(board: RecognitionResult.BoardRead): BoardEditorState = BoardEditorState(
             position = Position(pieces = board.pieces),
@@ -161,9 +159,3 @@ private fun Map<Square, Confidence>.certainEverywhere(): Map<Square, Confidence>
 private fun Position.withPiece(square: Square, piece: Piece): Position = copy(pieces = pieces + (square to piece))
 
 private fun Position.withoutPiece(square: Square): Position = copy(pieces = pieces - square)
-
-/** [this] Position the other way round, which is what the Board shows and exports after a turn. */
-private fun Position.turned(): Position = copy(
-    pieces = pieces.mapKeys { (square, _) -> square.turned() },
-    enPassantTarget = enPassantTarget?.turned(),
-)

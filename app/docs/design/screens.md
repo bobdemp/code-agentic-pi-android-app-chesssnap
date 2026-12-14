@@ -1,6 +1,6 @@
 # ChessSnap — UI mocks (wireframes)
 
-Five screens, plus one adjustment that opens over Confirm, plus one legal record that is read rather
+Four screens, plus one adjustment that opens over Confirm, plus one legal record that is read rather
 than designed: the Licence notices screen (note under Export). These are structure, not styling: the
 app has one look, taken from Chesspector's dark interface with the reference board's blue in place of
 its green, and the board itself wears the owner's artwork (ADR-0014). Each screen is one composable and
@@ -97,7 +97,7 @@ so and leaves only Cancel.
 
 ```
 ┌────────────────────────────────┐
-│  ‹  Correct the board   ⟳ ⇋   │
+│  ‹  Edit Board              ⇋  │
 ├────────────────────────────────┤
 │                                │
 │    a  b  c  d  e  f  g  h      │
@@ -123,51 +123,26 @@ so and leaves only Cancel.
 │  ╭──╮╭──╮╭──╮╭──╮╭──╮╭──╮╭──╮ │
 │  │♚ ││♛ ││♜ ││♝ ││♞ ││♟ ││␡ │ │
 │  ╰──╯╰──╯╰──╯╰──╯╰──╯╰──╯╰──╯ │
+│  [            Clear           ]│
 ├────────────────────────────────┤
-│  [ Initial position ] [ Clear ]│
-│  [ Position details ] [ Export ]│
+│  [ Clear board ]    [ Export ] │
 └────────────────────────────────┘
 ```
 
-Gestures: tap a square then a palette piece to place it (sticky — repeated taps place the same piece) · drag a piece to another square · drag a piece off the board to delete it · long-press to clear a square · rotate and flip in the top bar.
+Gestures: tap a square then a palette piece to place it (sticky — repeated taps place the same piece) · drag a piece to another square · drag a piece off the board to delete it · long-press to clear a square · flip in the top bar.
 
-The bottom row is the two ways on from the board: **Position details** declares what a photograph
-cannot show, and **Export** carries the Position out as FEN and as PGN. The mock above says `FEN…`; the
-screen says Export because both notations are offered there, and neither is a route to the other.
+**Flip** looks at the same Position from the other side: the pieces move on screen and the file and rank
+coordinates change to name the squares the other way round, while the Position itself is untouched. Rotate is not offered here: on a board seen
+from above the two words mean one Correction, and one word is enough. **White to move** is the side to
+move, and pressing it turns with the other colour; the count of unclear squares is the only status text,
+so with every square settled the line carries just that button. **Clear** is the empty brush, and
+**Clear board** empties every square without touching the side to move or the Orientation. The palette
+is the only other action on the board: there is no Initial position reset and no Position details screen
+(see [ADR-0011](../adr/0011-the-editor-corrects-one-position-and-settles-what-it-touches.md) and
+[ADR-0012](../adr/0012-declared-fields-are-declared-in-one-form-and-export-shows-what-leaves.md)).
+**Export** carries the Position out as FEN and as PGN, and neither notation is a route to the other.
 
-## 4. Position details
-
-```
-┌────────────────────────────────┐
-│  ‹  Position details           │
-├────────────────────────────────┤
-│  Side to move                  │
-│    ( ) White   ( ) Black       │
-│                                │
-│  Castling rights               │
-│    [x] White O-O   [x] White   │
-│                     O-O-O      │
-│    [ ] Black O-O   [ ] Black   │
-│                     O-O-O      │
-│                                │
-│  En passant target             │
-│    ( ) None    ( ) Square ▾    │
-│                                │
-│  Halfmove clock    [ 0     ]   │
-│  Fullmove number   [ 1     ]   │
-│                                │
-│  ⚠ This position has 3 white   │
-│    pawns … (advisory only)     │
-│                                │
-│  ╭──────────────────────────╮  │
-│  │         Done             │  │
-│  ╰──────────────────────────╯  │
-└────────────────────────────────┘
-```
-
-Every field here is declared, not recognised, and defaults to the empty FEN values. The advisory line appears only for an Illegal Position, and never disables Done or Export.
-
-## 5. Export
+## 4. Export
 
 ```
 ┌────────────────────────────────┐

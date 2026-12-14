@@ -61,3 +61,18 @@ after copying and sharing both notations as before.
   on the field, because a half-typed number is not a mistake.
 - The two screens hold no state of their own beyond the text of the counters, so turning the phone
   still returns to Capture, as it does everywhere else until a ViewModel claims the path.
+
+## Amendment (2026-12-14): Position details is removed, and the side to move is declared on the board
+
+Issue #32 removed the Position details screen and the button that opened it. The editor's **White to
+move / Black to move** button now declares the one field the screen still offers (ADR-0011 amendment);
+castling rights, the en passant target and both move counters are no longer editable anywhere and keep
+the empty FEN values `-`, `-`, `0` and `1` that ADR-0002 gives them.
+
+Everything this ADR says about **Export** is unchanged: it still shows exactly what leaves, copies and
+shares the same payload, writes no file, and is the one place the Position leaves the phone. The
+**illegal Position advisory** no longer has a form to sit on, but an Illegal Position is still held and
+exported unchanged, because validation was never a gate. The Position details tests and the two editor
+helpers that existed only for its controls (`EnPassantTargets` and `MoveCounters`) went with the screen;
+the FEN codec still reads and writes any castling field, en passant square or counter that arrives from
+another tool.

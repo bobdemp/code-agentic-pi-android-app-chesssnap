@@ -158,7 +158,7 @@ class ExportScreenTest {
 
     @Test
     fun anIllegalPositionKeepsBothNotationsAndBothWaysOut() {
-        // Two white kings: warned about in Position details, and still the owner's to export.
+        // Two white kings: an Illegal Position, and still the owner's to export (ADR-0002).
         val illegal = Fen.parse("4k3/8/8/8/8/8/8/4KK2 w - - 0 1")
         show(position = illegal)
         val illegalFen = "4k3/8/8/8/8/8/8/4KK2 w - - 0 1"

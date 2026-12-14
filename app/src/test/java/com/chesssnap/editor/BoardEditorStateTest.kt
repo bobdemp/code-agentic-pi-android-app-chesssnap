@@ -15,7 +15,8 @@ import kotlin.test.assertNull
 
 /**
  * The editor's whole state and every Correction, without a screen: what "Use board" hands over, what a
- * tap, a long press, a drag and the resets do to it, and which squares Next unclear visits.
+ * tap, a long press, a drag, Clear board, Flip and declaring the side to move do to it, and which
+ * squares Next unclear visits.
  */
 class BoardEditorStateTest {
 
@@ -162,28 +163,23 @@ class BoardEditorStateTest {
     }
 
     @Test
-    fun `initial position puts the starting placement back`() {
-        val state = BoardEditorState.of(read).tap(a3).choose(Brush.Placing(whiteQueen)).clear(h1)
-            .restoreInitialPosition()
+    fun `declaring the side to move turns with that colour and touches nothing else`() {
+        val before = BoardEditorState.of(read).tap(a3).choose(Brush.Placing(whiteKnight))
 
-        assertEquals(Position.initial().pieces, state.position.pieces)
-        assertEquals(emptyList(), state.unclearSquares)
-    }
+        val after = before.declareSideToMove(Color.BLACK)
 
-    @Test
-    fun `initial position leaves the declared fields the owner stated alone`() {
-        val declared = Position.initial().copy(
-            sideToMove = Color.BLACK,
-            enPassantTarget = Square.of("e3"),
-            halfmoveClock = 4,
-            fullmoveNumber = 12,
-        )
-        val state = BoardEditorState.of(read).copy(position = declared).clearBoard().restoreInitialPosition()
-
-        assertEquals(Color.BLACK, state.position.sideToMove)
-        assertEquals(Square.of("e3"), state.position.enPassantTarget)
-        assertEquals(4, state.position.halfmoveClock)
-        assertEquals(12, state.position.fullmoveNumber)
+        assertEquals(Color.BLACK, after.position.sideToMove)
+        // The placement, the declared fields a photograph cannot show, the Orientation and the
+        // owner's brush are all the editor's business and none of them is the side to move.
+        assertEquals(before.position.pieces, after.position.pieces)
+        assertEquals(emptySet(), after.position.castlingRights)
+        assertNull(after.position.enPassantTarget)
+        assertEquals(0, after.position.halfmoveClock)
+        assertEquals(1, after.position.fullmoveNumber)
+        assertEquals(before.orientation, after.orientation)
+        assertEquals(before.confidence, after.confidence)
+        assertEquals(before.brush, after.brush)
+        assertEquals(before.selected, after.selected)
     }
 
     @Test
@@ -195,52 +191,55 @@ class BoardEditorStateTest {
     }
 
     @Test
-    fun `clear board leaves the declared fields the owner stated alone`() {
+    fun `clear board leaves the declared fields and the Orientation the owner set alone`() {
         val declared = Position.initial().copy(sideToMove = Color.BLACK, fullmoveNumber = 3)
-        val state = BoardEditorState.of(read).copy(position = declared).clearBoard()
+        val state = BoardEditorState.of(read)
+            .copy(position = declared, orientation = Orientation.WHITE_AT_TOP)
+            .clearBoard()
 
         assertEquals(Color.BLACK, state.position.sideToMove)
         assertEquals(3, state.position.fullmoveNumber)
+        assertEquals(Orientation.WHITE_AT_TOP, state.orientation)
     }
 
     @Test
-    fun `initial position and clear board keep the brush the owner chose`() {
+    fun `clear board keeps the brush the owner chose`() {
         val brushing = BoardEditorState.of(read).tap(a3).choose(Brush.Placing(whiteKnight))
 
-        assertEquals(Brush.Placing(whiteKnight), brushing.restoreInitialPosition().brush)
         assertEquals(Brush.Placing(whiteKnight), brushing.clearBoard().brush)
     }
 
     @Test
-    fun `turning the board renames every square and keeps the piece the photo had there`() {
-        val state = BoardEditorState.of(read).turn()
+    fun `flipping the board turns the view and leaves the Position alone`() {
+        val before = BoardEditorState.of(read)
 
-        assertEquals(Orientation.WHITE_AT_TOP, state.orientation)
-        // A half turn: the photo's bottom-left corner is now the top-right one, and each square's
-        // piece travelled with it.
-        assertEquals(Piece(Color.WHITE, PieceType.ROOK), state.position.pieceAt(a8))
-        assertEquals(Piece(Color.WHITE, PieceType.ROOK), state.position.pieceAt(Square.of("h8")))
-        assertEquals(Piece(Color.BLACK, PieceType.ROOK), state.position.pieceAt(h1))
-        assertEquals(Piece(Color.BLACK, PieceType.ROOK), state.position.pieceAt(Square.of("a1")))
-        assertEquals(Piece(Color.BLACK, PieceType.PAWN), state.position.pieceAt(Square.of("a2")))
+        val after = before.flip()
+
+        assertEquals(Orientation.WHITE_AT_TOP, after.orientation)
+        // Flipping looks at the same board from the other side: the pieces move on screen and the
+        // coordinates change, but the Position is not rearranged.
+        assertEquals(before.position, after.position)
+        assertEquals(Piece(Color.WHITE, PieceType.ROOK), after.position.pieceAt(Square.of("a1")))
+        assertEquals(Piece(Color.BLACK, PieceType.KING), after.position.pieceAt(Square.of("e8")))
     }
 
     @Test
-    fun `turning the board turns its Confidences, its en passant target and the square it was pointing at`() {
-        val state = BoardEditorState.of(readWithUnclear(d5))
+    fun `flipping the board leaves its Confidences, en passant target and pointed square alone`() {
+        val before = BoardEditorState.of(readWithUnclear(d5))
             .copy(position = Position(pieces = read.pieces, enPassantTarget = Square.of("e3")), selected = d5)
-            .turn()
 
-        assertEquals(listOf(e4), state.unclearSquares)
-        assertEquals(Square.of("d6"), state.position.enPassantTarget)
-        assertEquals(e4, state.selected)
+        val after = before.flip()
+
+        assertEquals(listOf(d5), after.unclearSquares)
+        assertEquals(Square.of("e3"), after.position.enPassantTarget)
+        assertEquals(d5, after.selected)
     }
 
     @Test
-    fun `turning the board twice puts it back the way it was`() {
+    fun `flipping the board twice puts it back the way it was`() {
         val once = BoardEditorState.of(read).tap(a3).choose(Brush.Placing(whiteKnight))
 
-        val twice = once.turn().turn()
+        val twice = once.flip().flip()
 
         assertEquals(once.position, twice.position)
         assertEquals(once.orientation, twice.orientation)
@@ -281,10 +280,9 @@ class BoardEditorStateTest {
     }
 
     @Test
-    fun `initial position and clear board settle every square`() {
+    fun `clear board settles every square`() {
         val unclear = BoardEditorState.of(readWithUnclear(h1, a8, d5))
 
-        assertEquals(emptyList(), unclear.restoreInitialPosition().unclearSquares)
         assertEquals(emptyList(), unclear.clearBoard().unclearSquares)
     }
 
