@@ -10,9 +10,10 @@ import org.opencv.imgproc.Imgproc
  * The weights the real recogniser loads: two ONNX files, and nothing else.
  *
  * They are the pair the spike chose and measured (ADR-0010): zochess's MIT DINOv2-small piece
- * classifier, and chesscog's MIT occupancy classifier exported to ONNX. Where they come from, what
- * trained them and the ruling their training data needs are recorded in the Licence notice, and a build
- * supplies them through `syncRecogniserModels`; no weight file is committed.
+ * classifier, and chesscog's MIT occupancy classifier exported to ONNX. Both are committed under
+ * `tools/recogniser-spike/models` and pinned by SHA-256 in `model-pins.tsv`, so every build carries them
+ * through `syncRecogniserModels`; where they come from, what trained them and the CC BY 4.0 attribution
+ * their training data requires are recorded in the Licence notice.
  */
 class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
 

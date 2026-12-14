@@ -35,6 +35,7 @@
     <string name="confirm_use_board_description">Use board — accept the board that was read</string>
     <string name="confirm_adjust_label">Adjust board</string>
     <string name="confirm_adjust_description">Adjust board — move the four corners onto the board and read it again</string>
+    <string name="confirm_stand_in_board_notice">Stand-in board: this build carries no recogniser weights, so this board is a stand-in rather than a read of your photo.</string>
     <string name="confirm_photo_description">The photo, with the detected board outlined, an 8 by 8 grid drawn over it, and the pieces that were read</string>
     <string name="confirm_photo_unavailable_description">The photo couldn\'t be shown. The board that was read is shown instead.</string>
     <plurals name="confirm_unclear_squares">

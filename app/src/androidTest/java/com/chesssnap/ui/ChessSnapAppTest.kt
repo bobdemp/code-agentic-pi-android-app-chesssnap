@@ -48,10 +48,16 @@ class ChessSnapAppTest {
         recogniser: BoardRecogniser,
         gallery: GalleryPicker = ScriptedGallery(Scan(byteArrayOf(1))),
         camera: ScriptedCamera = ScriptedCamera(),
+        standInBoard: Boolean = false,
     ) {
         compose.setContent {
             ChessSnapTheme {
-                ChessSnapApp(recogniser = recogniser, cameraCapture = camera, galleryPicker = gallery)
+                ChessSnapApp(
+                    recogniser = recogniser,
+                    cameraCapture = camera,
+                    standInBoard = standInBoard,
+                    galleryPicker = gallery,
+                )
             }
         }
     }
@@ -119,6 +125,27 @@ class ChessSnapAppTest {
         compose.onNodeWithContentDescription("e4, empty").assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_retake_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aBuildWithoutWeightsSaysOnConfirmThatItsBoardIsAStandIn() {
+        // What the app is told at launch, passed down to the screen where the read is checked.
+        launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition), standInBoard = true)
+
+        chooseFromGallery()
+
+        compose.awaitText(string(R.string.confirm_stand_in_board_notice))
+        compose.onNodeWithText(string(R.string.confirm_stand_in_board_notice)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aBuildWithWeightsDoesNotSayItsBoardIsAStandIn() {
+        launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition), standInBoard = false)
+
+        chooseFromGallery()
+
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.onNodeWithText(string(R.string.confirm_stand_in_board_notice)).assertDoesNotExist()
     }
 
     @Test

@@ -74,12 +74,13 @@ jobs:
       # The pull-request lane's command, unchanged: a merged commit is checked
       # with the same gate, and the state this job saves is exactly the state a
       # pull request asks for. `checkLicenceNotice` regenerates the notices from
-      # the graph this build resolves (ADR-0001).
+      # the graph this build resolves (ADR-0001), and `:app:testDebugUnitTest`
+      # runs the recogniser's real pipeline on the committed weights.
       - name: Lint, test and assemble
-        run: ./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
+        run: ./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
 
   # The one path that proves the app works on a phone: a fixture photograph becomes a corrected
-  # Position and both notations leave through the share sheet, with the fake Recogniser behind the
+  # Position and both notations leave through the share sheet, with a scripted Recogniser behind the
   # seam so a Recogniser change cannot break it. It runs here, on `main` only, so an emulator problem
   # can never deadlock a merge.
   smoke:
@@ -184,8 +185,8 @@ jobs:
           adb shell wm dismiss-keyguard || true
 
       # The whole instrumented suite, which includes the smoke path; bounded so a wedged test run
-      # fails rather than eating the lane. The real-Recogniser accuracy test stands itself down when
-      # the build carries no weights, which is how this build is made.
+      # fails rather than eating the lane. The real-Recogniser accuracy test runs rather than standing
+      # down: the weights are committed, so the debug APK this build makes carries them.
       - name: Run the instrumented tests
         run: timeout 1200 ./gradlew :app:connectedDebugAndroidTest --stacktrace
 

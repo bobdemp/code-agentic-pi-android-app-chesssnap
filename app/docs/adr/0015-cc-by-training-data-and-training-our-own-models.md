@@ -22,7 +22,10 @@ datasets' CC BY attribution.
 - Weights may now be committed to the repository or distributed with a build. Today's "weights are a
   build input and no build without them is armed" was a consequence of the unresolved ruling and is
   revisited separately; until then `syncRecogniserModels`, the SHA-256 pins and the release gate stay
-  as they are.
+  as they are. **(Revisited on 2026-12-14, by [ADR-0010's
+  amendment](./0010-the-recogniser-is-opencv-and-two-onnx-models.md#amendment-2026-12-14-the-weights-are-committed-files-and-a-build-without-them-says-so):
+  the weights are committed now, the pins and the release gate stay, and a debug APK that carries no
+  weights fails the build instead of shipping.)**
 - Provenance that is *undocumented* is not made acceptable by this ruling. The adopted piece classifier's
   model card names the author's own photos and photos shared in online chats with no per-image licence;
   that residual caveat stays recorded in the Licence notice, and replacing it with weights whose data is

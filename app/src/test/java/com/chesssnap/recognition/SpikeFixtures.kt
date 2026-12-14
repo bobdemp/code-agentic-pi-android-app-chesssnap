@@ -75,11 +75,13 @@ internal object SpikeFixtures {
 }
 
 /**
- * The recogniser's weights, when this checkout has them.
+ * The recogniser's weights, which this repository commits.
  *
- * They are never committed (ADR-0010), so a checkout without them still builds and still runs the rest
- * of the recogniser's tests; the ones that need a model say so and stand down, exactly as
- * `SpikeHarnessTest` does without a recorded run.
+ * Both files are committed and pinned (ADR-0010), so they are part of the checkout rather than a thing
+ * a machine has to fetch: the tests that read with them run on every machine and on every pull request.
+ * A checkout without them is a broken checkout, so a test that needs them fails rather than standing
+ * down — a deleted weight file would otherwise stop measuring the recogniser while the build stayed
+ * green, which is exactly the silence this work removed.
  */
 internal object SpikeModels {
 
@@ -96,13 +98,10 @@ internal object SpikeModels {
     }
 
     val reason: String
-        get() = "the recogniser's weights are not in $directory: run tools/recogniser-spike/fetch_models.sh " +
-            "and export_occupancy_onnx.py to read a photo"
+        get() = "the recogniser's weights are not in $directory, and they are committed (the pins are " +
+            "tools/recogniser-spike/model-pins.tsv), so this checkout is missing repository files. " +
+            "Restore them with tools/recogniser-spike/fetch_models.sh and export_occupancy_onnx.py."
 
-    /** The weights, or the test stands down with [reason]. */
-    fun require(): RecogniserWeights {
-        val weights = weights
-        org.junit.jupiter.api.Assumptions.assumeTrue(weights != null, reason)
-        return weights!!
-    }
+    /** The weights, or the test fails with [reason]: they are part of the repository. */
+    fun require(): RecogniserWeights = checkNotNull(weights) { reason }
 }

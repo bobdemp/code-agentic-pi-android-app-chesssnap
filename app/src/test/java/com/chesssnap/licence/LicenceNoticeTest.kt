@@ -41,7 +41,7 @@ class LicenceNoticeTest {
     }
 
     @Test
-    fun `the committed notice records the model provenance and the ADR-0001 rationale`() {
+    fun `the committed notice records what ships, its provenance and the ADR-0001 rationale`() {
         val notice = parse(committed)
         val text = notice.blocks.joinToString("\n") { block ->
             when (block) {
@@ -52,7 +52,14 @@ class LicenceNoticeTest {
             }
         }
 
-        assertTrue("No model weights are committed" in text, "the notice does not say what ships")
+        // What ships: both weight files, committed, so the app's own reading of the notice says so.
+        assertTrue("both are committed" in text, "the notice does not say the weights ship")
+        assertTrue("zochess-piece-classifier.onnx" in text, "the piece classifier is not recorded")
+        assertTrue("occupancy-classifier-int8.onnx" in text, "the occupancy classifier is not recorded")
+        assertTrue(
+            "https://creativecommons.org/licenses/by/4.0/" in text,
+            "the CC BY 4.0 attribution their training data requires is not recorded",
+        )
         assertTrue("ADR-0001" in text, "the notice does not carry the ADR-0001 rationale")
         assertTrue("CC BY 4.0" in text, "the training-data licence is not recorded")
         assertTrue("AGPL-3.0" in text, "what was ruled out is not recorded")

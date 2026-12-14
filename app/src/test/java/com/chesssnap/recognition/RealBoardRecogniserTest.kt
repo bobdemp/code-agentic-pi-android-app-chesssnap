@@ -18,8 +18,9 @@ import kotlin.test.assertTrue
  * the measured pipeline did is a regression, and the table is printed and written to
  * `build/recogniser/fixtures.md` so a reader can compare it with `tools/recogniser-spike/README.md`.
  *
- * The tests that need the weights stand down when the checkout has none (ADR-0010); everything that does
- * not need a model — a photo with no board, an unreadable grid, bytes no decoder can read — runs anyway.
+ * The weights are committed (ADR-0010), so every test here runs on every machine: a checkout that has
+ * lost them fails rather than quietly skipping the measurement. The tests that need no model — a photo
+ * with no board, an unreadable grid, bytes no decoder can read — run whether or not it does.
  */
 class RealBoardRecogniserTest {
 
@@ -33,7 +34,7 @@ class RealBoardRecogniserTest {
      * A recogniser whose classifiers are never built.
      *
      * The outcome of a Scan is decided by the geometry, before a model is touched, which is why the two
-     * failures can be pinned without weights: these tests run in a checkout that has none.
+     * failures can be pinned with no weights in hand at all.
      */
     private fun recogniserWithoutModels(): RealBoardRecogniser {
         DesktopOpenCv.load()
@@ -305,8 +306,17 @@ class RealBoardRecogniserTest {
     private companion object {
         const val SPIKE_PIPELINE = "zochess classifier, chesscog occupancy"
 
-        /** Twice the spike's measured median scan: a regression gate, not a benchmark of this machine. */
-        const val LATENCY_CEILING_MILLIS = 6_000L
+        /**
+         * How slow the median scan may be before this fails.
+         *
+         * The spike measured 3027 ms on a CPU, and this machine reads the fixtures in about 3–4 s when
+         * nothing else is running and about 7 s with an emulator beside it. Since this test now runs on
+         * every pull request — on a shared runner whose CPU is not this machine's — the ceiling is five
+         * times the spike rather than twice it: a gross regression still fails, and a slow runner does
+         * not become a red merge gate. The number itself is in the report either way, and the
+         * instrumented test records what a phone does.
+         */
+        const val LATENCY_CEILING_MILLIS = 15_000L
 
         /** What the spike measured per fixture: the floor this pipeline has to reach (its README table). */
         val MEASURED = mapOf(

@@ -2,6 +2,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.security.MessageDigest
 import java.util.Properties
+import java.util.zip.ZipFile
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -249,18 +250,17 @@ androidComponents {
 }
 
 /**
- * Puts the recogniser's weight files into the app's assets, when this checkout has them, and refuses any
- * file whose SHA-256 is not pinned in `tools/recogniser-spike/model-pins.tsv`.
+ * Puts the recogniser's weight files into the app's assets, and refuses any file whose SHA-256 is not
+ * pinned in `tools/recogniser-spike/model-pins.tsv`.
  *
- * No weight file is committed: the licence ruling their training data needs is recorded, unresolved, in
- * the Licence notice (ADR-0010). A build that has them — taken from `tools/recogniser-spike/models`
- * (where `fetch_models.sh` and `export_occupancy_onnx.py` put them) or from the directory named by
- * `-Pchesssnap.models.dir=` — carries them in the APK, and the app reads photos with them. A build without
- * them falls back to the fake recogniser, which is what the committed state of this repository builds:
- * `requireRecogniserModels` is where a release stops instead. A directory that answers to a pinned name
- * without holding the file is not that fallback — a half set, or a symlink whose weight a reboot took
- * away, would build the fake while the checkout believes it has the real recogniser — so it is refused,
- * and the refusal says what is at each name.
+ * Both weight files are committed at `tools/recogniser-spike/models`, so a fresh clone's every variant —
+ * the debug APK CI hands out included — carries them, and the app reads photos with them (ADR-0010). The
+ * source is that directory, or the one named by `-Pchesssnap.models.dir=` for a build pointed somewhere
+ * else. A build without them falls back to the fake recogniser, and says so on screen; `requireArmedDebugApk`
+ * and `requireRecogniserModels` are where a build that lost them stops instead. A directory that answers
+ * to a pinned name without holding the file is not that fallback — a half set, or a symlink whose weight
+ * a reboot took away, would build the fake while the checkout believes it has the real recogniser — so it
+ * is refused, and the refusal says what is at each name.
  */
 abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
 
@@ -347,8 +347,9 @@ abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
     /**
      * Says a build without the weights answers Scans with the fake, and where the weights would go.
      *
-     * The normal case rather than a failure: this repository commits no weight file (ADR-0010), so a
-     * fresh clone builds the fake, and `requireRecogniserModels` is where a release stops instead.
+     * A repair rather than a normal case: the weight files are committed (ADR-0010), so a build that
+     * finds none is one whose checkout lost them, and `requireArmedDebugApk` and `requireRecogniserModels`
+     * refuse the APK it would otherwise produce.
      */
     private fun saysFake(directory: File?) {
         logger.lifecycle(
@@ -409,10 +410,10 @@ val syncRecogniserModels = tasks.register<SyncRecogniserModels>("syncRecogniserM
 /**
  * Refuses a release build that would ship without the recogniser's weights.
  *
- * A debug build may fall back to the fake recogniser: that is how the screens are developed and tested.
- * A release may not — an APK that answers every photo with a stand-in board is worse than one that does
- * not exist — so the weights, and the licence ruling they need, are a hard precondition of the release
- * variant (ADR-0010).
+ * The files are committed, so a release finds them and this gate passes; it stays because a release that
+ * answers every photo with a stand-in board is worse than one that does not exist, and because
+ * `-Pchesssnap.models.dir=` can point a build at a directory that has none (ADR-0010). A debug build is
+ * held to the same rule once it has been packaged: `requireArmedDebugApk` reads the APK itself.
  */
 val requireRecogniserModels = tasks.register("requireRecogniserModels") {
     group = "verification"
@@ -430,9 +431,10 @@ val requireRecogniserModels = tasks.register("requireRecogniserModels") {
         if (absent.isNotEmpty()) {
             throw GradleException(
                 "a release build must carry the recogniser's weights, and ${absent.joinToString()} " +
-                    "is missing. Supply them with -P${SyncRecogniserModels.MODELS_DIR_PROPERTY}= or put them in " +
-                    "tools/recogniser-spike/models; the Licence notice records the ruling their " +
-                    "training data needs before a release may ship them.",
+                    "missing. They are committed at tools/recogniser-spike/models, so a build without them " +
+                    "is pointed at a directory that has none: restore them, or drop " +
+                    "-P${SyncRecogniserModels.MODELS_DIR_PROPERTY}=. The Licence notice records their " +
+                    "provenance and the attribution their training data requires.",
             )
         }
     }
@@ -440,6 +442,75 @@ val requireRecogniserModels = tasks.register("requireRecogniserModels") {
 
 // The one place a release could stop: every release variant's asset merge waits for the check.
 tasks.matching { it.name.startsWith("preRelease") }.configureEach { dependsOn(requireRecogniserModels) }
+
+/**
+ * Refuses a debug build whose APK does not carry the recogniser's weights.
+ *
+ * The debug APK is the artefact CI hands out and the owner installs, and the two weight files are
+ * committed, so a fresh clone's debug build carries them — but nothing in the build used to say so, and
+ * an unarmed debug APK answers every Scan with the scripted board on a phone, where it is
+ * indistinguishable from a recogniser that reads nothing. So the packaging is followed by a read of the
+ * APK itself: both pinned files have to be inside it, at `assets/models/`, or this fails. That is the
+ * proof, taken from the artefact rather than from a human opening it.
+ *
+ * It runs as `packageDebug`'s finalizer, not as one of its dependencies: the APK does not exist until
+ * packaging has finished. `packageDebug` is what every route to a debug APK goes through — `assembleDebug`,
+ * `installDebug` from an IDE, and the instrumented suite — so the proof covers the artefact the owner
+ * installs, not only the one CI hands out. It declares no outputs, so it never short-circuits a build.
+ */
+abstract class RequireArmedDebugApk @Inject constructor() : DefaultTask() {
+
+    @get:Optional
+    @get:InputFile
+    abstract val apk: RegularFileProperty
+
+    @get:InputFile
+    abstract val pins: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val file = apk.orNull?.asFile
+        if (file == null || !file.isFile) {
+            throw GradleException(
+                "there is no debug APK at ${file ?: "(this build declares none)"}, so this build cannot " +
+                    "say whether it carries the recogniser's weights. `packageDebug` writes that file; a " +
+                    "build that packaged no APK has nothing to hand out. If this build now writes its " +
+                    "APKs elsewhere — an ABI split, say — point this task at them rather than dropping the " +
+                    "check.",
+            )
+        }
+
+        val expected = pins.get().asFile.readLines()
+            .map(String::trim)
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .map { it.substringBefore('\t') }
+        val entries = ZipFile(file).use { zip -> zip.entries().asSequence().map { it.name }.toSet() }
+        val absent = expected.filterNot { "assets/models/$it" in entries }
+        if (absent.isNotEmpty()) {
+            throw GradleException(
+                "the debug APK carries no recogniser weights, so every Scan it answers is the scripted " +
+                    "board: ${absent.joinToString()} missing from assets/models/ in ${file.name}. The pinned " +
+                    "files are committed at tools/recogniser-spike/models, so a build that has lost them is " +
+                    "a checkout problem, not a build option: restore them " +
+                    "(tools/recogniser-spike/fetch_models.sh, and export_occupancy_onnx.py for the " +
+                    "occupancy export), or point " +
+                    "-P${SyncRecogniserModels.MODELS_DIR_PROPERTY}= at a directory that holds them all.",
+            )
+        }
+        logger.lifecycle("the debug APK carries both pinned recogniser weights")
+    }
+}
+
+val requireArmedDebugApk = tasks.register<RequireArmedDebugApk>("requireArmedDebugApk") {
+    group = "verification"
+    description = "Fails a debug build whose APK does not carry the recogniser's weights."
+    apk.set(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
+    pins.set(rootProject.layout.projectDirectory.file("tools/recogniser-spike/model-pins.tsv"))
+}
+
+// The check follows packaging, because an APK is only proved armed once it exists: every route that
+// packages the debug APK, CI's and an IDE's included, waits for it and fails with it.
+tasks.matching { it.name == "packageDebug" }.configureEach { finalizedBy(requireArmedDebugApk) }
 
 /**
  * Refuses a release build that would be unsigned.

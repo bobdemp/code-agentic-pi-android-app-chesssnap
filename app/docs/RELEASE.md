@@ -78,9 +78,11 @@ Each target prints its artefact path when it succeeds. The two release targets d
   path is not printed.
 - A release also needs the recogniser's two weight files, or `requireRecogniserModels` stops it:
   a release that answered every photo with a stand-in board would be worse than no release
-  ([ADR-0010](adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)). Put them in
-  `tools/recogniser-spike/models` as `tools/recogniser-spike/README.md` describes, or point
-  `-Pchesssnap.models.dir=` at the directory that holds them.
+  ([ADR-0010](adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)). Both are committed at
+  `tools/recogniser-spike/models`, so a release finds them; the gate stays because
+  `-Pchesssnap.models.dir=` can point the build at a directory that has none. A debug build is held to
+  the same rule once packaged: `requireArmedDebugApk` follows `packageDebug` and fails the build when
+  the APK it produced does not carry both files, so the artefact installed from an IDE is checked too.
 
 Invoking Gradle directly does not bypass the signing check: `./gradlew :app:assembleRelease` and
 `./gradlew :app:bundleRelease` both run `requireReleaseSigning` and fail the same way.

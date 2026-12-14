@@ -76,9 +76,11 @@ kernels get no vector acceleration, and the occupancy export measures 4× faster
 there, so the quantisation choice needs an ARM phone before it is settled. That is recorded in ADR-0010
 as the follow-up that matters most.
 
-The weight files are pinned by SHA-256 in [`model-pins.tsv`](model-pins.tsv) and are **not committed**:
-the licence ruling their training data needs is still open (see the Licence notice), so the build takes
-them as an input instead. `export_occupancy_onnx.py` is run with:
+The two weight files the app ships are committed here, in `models/`, and pinned by SHA-256 in
+[`model-pins.tsv`](model-pins.tsv): the build copies them into every APK, and the Licence notice records
+their provenance and the CC BY 4.0 attribution behind their training data. The rest of `models/` — the
+PyTorch checkpoints and the full-precision occupancy export, 166 MB between them — is not committed and
+never ships. `export_occupancy_onnx.py` is run with:
 
 ```bash
 uv run --python 3.12 --with torch --with torchvision --with onnx --with onnxscript \
@@ -361,8 +363,8 @@ public-domain data) — the same escalation ADR-0001 describes.
 ## Reproducing the numbers
 
 `predictions.json` is the recorded output of `run_spike.py`; the Kotlin harness recomputes the
-accuracy from it. The models are not committed (166 MB); `fetch_models.sh` downloads them once
-and verifies:
+accuracy from it. Two of these files are committed because the app ships them; the rest (166 MB) are
+not, and `fetch_models.sh` downloads them once and verifies:
 
 | File | SHA-256 |
 |---|---|

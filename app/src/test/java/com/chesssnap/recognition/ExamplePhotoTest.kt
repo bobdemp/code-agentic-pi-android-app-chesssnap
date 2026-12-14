@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * for a way to adjust it, so the acceptance is that the same Scan read inside the playing surface's
  * four corners reads the position the photo holds. The floor is below the measured 18 of 26 pieces and
  * above the automatic read's 14, so it says adjustment works without pinning the classifier exactly;
- * it stands down when this checkout has no weights, as the other real-pipeline tests do (ADR-0010).
+ * the weights are committed, as the other real-pipeline tests expect (ADR-0010).
  */
 class ExamplePhotoTest {
 

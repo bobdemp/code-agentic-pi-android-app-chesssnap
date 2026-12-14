@@ -34,17 +34,18 @@ present before it builds, and says so plainly when they are not.
 ./gradlew :app:connectedDebugAndroidTest   # the screens and the recogniser on a running emulator
 ./gradlew lint                 # Android lint
 ./gradlew licenceNotice        # regenerate the Licence notice from the resolved graph
-./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
+./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
 scripts/build-local.test.sh   # the local build script's keystore and signature checks, in seconds
 ```
 
 The `:app` tests come in two kinds. The instrumented ones (`:app:connectedDebugAndroidTest`) drive real
 screens and the real recogniser, so they need a running emulator; they need no camera hardware, because
 the camera is a seam, like the gallery, and the tests script each of its states. The JVM ones
-(`:app:testDebugUnitTest`) run the seam, the fake, the Scan→Confirm path, and — with the recogniser's
-weights present — the whole OpenCV/ONNX pipeline against the fixture photographs, in seconds, using the
-desktop builds of the same two native libraries the app ships. The pull-request lane runs neither;
-the main lane runs the instrumented ones on an emulator, below.
+(`:app:testDebugUnitTest`) run the seam, the fake, the Scan→Confirm path, and the whole OpenCV/ONNX
+pipeline against the fixture photographs — the weights are committed, so nothing stands down — in
+seconds, using the desktop builds of the same two native libraries the app ships. The pull-request
+lane runs the JVM ones on every pull request; the main lane runs the instrumented ones on an
+emulator, below.
 
 The committed wrapper pins Gradle 9.8.2. The build also turns on Gradle's configuration cache
 (`org.gradle.configuration-cache=true` in `gradle.properties`), so a repeated invocation reuses the
@@ -78,29 +79,29 @@ Signing is the intended arrangement on the first upload. [`app/docs/RELEASE.md`]
 records the command, the custody and the first upload; [ADR-0006](app/docs/adr/0006-application-id-signing-and-build-variants.md)
 records why. A release also needs the recogniser's weights (below), or it is refused.
 
-## Arming the recogniser
+## The recogniser's weights
 
-The recogniser reads a photo with two ONNX models, and **no weight file is committed**
-([ADR-0010](app/docs/adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)): both are trained partly
-on CC BY 4.0 data, which the Licence notice records as a question only the owner can answer. A build
-supplies them instead:
+The recogniser reads a photo with two ONNX models, and **both are committed** at
+`tools/recogniser-spike/models/`: zochess's MIT piece classifier and chesscog's MIT occupancy classifier,
+exported to ONNX ([ADR-0010](app/docs/adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)). Their
+provenance, and the CC BY 4.0 attribution behind their training data, are in the
+[Licence notice](app/docs/THIRD-PARTY-NOTICES.md).
 
-```sh
-tools/recogniser-spike/fetch_models.sh   # the published piece classifier (25 MB) and chesscog's checkpoints
+`./gradlew assembleDebug` copies both into the APK's `assets/models/`, and then reads the packaged APK to
+prove it: `requireArmedDebugApk` fails the build when either pinned file is not in it, so the debug APK
+CI uploads is armed rather than assumed to be. `syncRecogniserModels`, which does the copying, refuses a
+file that does not match its SHA-256 pin in `tools/recogniser-spike/model-pins.tsv`. `assembleRelease`
+refuses to build at all without them, because a release that answered every photo with a stand-in board
+would be worse than no release.
 
-# The occupancy classifier is a PyTorch checkpoint nothing on a phone can load, so it is exported once:
-(cd tools/recogniser-spike && uv run --python 3.12 --with torch --with torchvision --with onnx \
-    --with onnxscript --with onnxruntime --with numpy --with pillow python export_occupancy_onnx.py)
+A build that somehow has no weights still runs — every Scan reads as the scripted initial position — and
+Confirm says on screen that the board is a stand-in rather than a read, so a mis-provisioned build is
+visible instead of looking like a recogniser that reads nothing. Point a build somewhere else with
+`-Pchesssnap.models.dir=<a directory with both files>`.
 
-./gradlew assembleDebug                  # copies both files into the APK's assets
-```
-
-`syncRecogniserModels` refuses a file that does not match its SHA-256 pin in
-`tools/recogniser-spike/model-pins.tsv`, and logs that it found none when a checkout has none. A debug
-build without them runs on the fake recogniser, so every Scan reads as the initial position — which is
-what this repository builds unchanged. `assembleRelease` refuses to build at all without them, because a
-release that answered every photo with a stand-in board would be worse than no release. Point the build
-somewhere else with `-Pchesssnap.models.dir=<a directory with both files>`.
+Regenerating a weight file is a deliberate act rather than a build step: `tools/recogniser-spike`'s
+README has the commands (`fetch_models.sh`, then `export_occupancy_onnx.py` for the occupancy export),
+and the pin in `model-pins.tsv` and the Licence notice are updated with it.
 
 ## Run it on a virtualised phone
 
@@ -164,13 +165,13 @@ what was shown, and nothing is written to storage: there is no file anywhere on 
 test checks the app's file directories are unchanged after copying and sharing both notations.
 **Licences** opens the notice from here, as it does from Capture, and comes back.
 
-The gallery works the same way end to end. A build armed with the recogniser's weights reads the photo
-for real: OpenCV finds the board and its grid, and the two classifiers read the 64 squares, which read
-90% of a fixture board's squares and 97.8% of its empty ones (the measured table is in
+The gallery works the same way end to end. Every build carries the recogniser's weights, so the photo is
+read for real: OpenCV finds the board and its grid, and the two classifiers read the 64 squares, which
+read 90% of a fixture board's squares and 97.8% of its empty ones (the measured table is in
 `tools/recogniser-spike/README.md`, and `app/build/recogniser/fixtures.md` records what this build read).
-A build without the weights answers every Scan with the fake's scripted read of the initial position, so
-the board Confirm shows is a stand-in, not a reading of your photo; the photo and the grid on it are
-real.
+A build that somehow carries no weights answers every Scan with the fake's scripted read of the initial
+position, and Confirm says that its board is a stand-in rather than a read of your photo; the photo and
+the grid on it are real.
 
 ## Licence notice
 
@@ -197,14 +198,21 @@ the screen itself already takes its place.
 
 ## Pull-request lane
 
-`.github/workflows/pr.yml` runs lint, the `:chess-core` tests, the licence-notice tool's tests, the
-local build script's tests, `assembleDebug` and the Licence notice check, then uploads the debug APK as
-an artefact. Its check — **PR fast lane / Lint, chess-core tests and debug APK** — is the one branch
-protection must require, so a failure blocks the merge.
+`.github/workflows/pr.yml` runs lint, the `:chess-core` and `:app` JVM tests, the licence-notice tool's
+tests, the local build script's tests, `assembleDebug` and the Licence notice check, then uploads the
+debug APK as an artefact. Its check — **PR fast lane / Lint, chess-core tests and debug APK** — is the one
+branch protection must require, so a failure blocks the merge; the name is pinned there even though the
+job now runs the app's tests too.
+
+`:app:testDebugUnitTest` is what makes the recogniser's accuracy report a per-pull-request fact: the
+weights are committed, so the real pipeline reads every fixture board and the pinned example photo on
+the runner's own CPU, writes `app/build/recogniser/fixtures.md`, and CI uploads that report as an
+artefact. The tests fail rather than standing down when a checkout has no weights, because such a
+checkout is broken rather than merely unarmed.
 
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
-merges depend on KVM. They run on `main` only, as the next section describes. They stand the
-recogniser's accuracy test down when the build carries no weights, which is how CI builds.
+merges depend on KVM. They run on `main` only, as the next section describes, and they too read with the
+real recogniser now that the debug APK carries its weights.
 
 ## Main lane
 

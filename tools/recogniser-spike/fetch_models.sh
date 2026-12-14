@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Fetch the two candidate classifiers once.  The spike itself performs no network access.
 #
-# The weights are deliberately not committed: 166 MB of binaries do not belong in the repo.
-# Run this before `run_spike.py`.
+# Most of what it fetches is deliberately not committed: the PyTorch checkpoints and the full-precision
+# export are 166 MB of build-time material the app never ships. The two files the app does ship are
+# committed in models/ (model-pins.tsv pins them), and this script re-fetches them from their sources
+# if a checkout has lost them. Run this before `run_spike.py`.
 set -euo pipefail
 
 cd "$(dirname "$0")"
