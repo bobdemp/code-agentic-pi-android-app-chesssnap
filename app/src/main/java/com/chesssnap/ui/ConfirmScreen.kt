@@ -25,9 +25,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chesssnap.R
+import com.chesssnap.recognition.BoardQuad
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.UnclearSquares
+import com.chesssnap.recognition.insetOutline
 import com.chesssnap.scan.other
 import com.chesssnap.scan.proposedBoard
 import com.chesssnap.scan.turnedTo
@@ -40,8 +42,11 @@ import com.chesssnap.scan.turnedTo
  * board outlined and the grid drawn over it, the way round it is being read, and how many squares
  * were unclear; Rotate and Flip turn the board, and Use board hands on the board as it is shown.
  * No Board Found and Unreadable Board say plainly which failure this was and offer Retake and Choose
- * another. The composer is given the Scan and the result rather than producing either: reading the
- * board is behind [com.chesssnap.recognition.BoardRecogniser] and nothing here knows how it happened.
+ * another. Every body also offers Adjust board (ADR-0013): the owner moves the outline onto the board
+ * and the Scan is read again inside it, which is the way back from a board the Recogniser placed
+ * wrongly or could not find at all. The composer is given the Scan and the result rather than
+ * producing either: reading the board is behind [com.chesssnap.recognition.BoardRecogniser] and
+ * nothing here knows how it happened.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +56,7 @@ fun ConfirmScreen(
     onUseBoard: (RecognitionResult.BoardRead) -> Unit,
     onRetake: () -> Unit,
     onChooseAnother: () -> Unit,
+    onAdjust: (BoardQuad) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -71,6 +77,7 @@ fun ConfirmScreen(
                     message = stringResource(R.string.confirm_no_board_message),
                     onRetake = onRetake,
                     onChooseAnother = onChooseAnother,
+                    onAdjust = onAdjust,
                     modifier = Modifier.weight(1f),
                 )
 
@@ -78,6 +85,7 @@ fun ConfirmScreen(
                     message = stringResource(R.string.confirm_unreadable_board_message),
                     onRetake = onRetake,
                     onChooseAnother = onChooseAnother,
+                    onAdjust = onAdjust,
                     modifier = Modifier.weight(1f),
                 )
 
@@ -86,6 +94,7 @@ fun ConfirmScreen(
                     board = result,
                     onUseBoard = onUseBoard,
                     onRetake = onRetake,
+                    onAdjust = onAdjust,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -93,12 +102,18 @@ fun ConfirmScreen(
     }
 }
 
-/** No Board Found or Unreadable Board: what happened, then the two ways to try again. */
+/**
+ * No Board Found or Unreadable Board: what happened, then the ways to try again.
+ *
+ * Adjust board starts from an outline inset a tenth of the photo, because there is no read to propose
+ * one: the owner drags its corners onto the board they can see.
+ */
 @Composable
 private fun FailureBody(
     message: String,
     onRetake: () -> Unit,
     onChooseAnother: () -> Unit,
+    onAdjust: (BoardQuad) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -113,6 +128,15 @@ private fun FailureBody(
         )
 
         Spacer(Modifier.height(24.dp))
+
+        DescribedAction(
+            label = R.string.confirm_adjust_label,
+            description = R.string.confirm_adjust_description,
+            onClick = { onAdjust(insetOutline(ADJUST_START_MARGIN)) },
+            outlined = true,
+        )
+
+        Spacer(Modifier.height(12.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             DescribedAction(
@@ -141,6 +165,7 @@ private fun BoardReadBody(
     board: RecognitionResult.BoardRead,
     onUseBoard: (RecognitionResult.BoardRead) -> Unit,
     onRetake: () -> Unit,
+    onAdjust: (BoardQuad) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The proposal is made once per read; Rotate and Flip turn it from there, and Use board hands on
@@ -196,6 +221,17 @@ private fun BoardReadBody(
 
         Spacer(Modifier.height(16.dp))
 
+        // Adjusting starts from the outline that is showing: the owner moves the corners that landed
+        // wrongly rather than building an outline from nothing.
+        DescribedAction(
+            label = R.string.confirm_adjust_label,
+            description = R.string.confirm_adjust_description,
+            onClick = { onAdjust(shown.quad) },
+            outlined = true,
+        )
+
+        Spacer(Modifier.height(12.dp))
+
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             DescribedAction(
                 label = R.string.confirm_retake_label,
@@ -213,3 +249,6 @@ private fun BoardReadBody(
         Spacer(Modifier.height(16.dp))
     }
 }
+
+/** How far in from the photo's edge Adjust starts when no board was read: a tenth. */
+private const val ADJUST_START_MARGIN = 0.1f

@@ -41,7 +41,8 @@ _Avoid_: invalid board, broken position, error state
 ### Reading the picture
 
 **Scan**:
-One photograph or gallery image chosen by the owner, and the single attempt to read a Position from it.
+One photograph or gallery image chosen by the owner, and the read of a Position from it. A Scan is read
+again, inside an adjusted Outline, without becoming a different Scan.
 _Avoid_: capture, shot, upload, import
 
 **Recogniser**:
@@ -76,8 +77,16 @@ _Avoid_: low-confidence square, uncertain square, doubtful square
 Which way round the Board is read: where White's first rank sits in the picture. A photograph cannot settle it, so it is proposed and always changeable.
 _Avoid_: rotation, flip, perspective
 
+**Outline**:
+The Board's four corners in the picture, each stated as a fraction of the photo. The Recogniser proposes an Outline in every Board Read, Confirm draws it over the photo, and the owner can move its corners and have the Scan read again inside it. An Outline is geometry, not pixels: adjusting it never edits the photo.
+_Avoid_: quad, crop, rectangle, selection
+
+**Adjust**:
+To move an Outline's corners, and so read the Scan again inside them. It is what rescues a Scan whose board the Recogniser placed wrongly or could not find at all. Adjusting is not a Correction: a Correction changes a Board after it has been read, while Adjust happens before the read that produces one.
+_Avoid_: crop, edit image, retry, recapture
+
 **Correction**:
-An edit the owner makes to a Board after a Scan: changing a square's piece, moving one, clearing one, or flipping the Orientation.
+An edit the owner makes to a Board after a Scan: changing a square's piece, moving one, clearing one, or flipping the Orientation. Moving the Outline is an Adjust, and comes before the read, not after it.
 _Avoid_: fix, adjustment, tweak, edit
 
 **Brush**:

@@ -1,9 +1,9 @@
 # ChessSnap — UI mocks (wireframes)
 
-Five screens, plus one legal record that is read rather than designed: the Licence notices screen
-(note under Export). These are structure, not styling: Material 3 will decide type, colour and elevation.
-Each screen is one composable and should be built to these wireframes; rendered screenshots for the
-client land in this directory once the shell exists.
+Five screens, plus one adjustment that opens over Confirm, plus one legal record that is read rather
+than designed: the Licence notices screen (note under Export). These are structure, not styling:
+Material 3 will decide type, colour and elevation. Each screen is one composable and should be built to
+these wireframes; rendered screenshots for the client land in this directory once the shell exists.
 
 ## 1. Capture
 
@@ -55,8 +55,41 @@ States: permission not yet asked · permission denied (with "Open settings") · 
 
 Two other bodies, same frame:
 
-- **No Board Found** — "We couldn't find a chessboard in this photo." + Retake / Choose another.
-- **Unreadable Board** — "We found a board but couldn't read its squares. Try again with the whole board in frame and less glare." + Retake / Choose another.
+- **No Board Found** — "We couldn't find a chessboard in this photo." + Adjust board / Retake / Choose another.
+- **Unreadable Board** — "We found a board but couldn't read its squares. Try again with the whole board in frame and less glare." + Adjust board / Retake / Choose another.
+
+All three bodies also offer **Adjust board** (ADR-0013) above their other actions: a Board Read starts
+from the outline it found, a failure from a tenth of the photo inset. It opens the adjustment below.
+
+## 2a. Adjust board
+
+```
+┌────────────────────────────────┐
+│  ‹   Adjust the board          │
+├────────────────────────────────┤
+│  Drag the four corners onto    │
+│  the corners of the board.     │
+│                                │
+│   ┌──────────────────────────┐ │
+│   │ ⬤   photo with the board │ │
+│   │     outline drawn over   │ │
+│   │     it, a handle at each │ │
+│   │     corner               │ │
+│   │                    ⬤     │ │
+│   │  ⬤                       │ │
+│   │                    ⬤     │ │
+│   └──────────────────────────┘ │
+│                                │
+│   ╭──────────╮  ╭───────────╮  │
+│   │ Cancel   │  │ Read board │ │
+│   ╰──────────╯  ╰───────────╯  │
+└────────────────────────────────┘
+```
+
+Each handle is dragged onto its corner of the board, or nudged with the screen reader's four actions.
+**Read board** reads the same photo again inside the outline; **Cancel** goes back to the read that was
+there. An outline whose corners cross says so and cannot be read. A photo that cannot be decoded says
+so and leaves only Cancel.
 
 ## 3. Board editor
 

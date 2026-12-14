@@ -1,5 +1,6 @@
 package com.chesssnap.ui
 
+import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -21,7 +22,9 @@ import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.ScriptedBoard
+import com.chesssnap.recognition.insetOutline
 import com.chesssnap.ui.theme.ChessSnapTheme
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +60,17 @@ class ChessSnapAppTest {
 
     private fun chooseFromGallery() {
         compose.onNodeWithContentDescription(string(R.string.capture_gallery_description)).performClick()
+    }
+
+    /** A photo held in memory, so the screens that draw it have something to draw. */
+    private val photo: Scan by lazy {
+        val bitmap: Bitmap = Bitmap.createBitmap(80, 120, Bitmap.Config.ARGB_8888)
+        val bytes = ByteArrayOutputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        }
+        bitmap.recycle()
+        Scan(bytes)
     }
 
     /** A Scan is read off the main thread, so wait for the screen it lands on. */
@@ -204,6 +218,49 @@ class ChessSnapAppTest {
 
         compose.onNodeWithContentDescription(string(R.string.capture_gallery_description)).assertIsDisplayed()
         compose.onNodeWithText("Third-party notices").assertDoesNotExist()
+    }
+
+    @Test
+    fun adjustingTheOutlineReadsTheSameScanAgainInsideIt() {
+        // The board is not found automatically; the owner drags the outline on (here Read board takes
+        // the outline it starts from) and the second read of the same photo finds the board (ADR-0013).
+        val recogniser = FakeBoardRecogniser(
+            scripted = RecognitionResult.NoBoardFound,
+            scriptedInsideOutline = ScriptedBoard.initialPosition,
+        )
+        launchApp(recogniser, ScriptedGallery(photo))
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_no_board_message))
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_adjust_description)).performClick()
+        compose.onNodeWithText(string(R.string.adjust_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.adjust_read_description)).performClick()
+
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
+        assertEquals(1, recogniser.outlines.size)
+        assertEquals(insetOutline(0.1f), recogniser.outlines.single().second)
+        assertEquals(listOf(photo, photo), recogniser.scans)
+    }
+
+    @Test
+    fun cancelFromAdjustReturnsToTheBoardThatWasRead() {
+        launchApp(
+            FakeBoardRecogniser(
+                scripted = RecognitionResult.NoBoardFound,
+                scriptedInsideOutline = ScriptedBoard.initialPosition,
+            ),
+            ScriptedGallery(photo),
+        )
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_no_board_message))
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_adjust_description)).performClick()
+        compose.onNodeWithText(string(R.string.adjust_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.adjust_cancel_description)).performClick()
+
+        compose.onNodeWithText(string(R.string.confirm_no_board_message)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_adjust_description)).assertIsDisplayed()
     }
 
     @Test

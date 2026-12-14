@@ -18,6 +18,9 @@ sealed interface RecognitionResult {
     /**
      * All 64 squares were read: the board's [quad] in the photo, a piece or an empty square for each
      * of the 64 [squares] with its [ReadSquare.confidence], and the [orientation] it was read in.
+     *
+     * When the owner adjusted the Outline, [quad] is that outline: the four corners the squares were
+     * actually read inside, which is what Confirm draws back over the photo.
      */
     data class BoardRead(
         val quad: BoardQuad,

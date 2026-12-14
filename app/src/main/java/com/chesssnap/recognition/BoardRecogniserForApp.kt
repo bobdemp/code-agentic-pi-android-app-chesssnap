@@ -62,6 +62,9 @@ private class DeferredBoardRecogniser(private val assets: AssetManager) : BoardR
 
     override fun recognise(scan: Scan): RecognitionResult = real.value.recognise(scan)
 
+    override fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult =
+        real.value.recognise(scan, outline)
+
     override fun close() {
         // Nothing to release when no photo was ever read: the sessions do not exist yet.
         if (real.isInitialized()) (real.value as? AutoCloseable)?.close()

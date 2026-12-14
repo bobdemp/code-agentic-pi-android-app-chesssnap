@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
  * The screens, wired to the one seam: Capture asks for a photo — with the shutter or from the
  * gallery — [BoardRecogniser] reads the Scan, Confirm shows what was read (ADR-0005), and Use board
  * hands it to the editor, which corrects the one Position everything downstream exports (ADR-0011).
+ * Adjust board opens over Confirm on any read (ADR-0013): the owner moves the board's outline and the
+ * same Scan is read again inside it, which is the way back from a board the Recogniser misplaced.
  * From the editor, Position details declares what a photograph cannot show and Export writes the same
  * Position as FEN and PGN (ADR-0012); both come back to the board they were opened from.
  *
@@ -61,6 +63,9 @@ fun ChessSnapApp(
     // Position every Correction made — is still there when the owner comes back.
     var showingPositionDetails by remember { mutableStateOf(false) }
     var showingExport by remember { mutableStateOf(false) }
+    // The outline the owner is adjusting over the Scan it belongs to (ADR-0013). Like the rest of the
+    // Scan path it lives in composition: turning the phone starts again at Capture.
+    var adjustingOutline by remember { mutableStateOf<OutlineAdjustment?>(null) }
 
     // A photo from the shutter and a photo from the gallery take the same path from here.
     val readScan: (Scan) -> Unit = { scan -> scope.launch { flow.onScan(scan) } }
@@ -123,17 +128,34 @@ fun ChessSnapApp(
 
         is ScanState.Reading -> ReadingScreen(modifier = modifier)
 
-        is ScanState.Read -> ConfirmScreen(
-            scan = current.scan,
-            result = current.result,
-            onUseBoard = { board ->
-                editing = BoardEditorState.of(board)
-                showingPositionDetails = false
-                showingExport = false
-            },
-            onRetake = flow::startAgain,
-            onChooseAnother = { galleryPicker.pick(readScan) },
-            modifier = modifier,
-        )
+        is ScanState.Read -> {
+            val adjustment = adjustingOutline?.takeIf { it.scan == current.scan }
+            if (adjustment == null) {
+                ConfirmScreen(
+                    scan = current.scan,
+                    result = current.result,
+                    onUseBoard = { board ->
+                        editing = BoardEditorState.of(board)
+                        showingPositionDetails = false
+                        showingExport = false
+                    },
+                    onRetake = flow::startAgain,
+                    onChooseAnother = { galleryPicker.pick(readScan) },
+                    onAdjust = { outline -> adjustingOutline = OutlineAdjustment(current.scan, outline) },
+                    modifier = modifier,
+                )
+            } else {
+                AdjustOutlineScreen(
+                    scan = adjustment.scan,
+                    outline = adjustment.outline,
+                    onRead = { outline ->
+                        adjustingOutline = null
+                        scope.launch { flow.onScan(adjustment.scan, outline) }
+                    },
+                    onCancel = { adjustingOutline = null },
+                    modifier = modifier,
+                )
+            }
+        }
     }
 }

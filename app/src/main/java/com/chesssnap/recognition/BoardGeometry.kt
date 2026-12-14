@@ -135,7 +135,7 @@ internal object BoardGeometry {
     }
 
     /** How the near and far edges of a board differ: `1.0` overhead, lower as the camera tilts. */
-    private fun tilt(quad: PixelQuad): Double {
+    internal fun tilt(quad: PixelQuad): Double {
         val far = distance(quad.topLeft, quad.topRight)
         val near = distance(quad.bottomRight, quad.bottomLeft)
         return if (near == 0.0) 1.0 else far / near
@@ -659,6 +659,22 @@ internal data class PixelQuad(
         y = (point.y / height).toFloat(),
     )
 }
+
+/**
+ * The outline the owner set, in the pixels of a [width] by [height] photo: the inverse of
+ * [PixelQuad.asBoardQuad], so a read inside it warps exactly the four corners that were adjusted.
+ */
+internal fun BoardQuad.asPixelQuad(width: Int, height: Int): PixelQuad = PixelQuad(
+    topLeft = topLeft.asPoint(width, height),
+    topRight = topRight.asPoint(width, height),
+    bottomRight = bottomRight.asPoint(width, height),
+    bottomLeft = bottomLeft.asPoint(width, height),
+)
+
+private fun PhotoPoint.asPoint(width: Int, height: Int): Point = Point(x * width.toDouble(), y * height.toDouble())
+
+/** The perspective of this outline, as [BoardGeometry.tilt] measures it: `1.0` is overhead. */
+internal fun PixelQuad.tilt(): Double = BoardGeometry.tilt(this)
 
 /** What looking for a board in a photo came to. */
 internal sealed interface BoardSearch {

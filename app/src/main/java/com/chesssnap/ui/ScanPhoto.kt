@@ -110,7 +110,7 @@ private fun PhotoOverlay(
  * The largest side a photo is decoded at for the overlay: it is drawn to a phone's screen, so there is
  * no reason to hold it at the resolution the Recogniser will use.
  */
-private const val MAX_PHOTO_SIDE = 1024
+internal const val MAX_PHOTO_SIDE = 1024
 
 // The grid and quad need colours of their own: they sit on a photograph, not on the app's theme.
 private val GridUnderlay = Color(0xCC000000)

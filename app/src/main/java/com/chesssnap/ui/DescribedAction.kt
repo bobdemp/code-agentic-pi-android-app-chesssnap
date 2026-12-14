@@ -22,12 +22,14 @@ internal fun DescribedAction(
     @StringRes description: Int,
     onClick: () -> Unit,
     outlined: Boolean = false,
+    enabled: Boolean = true,
 ) {
     DescribedAction(
         label = label,
         description = stringResource(description),
         onClick = onClick,
         outlined = outlined,
+        enabled = enabled,
     )
 }
 
@@ -38,13 +40,14 @@ internal fun DescribedAction(
     description: String,
     onClick: () -> Unit,
     outlined: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val text = stringResource(label)
     val modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description }
 
     if (outlined) {
-        OutlinedButton(onClick = onClick, modifier = modifier) { Text(text) }
+        OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) { Text(text) }
     } else {
-        Button(onClick = onClick, modifier = modifier) { Text(text) }
+        Button(onClick = onClick, modifier = modifier, enabled = enabled) { Text(text) }
     }
 }

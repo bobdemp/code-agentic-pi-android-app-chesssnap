@@ -13,12 +13,7 @@ import com.chesssnap.core.Square
 object ScriptedBoard {
 
     /** The board filling the whole photo: corners at (0,0), (1,0), (1,1) and (0,1). */
-    val wholePhoto = BoardQuad(
-        topLeft = PhotoPoint(x = 0f, y = 0f),
-        topRight = PhotoPoint(x = 1f, y = 0f),
-        bottomRight = PhotoPoint(x = 1f, y = 1f),
-        bottomLeft = PhotoPoint(x = 0f, y = 1f),
-    )
+    val wholePhoto = wholePhotoOutline
 
     /**
      * A Board Read of [pieces], with every square it does not name empty, every square read with

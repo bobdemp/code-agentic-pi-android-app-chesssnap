@@ -149,6 +149,52 @@ class RealBoardRecogniserTest {
     }
 
     @Test
+    fun `reading inside an outline reads that outline, not one the recogniser finds itself`() {
+        // The geometry stage is skipped when the owner has set the outline (ADR-0013): the read carries
+        // the four corners it was given, which is what Confirm then draws over the photo.
+        val fixture = SpikeFixtures.all.first { it.name.startsWith("01-") }
+        val reader = recogniser()
+        try {
+            val scan = Scan(fixture.file.readBytes())
+            val found = assertIs<RecognitionResult.BoardRead>(reader.recognise(scan))
+            val adjusted = found.quad.movedTo(
+                BoardCorner.TOP_LEFT,
+                found.quad.topLeft.copy(x = found.quad.topLeft.x + 0.01f),
+            )
+
+            val again = assertIs<RecognitionResult.BoardRead>(reader.recognise(scan, adjusted))
+
+            assertEquals(64, again.squares.size)
+            assertEquals(adjusted, again.quad)
+            // The outline the owner set is not the one the geometry would have found in this photo.
+            assertTrue(adjusted.topLeft.x > found.quad.topLeft.x)
+        } finally {
+            reader.close()
+        }
+    }
+
+    @Test
+    fun `a crossed outline is an unreadable board rather than a folded read`() {
+        // Nothing is warped and no model is loaded: the corners cannot be four corners of a board.
+        DesktopOpenCv.load()
+        val reader = RealBoardRecogniser(RecogniserWeights(piece = ByteArray(0), occupancy = ByteArray(0)))
+        val crossed = BoardQuad(
+            topLeft = PhotoPoint(0.1f, 0.1f),
+            topRight = PhotoPoint(0.9f, 0.1f),
+            bottomRight = PhotoPoint(0.9f, 0.9f),
+            bottomLeft = PhotoPoint(0.1f, 0.05f),
+        )
+        try {
+            assertEquals(
+                RecognitionResult.UnreadableBoard,
+                reader.recognise(Scan(byteArrayOf(1, 2, 3, 4)), crossed),
+            )
+        } finally {
+            reader.close()
+        }
+    }
+
+    @Test
     fun `a photo with no board reads as no board found`() {
         val reader = recogniserWithoutModels()
         val table = SpikePhotos.table()

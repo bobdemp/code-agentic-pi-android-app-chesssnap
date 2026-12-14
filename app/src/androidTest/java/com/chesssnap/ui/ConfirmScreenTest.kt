@@ -13,12 +13,14 @@ import com.chesssnap.core.Color
 import com.chesssnap.core.Piece
 import com.chesssnap.core.PieceType
 import com.chesssnap.core.Square
+import com.chesssnap.recognition.BoardQuad
 import com.chesssnap.recognition.Confidence
 import com.chesssnap.recognition.FakeBoardRecogniser
 import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.ScriptedBoard
+import com.chesssnap.recognition.insetOutline
 import com.chesssnap.ui.theme.ChessSnapTheme
 import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
@@ -68,6 +70,7 @@ class ConfirmScreenTest {
         onUseBoard: (RecognitionResult.BoardRead) -> Unit = {},
         onRetake: () -> Unit = {},
         onChooseAnother: () -> Unit = {},
+        onAdjust: (BoardQuad) -> Unit = {},
     ) {
         compose.setContent {
             ChessSnapTheme {
@@ -77,6 +80,7 @@ class ConfirmScreenTest {
                     onUseBoard = onUseBoard,
                     onRetake = onRetake,
                     onChooseAnother = onChooseAnother,
+                    onAdjust = onAdjust,
                 )
             }
         }
@@ -225,6 +229,46 @@ class ConfirmScreenTest {
         click(R.string.confirm_use_board_description)
 
         assertEquals(read, used)
+    }
+
+    @Test
+    fun adjustBoardHandsOnTheOutlineThatIsShowing() {
+        val read = ScriptedBoard.initialPosition
+        var adjusting: BoardQuad? = null
+        showConfirm(read, onAdjust = { adjusting = it })
+
+        click(R.string.confirm_adjust_description)
+
+        assertEquals(read.quad, adjusting)
+    }
+
+    @Test
+    fun aBoardReadOffersAdjustBetweenItsReadAndItsActions() {
+        showConfirm(recognised(ScriptedBoard.initialPosition))
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_adjust_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun noBoardFoundOffersAdjustStartingFromAnOutlineInsetFromThePhoto() {
+        // There is no read to propose an outline, so Adjust starts from the photo with a margin: the
+        // owner drags the corners onto the board they can see.
+        var adjusting: BoardQuad? = null
+        showConfirm(recognised(RecognitionResult.NoBoardFound), onAdjust = { adjusting = it })
+
+        click(R.string.confirm_adjust_description)
+
+        assertEquals(insetOutline(0.1f), adjusting)
+    }
+
+    @Test
+    fun anUnreadableBoardOffersAdjustToo() {
+        var adjusting: BoardQuad? = null
+        showConfirm(recognised(RecognitionResult.UnreadableBoard), onAdjust = { adjusting = it })
+
+        click(R.string.confirm_adjust_description)
+
+        assertEquals(insetOutline(0.1f), adjusting)
     }
 
     @Test

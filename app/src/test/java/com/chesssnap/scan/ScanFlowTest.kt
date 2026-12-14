@@ -2,6 +2,7 @@ package com.chesssnap.scan
 
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.FakeBoardRecogniser
+import com.chesssnap.recognition.insetOutline
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.ScriptedBoard
@@ -63,6 +64,35 @@ class ScanFlowTest {
         flow.onScan(scan)
 
         assertEquals(ScanState.Reading(scan), stateWhileRecognising)
+    }
+
+    @Test
+    fun `an adjusted outline is the outline the recogniser reads inside`() = runTest {
+        val outline = insetOutline(0.1f)
+        val recogniser = FakeBoardRecogniser(scriptedInsideOutline = ScriptedBoard.initialPosition)
+        val flow = flowFor(recogniser)
+
+        flow.onScan(scan, outline)
+
+        val read = ScriptedBoard.initialPosition.copy(quad = outline)
+        assertEquals(ScanState.Read(scan, read), flow.state.value)
+        assertEquals(listOf(scan to outline), recogniser.outlines)
+    }
+
+    @Test
+    fun `the flow says it is reading inside the adjusted outline too`() = runTest {
+        val outline = insetOutline(0.1f)
+        lateinit var flow: ScanFlow
+        var stateWhileRecognising: ScanState? = null
+        val recogniser = BoardRecogniser { reading ->
+            stateWhileRecognising = flow.state.value
+            ScriptedBoard.initialPosition
+        }
+        flow = flowFor(recogniser)
+
+        flow.onScan(scan, outline)
+
+        assertEquals(ScanState.Reading(scan, outline), stateWhileRecognising)
     }
 
     @Test

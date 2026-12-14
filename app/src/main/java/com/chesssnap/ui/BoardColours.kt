@@ -11,3 +11,7 @@ internal val BoardPieceInk = Color(0xFF1A1A1A)
 
 /** The mark on a square the read was unsure about: visible on a light square and on a dark one. */
 internal val BoardUnclearInk = Color(0xFFD32F2F)
+
+/** The board's outline drawn over the photo: a dark underlay and a light line, so it shows on both. */
+internal val BoardOutlineUnderlay = Color(0xCC000000)
+internal val BoardOutlineInk = Color(0xFFFFC107)

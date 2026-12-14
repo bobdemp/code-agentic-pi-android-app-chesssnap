@@ -32,12 +32,34 @@
     <string name="confirm_choose_another_description">Choose another — pick a different photo from the gallery</string>
     <string name="confirm_use_board_label">Use board</string>
     <string name="confirm_use_board_description">Use board — accept the board that was read</string>
+    <string name="confirm_adjust_label">Adjust board</string>
+    <string name="confirm_adjust_description">Adjust board — move the four corners onto the board and read it again</string>
     <string name="confirm_photo_description">The photo, with the detected board outlined and an 8 by 8 grid drawn over it</string>
     <string name="confirm_photo_unavailable_description">The photo couldn\'t be shown. The board that was read is shown instead.</string>
     <plurals name="confirm_unclear_squares">
         <item quantity="one">%1$d square was unclear</item>
         <item quantity="other">%1$d squares were unclear</item>
     </plurals>
+
+    <!-- Adjusting the board's outline on the photo, then reading the squares inside it -->
+    <string name="adjust_title">Adjust the board</string>
+    <string name="adjust_guidance">Drag the four corners onto the corners of the board, then read it again.</string>
+    <string name="adjust_read_label">Read board</string>
+    <string name="adjust_read_description">Read board — read the squares inside the outline you have set</string>
+    <string name="adjust_cancel_label">Cancel</string>
+    <string name="adjust_cancel_description">Cancel — go back to the board that was read</string>
+    <string name="adjust_crossed_message">The corners cross. Drag them so the outline goes round the board.</string>
+    <string name="adjust_photo_description">The photo, with the board outline that will be read</string>
+    <string name="adjust_photo_unavailable_message">This photo can\'t be shown, so its board can\'t be adjusted. Cancel and choose another photo.</string>
+    <string name="adjust_corner_description">%1$s corner of the board outline</string>
+    <string name="adjust_corner_top_left">Top left</string>
+    <string name="adjust_corner_top_right">Top right</string>
+    <string name="adjust_corner_bottom_right">Bottom right</string>
+    <string name="adjust_corner_bottom_left">Bottom left</string>
+    <string name="adjust_corner_left_description">Move this corner left</string>
+    <string name="adjust_corner_right_description">Move this corner right</string>
+    <string name="adjust_corner_up_description">Move this corner up</string>
+    <string name="adjust_corner_down_description">Move this corner down</string>
 
     <!-- The board, wherever it is shown: Confirm and the editor rotate and flip it the same way -->
     <string name="board_rotate_label">Rotate</string>

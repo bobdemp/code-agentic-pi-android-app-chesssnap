@@ -43,6 +43,11 @@ class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
  *    product of the two classifiers' probabilities — how sure the reading is of the whole square, not
  *    just of the label.
  *
+ * The same stages read a Scan inside an outline the owner has adjusted (ADR-0013): stage 1 is skipped,
+ * and the warp takes the four corners the owner set instead of the ones the contour hunt proposed. The
+ * outline is the only part of a read the owner can set before it happens; the classifiers still do the
+ * reading, and the result is the same kind of Board Read.
+ *
  * The Orientation is proposed as [Orientation.WHITE_AT_BOTTOM]: a photograph cannot settle which way
  * round the board is (ADR-0002), and Confirm turns the reading when that would put a pawn on a back
  * rank. Nothing here decides anything about a Position.
@@ -58,19 +63,34 @@ class RealBoardRecogniser(weights: RecogniserWeights) : BoardRecogniser, AutoClo
     private val pieces: PieceClassifier get() = pieceSession.value
     private val occupancy: OccupancyClassifier get() = occupancySession.value
 
-    override fun recognise(scan: Scan): RecognitionResult {
-        // Bytes no decoder can read are not a board anybody can read either: Unreadable Board is the only
-        // outcome left, and it sends the owner to retake, which is the useful instruction.
+    override fun recognise(scan: Scan): RecognitionResult = withImage(scan) { image ->
+        when (val search = BoardGeometry.findBoard(image)) {
+            is BoardSearch.Found -> readBoard(image, search.quad, search.tilt)
+            // A photo with nothing board-shaped in it: stop looking for a board in this one.
+            BoardSearch.NoBoardFound -> RecognitionResult.NoBoardFound
+            // A board-shaped outline without a readable grid: the board is there, this photo is not
+            // a reading of it. Confirm says which, in different words, so the owner knows to retake.
+            is BoardSearch.GridNotEstablished -> RecognitionResult.UnreadableBoard
+        }
+    }
+
+    override fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult = withImage(scan) { image ->
+        // A crossed or pinched outline is not a board: warping it would read the fold, not the photo.
+        if (!outline.isUsableOutline) return@withImage RecognitionResult.UnreadableBoard
+        val quad = outline.asPixelQuad(image.width(), image.height())
+        readBoard(image, quad, quad.tilt())
+    }
+
+    /**
+     * [read] on the photo [scan] decodes to, released as soon as it has said what it found.
+     *
+     * Bytes no decoder can read are not a board anybody can read either: Unreadable Board is the only
+     * outcome left, and it sends the owner to retake, which is the useful instruction.
+     */
+    private inline fun withImage(scan: Scan, read: (Mat) -> RecognitionResult): RecognitionResult {
         val image = decode(scan) ?: return RecognitionResult.UnreadableBoard
         try {
-            return when (val search = BoardGeometry.findBoard(image)) {
-                is BoardSearch.Found -> readBoard(image, search)
-                // A photo with nothing board-shaped in it: stop looking for a board in this one.
-                BoardSearch.NoBoardFound -> RecognitionResult.NoBoardFound
-                // A board-shaped outline without a readable grid: the board is there, this photo is not
-                // a reading of it. Confirm says which, in different words, so the owner knows to retake.
-                is BoardSearch.GridNotEstablished -> RecognitionResult.UnreadableBoard
-            }
+            return read(image)
         } finally {
             image.release()
         }
@@ -91,15 +111,15 @@ class RealBoardRecogniser(weights: RecogniserWeights) : BoardRecogniser, AutoClo
         }
     }
 
-    private fun readBoard(image: Mat, found: BoardSearch.Found): RecognitionResult {
-        val warp = BoardGeometry.warpBoard(image, found.quad)
+    private fun readBoard(image: Mat, quad: PixelQuad, tilt: Double): RecognitionResult {
+        val warp = BoardGeometry.warpBoard(image, quad)
         try {
             val rgb = Mat()
             Imgproc.cvtColor(warp, rgb, Imgproc.COLOR_BGR2RGB)
             try {
                 return RecognitionResult.BoardRead(
-                    quad = found.quad.asBoardQuad(image.width(), image.height()),
-                    squares = readSquares(rgb, found.tilt),
+                    quad = quad.asBoardQuad(image.width(), image.height()),
+                    squares = readSquares(rgb, tilt),
                     orientation = Orientation.WHITE_AT_BOTTOM,
                 )
             } finally {

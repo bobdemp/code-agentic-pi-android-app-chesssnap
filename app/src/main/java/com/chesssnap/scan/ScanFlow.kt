@@ -1,5 +1,6 @@
 package com.chesssnap.scan
 
+import com.chesssnap.recognition.BoardQuad
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.Scan
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,13 +32,21 @@ class ScanFlow(
     /** What the screens should be showing. */
     val state: StateFlow<ScanState> = current.asStateFlow()
 
-    /** Read [scan] and show what it produced. */
-    suspend fun onScan(scan: Scan) {
-        current.value = ScanState.Reading(scan)
-        val result = withContext(dispatcher) { recogniser.recognise(scan) }
+    /**
+     * Read [scan] and show what it produced.
+     *
+     * With an [outline] the owner has adjusted (ADR-0013), the squares inside it are read instead of a
+     * board being looked for; without one, this is the first attempt at a Scan and nothing is assumed
+     * about where the board is.
+     */
+    suspend fun onScan(scan: Scan, outline: BoardQuad? = null) {
+        current.value = ScanState.Reading(scan, outline)
+        val result = withContext(dispatcher) {
+            if (outline == null) recogniser.recognise(scan) else recogniser.recognise(scan, outline)
+        }
 
         // A read that a later Scan overtook must not land: the owner's last choice is the one on screen.
-        if (current.value == ScanState.Reading(scan)) {
+        if (current.value == ScanState.Reading(scan, outline)) {
             current.value = ScanState.Read(scan, result)
         }
     }
