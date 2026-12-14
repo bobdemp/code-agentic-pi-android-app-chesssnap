@@ -333,3 +333,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.253
+
+## #32 — Correct the board (issue-32-correct-the-board, 2026-12-14T15-34-58Z)
+
+Session exported to: ignore_files/issue-32-correct-the-board-2026-12-14T15-34-58Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261214T151003Z-41984/issue-32/sessions/2026-12-14T15-10-08-504Z_issue-32-20261214T151003Z-41984.jsonl
+ID: issue-32-20261214T151003Z-41984
+
+Messages
+Total: 201
+User: 1
+Assistant: 88
+Tools: 111 calls, 111 results
+
+Tokens
+Input: 11373125
+  Cached: 11137024 (97.9%)
+  Uncached: 236101
+Output: 62589
+Total: 11435714
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.092
