@@ -5,8 +5,11 @@ as FEN or PGN. Offline only: the manifest asks for no `INTERNET` permission, and
 only permission it asks for at all — a photo never leaves the phone.
 
 Product spec: [issue #1](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/1) ·
+
 Vocabulary: [`app/CONTEXT.md`](app/CONTEXT.md) ·
+
 Decisions: [`app/docs/adr/`](app/docs/adr) ·
+
 Wireframes: [`app/docs/design/screens.md`](app/docs/design/screens.md)
 
 ## Modules
