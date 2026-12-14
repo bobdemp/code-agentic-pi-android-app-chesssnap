@@ -129,7 +129,12 @@ fun ChessSnapApp(
         is ScanState.Reading -> ReadingScreen(modifier = modifier)
 
         is ScanState.Read -> {
-            val adjustment = adjustingOutline?.takeIf { it.scan == current.scan }
+            // The adjustment belongs to the read that proposed its outline. A new read — the one it is
+            // waiting for, or any later Scan — stops matching, so the adjusted screen gives way to it
+            // without being cleared first (which would flash the old Confirm for a frame).
+            val adjustment = adjustingOutline?.takeIf {
+                it.scan === current.scan && it.read === current.result
+            }
             if (adjustment == null) {
                 ConfirmScreen(
                     scan = current.scan,
@@ -141,17 +146,16 @@ fun ChessSnapApp(
                     },
                     onRetake = flow::startAgain,
                     onChooseAnother = { galleryPicker.pick(readScan) },
-                    onAdjust = { outline -> adjustingOutline = OutlineAdjustment(current.scan, outline) },
+                    onAdjust = { outline ->
+                        adjustingOutline = OutlineAdjustment(current.scan, outline, current.result)
+                    },
                     modifier = modifier,
                 )
             } else {
                 AdjustOutlineScreen(
                     scan = adjustment.scan,
                     outline = adjustment.outline,
-                    onRead = { outline ->
-                        adjustingOutline = null
-                        scope.launch { flow.onScan(adjustment.scan, outline) }
-                    },
+                    onRead = { outline -> scope.launch { flow.onScan(adjustment.scan, outline) } },
                     onCancel = { adjustingOutline = null },
                     modifier = modifier,
                 )

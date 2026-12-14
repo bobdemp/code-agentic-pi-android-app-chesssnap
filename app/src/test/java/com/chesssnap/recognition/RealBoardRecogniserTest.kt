@@ -184,12 +184,16 @@ class RealBoardRecogniserTest {
             bottomRight = PhotoPoint(0.9f, 0.9f),
             bottomLeft = PhotoPoint(0.1f, 0.05f),
         )
+        // A decodable photo, so the refusal comes from the outline rather than from a photo no decoder
+        // can read: that is the guard ADR-0013 promises, and undecodable bytes would test nothing.
+        val photo = SpikePhotos.table()
         try {
             assertEquals(
                 RecognitionResult.UnreadableBoard,
-                reader.recognise(Scan(byteArrayOf(1, 2, 3, 4)), crossed),
+                reader.recognise(Scan(photo.toJpeg()), crossed),
             )
         } finally {
+            photo.release()
             reader.close()
         }
     }

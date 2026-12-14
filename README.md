@@ -129,6 +129,12 @@ Retake goes back to Capture. No Board Found and Unreadable Board each say which 
 offer Retake and Choose another. If the photo cannot be decoded, Confirm shows the board that was
 read instead and says so.
 
+**Adjust board.** Every Confirm body offers it (ADR-0013): the photo with the board's outline and a
+handle on each corner, which the owner drags onto the board. Read board reads the same photo again
+inside the outline — the way back from a board the recogniser placed wrongly, or could not find at
+all, without retaking it. Each handle also has four screen-reader actions, one per direction. Cancel
+returns to the read that was there.
+
 **The editor.** Use board opens the board editor: the read board with its coordinates around it, the
 piece palette, and Initial position and Clear board. Tap a square and then a piece to place it — the
 brush stays chosen, so the next taps place the same piece — or pick the piece first and tap every square

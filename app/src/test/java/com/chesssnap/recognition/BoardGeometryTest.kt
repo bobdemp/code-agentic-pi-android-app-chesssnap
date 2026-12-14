@@ -81,6 +81,48 @@ class BoardGeometryTest {
     }
 
     @Test
+    fun `an outline comes back as the same four corners in the photo's pixels`() {
+        // The inverse of asBoardQuad: an adjusted outline has to reach the warp as the corners that
+        // were dragged, not as a rounded or reordered lookalike.
+        val outline = BoardQuad(
+            topLeft = PhotoPoint(0.125f, 0.09f),
+            topRight = PhotoPoint(0.9f, 0.075f),
+            bottomRight = PhotoPoint(0.91f, 0.89f),
+            bottomLeft = PhotoPoint(0.11f, 0.9f),
+        )
+
+        val roundTripped = outline.asPixelQuad(width = 1600, height = 1474).asBoardQuad(1600, 1474)
+
+        for ((expected, actual) in outline.corners.zip(roundTripped.corners)) {
+            assertEquals(expected.x, actual.x, 1e-6f)
+            assertEquals(expected.y, actual.y, 1e-6f)
+        }
+    }
+
+    @Test
+    fun `an outline's tilt is its far edge over its near edge`() {
+        // The measured rule for how far above its square a piece is cropped (aboveMargin) reads this
+        // ratio, so an outline the owner set has to measure the same way the geometry's own does.
+        val overhead = BoardQuad(
+            topLeft = PhotoPoint(0.1f, 0.1f),
+            topRight = PhotoPoint(0.9f, 0.1f),
+            bottomRight = PhotoPoint(0.9f, 0.9f),
+            bottomLeft = PhotoPoint(0.1f, 0.9f),
+        )
+        val tilted = BoardQuad(
+            topLeft = PhotoPoint(0.2f, 0.1f),
+            topRight = PhotoPoint(0.8f, 0.1f),
+            bottomRight = PhotoPoint(0.9f, 0.9f),
+            bottomLeft = PhotoPoint(0.1f, 0.9f),
+        )
+
+        assertEquals(1.0, overhead.asPixelQuad(1600, 1200).tilt(), 1e-6)
+        assertEquals(0.75, tilted.asPixelQuad(1600, 1200).tilt(), 1e-6)
+        // The tilt drives the piece crop's above-margin exactly as a found board's does.
+        assertEquals(1.0, BoardGeometry.aboveMargin(tilted.asPixelQuad(1600, 1200).tilt()), 1e-6)
+    }
+
+    @Test
     fun `the piece crop reaches above a far rank exactly as far as the spike measured`() {
         // The rule's endpoints: overhead gives a tenth of a square, and the low-angle shots the spike
         // measured (far/near 0.88) give a whole one, which is what recovered 14-19 pieces per shot.

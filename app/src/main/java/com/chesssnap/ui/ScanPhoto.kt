@@ -96,12 +96,12 @@ private fun PhotoOverlay(
         }
 
         // The detected quad itself, drawn heavier than the grid: it is the rectangle being trusted.
-        val corners = listOf(board.quad.topLeft, board.quad.topRight, board.quad.bottomRight, board.quad.bottomLeft)
+        val corners = board.quad.corners
         for (index in corners.indices) {
             val from = onPhoto(corners[index])
             val to = onPhoto(corners[(index + 1) % corners.size])
-            drawLine(QuadUnderlay, from, to, strokeWidth = 5.dp.toPx())
-            drawLine(QuadInk, from, to, strokeWidth = 2.dp.toPx())
+            drawLine(BoardOutlineUnderlay, from, to, strokeWidth = 5.dp.toPx())
+            drawLine(BoardOutlineInk, from, to, strokeWidth = 2.dp.toPx())
         }
     }
 }
@@ -115,5 +115,3 @@ internal const val MAX_PHOTO_SIDE = 1024
 // The grid and quad need colours of their own: they sit on a photograph, not on the app's theme.
 private val GridUnderlay = Color(0xCC000000)
 private val GridInk = Color(0xFFF5F5F5)
-private val QuadUnderlay = Color(0xCC000000)
-private val QuadInk = Color(0xFFFFC107)

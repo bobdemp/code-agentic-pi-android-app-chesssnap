@@ -206,6 +206,8 @@ tasks.withType<Test>().configureEach {
     // LicenceNoticeTest reads the committed notice this module shows, from the same place the copy
     // into assets takes it.
     systemProperty("licence.notice.dir", layout.projectDirectory.dir("docs").asFile.absolutePath)
+    // ExamplePhotoTest reads the photograph issue #29 named, from the repository root.
+    systemProperty("example.pics.dir", rootProject.file("example_pics").absolutePath)
 }
 
 /**

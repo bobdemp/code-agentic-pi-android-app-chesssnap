@@ -1,5 +1,6 @@
 package com.chesssnap.scan
 
+import com.chesssnap.recognition.BoardQuad
 import com.chesssnap.recognition.BoardRecogniser
 import com.chesssnap.recognition.FakeBoardRecogniser
 import com.chesssnap.recognition.insetOutline
@@ -26,6 +27,12 @@ class ScanFlowTest {
 
     private fun TestScope.flowFor(recogniser: BoardRecogniser) =
         ScanFlow(recogniser = recogniser, dispatcher = UnconfinedTestDispatcher(testScheduler))
+
+    /** A recogniser whose every read is [read], for a test that watches the flow rather than a board. */
+    private fun readingWith(read: (Scan) -> RecognitionResult): BoardRecogniser = object : BoardRecogniser {
+        override fun recognise(scan: Scan): RecognitionResult = read(scan)
+        override fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult = read(scan)
+    }
 
     @Test
     fun `the flow starts out choosing a photo`() {
@@ -55,7 +62,7 @@ class ScanFlowTest {
     fun `the flow says it is reading the board while the recogniser works`() = runTest {
         lateinit var flow: ScanFlow
         var stateWhileRecognising: ScanState? = null
-        val recogniser = BoardRecogniser {
+        val recogniser = readingWith {
             stateWhileRecognising = flow.state.value
             ScriptedBoard.initialPosition
         }
@@ -84,7 +91,7 @@ class ScanFlowTest {
         val outline = insetOutline(0.1f)
         lateinit var flow: ScanFlow
         var stateWhileRecognising: ScanState? = null
-        val recogniser = BoardRecogniser { reading ->
+        val recogniser = readingWith { reading ->
             stateWhileRecognising = flow.state.value
             ScriptedBoard.initialPosition
         }
@@ -93,6 +100,38 @@ class ScanFlowTest {
         flow.onScan(scan, outline)
 
         assertEquals(ScanState.Reading(scan, outline), stateWhileRecognising)
+    }
+
+    @Test
+    fun `a read inside one outline that a later outline overtook does not land`() = runBlocking {
+        // Two adjustments of the same Scan: the second one is what the owner is waiting for, so the
+        // first must not land even though both are reads of the same photo (ADR-0013).
+        val firstOutline = insetOutline(0.1f)
+        val laterOutline = insetOutline(0.2f)
+        val firstIsBeingRead = CountDownLatch(1)
+        val firstMayFinish = CountDownLatch(1)
+        val slowFirstRead = object : BoardRecogniser {
+            override fun recognise(scan: Scan): RecognitionResult = error("this read has an outline")
+            override fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult {
+                if (outline == firstOutline) {
+                    firstIsBeingRead.countDown()
+                    firstMayFinish.await(5, TimeUnit.SECONDS)
+                }
+                return ScriptedBoard.initialPosition.copy(quad = outline)
+            }
+        }
+        val flow = ScanFlow(recogniser = slowFirstRead, dispatcher = Dispatchers.Default)
+
+        val overtaken = launch(Dispatchers.Default) { flow.onScan(scan, firstOutline) }
+        assertTrue(firstIsBeingRead.await(5, TimeUnit.SECONDS), "the first read never started")
+        flow.onScan(scan, laterOutline)
+        firstMayFinish.countDown()
+        overtaken.join()
+
+        assertEquals(
+            ScanState.Read(scan, ScriptedBoard.initialPosition.copy(quad = laterOutline)),
+            flow.state.value,
+        )
     }
 
     @Test
@@ -111,7 +150,7 @@ class ScanFlowTest {
         val later = Scan(byteArrayOf(2))
         val firstIsBeingRead = CountDownLatch(1)
         val firstMayFinish = CountDownLatch(1)
-        val slowFirstRead = BoardRecogniser { reading ->
+        val slowFirstRead = readingWith { reading ->
             if (reading == first) {
                 firstIsBeingRead.countDown()
                 firstMayFinish.await(5, TimeUnit.SECONDS)

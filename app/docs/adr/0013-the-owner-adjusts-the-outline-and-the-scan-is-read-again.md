@@ -49,6 +49,14 @@ warps.
 - The Outline is geometry, never pixels: the photo is decoded to draw it and never re-encoded, so
   ADR-0003's promise that nothing is written or uploaded is untouched.
 - The tests are the ones the decisions name: `BoardQuadTest` for the corners and what makes an outline
-  unusable, `ScanFlowTest` and `FakeBoardRecogniserTest` for the second way in, `RealBoardRecogniserTest`
-  for the real warp honouring the outline it is given (and refusing a crossed one without a model), and
-  the screen tests for the handles, the read, cancel and a photo that cannot be shown.
+  unusable, `ScanFlowTest` and `FakeBoardRecogniserTest` for the second way in (including two
+  adjustments of one Scan, where the later wins), `BoardGeometryTest` for the outline's pixels and its
+  tilt, `RealBoardRecogniserTest` for the real warp honouring the outline it is given (and refusing a
+  crossed one without a model), and the screen tests for the handles, the read, cancel and a photo that
+  cannot be shown.
+- **`ExamplePhotoTest` is the Issue's own acceptance.** It reads `example_pics/ChessBoard1.jpeg` through
+  the real pipeline inside the playing surface's four corners, asserts that outline is not the one the
+  automatic geometry found, and requires at least 16 of the photo's 26 pieces to be named. The measured
+  read is 18; the automatic read, which lands on the photo frame, names 14. Like every test that needs
+  a model, it stands down when the checkout has no weights, so CI without them would not catch a broken
+  adjusted read — the same gap ADR-0010 records for the fixture pipeline.

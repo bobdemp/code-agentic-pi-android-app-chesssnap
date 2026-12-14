@@ -259,7 +259,14 @@ class SpikeHarnessTest {
     private class RecordedBoardRecogniser(
         private val recorded: List<Pair<ByteArray, RecognitionResult.BoardRead>>,
     ) : BoardRecogniser {
-        override fun recognise(scan: Scan): RecognitionResult =
+        override fun recognise(scan: Scan): RecognitionResult = recordedFor(scan)
+
+        // The spike recorded one read per photo and has no outline-adjusted read: a harness that asks
+        // for one is a mistake, not a photo the recordings lack.
+        override fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult =
+            error("the spike recorded no read inside an outline")
+
+        private fun recordedFor(scan: Scan): RecognitionResult =
             recorded.firstOrNull { (image, _) -> image.contentEquals(scan.image) }?.second
                 ?: error("the spike has no recorded result for this Scan")
     }

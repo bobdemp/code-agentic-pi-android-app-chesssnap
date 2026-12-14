@@ -15,7 +15,7 @@ package com.chesssnap.recognition
  *
  * Reading does CPU-bound work and is called off the main thread.
  */
-fun interface BoardRecogniser {
+interface BoardRecogniser {
 
     /** Read [scan], and say what was found in it. */
     fun recognise(scan: Scan): RecognitionResult
@@ -27,8 +27,8 @@ fun interface BoardRecogniser {
      * in it. An outline that is not four corners going round ([BoardQuad.isUsableOutline]) is an
      * [RecognitionResult.UnreadableBoard], because there is nothing a warp of it could read.
      *
-     * A recogniser that has only one way of reading answers exactly as it would without an outline;
-     * both of this app's implementations answer the outline.
+     * Every implementation answers both ways: a recogniser that silently answered the first read when
+     * given an outline would show a board the owner did not set.
      */
-    fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult = recognise(scan)
+    fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult
 }

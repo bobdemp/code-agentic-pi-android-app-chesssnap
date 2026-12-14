@@ -65,7 +65,7 @@ from the outline it found, a failure from a tenth of the photo inset. It opens t
 
 ```
 ┌────────────────────────────────┐
-│  ‹   Adjust the board          │
+│      Adjust the board          │
 ├────────────────────────────────┤
 │  Drag the four corners onto    │
 │  the corners of the board.     │
