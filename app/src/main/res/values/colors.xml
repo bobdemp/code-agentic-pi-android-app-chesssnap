@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#2F4F3E</color>
+    <!-- The launcher and the pre-Compose window wear the reference board's deep blue (ADR-0014). -->
+    <color name="ic_launcher_background">#123A4A</color>
+    <color name="window_background">#FF262522</color>
 </resources>

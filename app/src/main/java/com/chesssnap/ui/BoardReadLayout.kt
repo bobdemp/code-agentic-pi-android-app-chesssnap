@@ -1,8 +1,5 @@
 package com.chesssnap.ui
 
-import com.chesssnap.core.Color as PieceColor
-import com.chesssnap.core.Piece
-import com.chesssnap.core.PieceType
 import androidx.compose.ui.geometry.Offset
 import com.chesssnap.core.Square
 import com.chesssnap.recognition.Orientation
@@ -18,20 +15,6 @@ import kotlin.math.roundToInt
  */
 internal fun squareAt(row: Int, column: Int, orientation: Orientation): Square =
     orientation.squareAt(row = row, col = column)
-
-/** The glyph a square shows: filled for Black's pieces, outlined for White's, and none when empty. */
-internal fun pieceGlyph(piece: Piece?): String {
-    if (piece == null) return ""
-    val white = piece.color == PieceColor.WHITE
-    return when (piece.type) {
-        PieceType.KING -> if (white) "♔" else "♚"
-        PieceType.QUEEN -> if (white) "♕" else "♛"
-        PieceType.ROOK -> if (white) "♖" else "♜"
-        PieceType.BISHOP -> if (white) "♗" else "♝"
-        PieceType.KNIGHT -> if (white) "♘" else "♞"
-        PieceType.PAWN -> if (white) "♙" else "♟"
-    }
-}
 
 /**
  * The square names along the top and bottom of a Board shown the way round [orientation] says, left to

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        Light counterpart of values-night/themes.xml. Compose owns colour and type; the platform
-        theme only has to keep a legacy ActionBar out of the window before the first Compose frame.
+        The app has one dark look (ADR-0014), so the pre-Compose window is dark in both system
+        themes: a light window would flash before the first Compose frame.
     -->
-    <style name="Theme.ChessSnap" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <style name="Theme.ChessSnap" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>
