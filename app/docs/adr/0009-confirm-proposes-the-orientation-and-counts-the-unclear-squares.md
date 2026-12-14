@@ -13,3 +13,27 @@ The photo is drawn with the detected quad outlined and the 8×8 grid laid over i
 - The proposal is a guess that is not announced when it wins: a silent flip only ever corrects an impossible reading, and Rotate and Flip overrule either way.
 - The grid geometry and the proposal are pure functions with JVM tests; the screen only scales them into the photo it drew.
 - The editor (#8) receives the turned board, so the Orientation and the squares it shows agree from the first frame.
+
+## Amendment (2026-12-14): the read is drawn over the photo, one ghost piece per square
+
+Issue #37 made the screen answer the question it asks. A Board Read now draws **one ghost piece per
+square** over the photo: the piece the read put there, at half opacity so the photo's own piece stays
+visible underneath, because comparing the two is what "Looks right?" is for. A ghost is placed from
+the read's own **Outline and Orientation** through the same fitted rectangle the grid and the outline
+are drawn through, so Rotate and Flip turn the pieces with the board instead of leaving them behind,
+and a board photographed at an angle puts its ghosts in the cells it was read in. A ghost is no wider
+than its cell's narrowest side, so it reads as that square's own rather than its neighbour's.
+
+An **unclear square carries the editor's own marker** — the dark badge with the light red question
+mark (ADR-0011) — and the marks on the photo are exactly the squares the count under it states: the
+two are counted from one `UnclearSquares` answer, so they cannot disagree. The badge moved into a
+shared composable for the two screens rather than being drawn twice.
+
+**Every square of the overlay is announced**, with its name, its piece or emptiness, and whether it
+is unclear. The photo's note says it carries the pieces that were read; the ghost images and the badge
+are decoration, because the square's words are what a screen reader hears.
+
+A read of an empty board draws no ghost and announces every square as empty, which stays visibly
+different from **No Board Found** and **Unreadable Board**, whose bodies are unchanged. The fallback
+for a photo that cannot be decoded is unchanged too: the board of pieces still appears and still names
+each of its squares, so a broken photo never leaves a blank screen.

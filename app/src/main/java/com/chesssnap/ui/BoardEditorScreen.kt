@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -275,7 +274,7 @@ private fun SquareCell(
     modifier: Modifier = Modifier,
 ) {
     val piece = state.position.pieceAt(square)
-    val description = if (unclear) unclearSquareDescription(square, piece) else squareDescription(square, piece)
+    val description = squareDescription(square, piece, unclear)
     val isSelected = state.selected == square
     // A deep blue reads on a light tile and the board's cyan on a dark one, so a selected square is
     // visible whichever colour it landed on.
@@ -352,19 +351,7 @@ private fun SquareCell(
         }
 
         if (unclear) {
-            Text(
-                text = stringResource(R.string.editor_unclear_marker),
-                color = BoardUnclearInk,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(2.dp)
-                    .background(BoardUnclearBadge, CircleShape)
-                    .border(1.dp, BoardUnclearInk, CircleShape)
-                    .padding(horizontal = 3.dp, vertical = 1.dp)
-                    .clearAndSetSemantics {},
-            )
+            UnclearSquareMarker(Modifier.align(Alignment.TopEnd).padding(2.dp))
         }
 
         // Drawn over the tile and the piece: a selection border behind either would be invisible.

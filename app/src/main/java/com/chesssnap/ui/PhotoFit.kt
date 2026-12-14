@@ -1,7 +1,22 @@
 package com.chesssnap.ui
 
+import androidx.compose.ui.geometry.Offset
+import com.chesssnap.recognition.PhotoPoint
+
 /** Where a photo is drawn inside a box, in the box's own pixels: the photo keeps its proportions. */
-internal data class PhotoRect(val left: Float, val top: Float, val width: Float, val height: Float)
+internal data class PhotoRect(val left: Float, val top: Float, val width: Float, val height: Float) {
+
+    /**
+     * Where [point], a fraction of the photo, lands in the box's pixels.
+     *
+     * Everything drawn over the photo — the grid, the board's outline and the ghost pieces — goes
+     * through this one mapping, so no layer can be drawn against a rectangle the photo is not in.
+     */
+    fun onPhoto(point: PhotoPoint): Offset = Offset(
+        x = left + point.x * width,
+        y = top + point.y * height,
+    )
+}
 
 /**
  * Where [photoWidth] by [photoHeight] goes inside a [boxWidth] by [boxHeight] box so the whole photo

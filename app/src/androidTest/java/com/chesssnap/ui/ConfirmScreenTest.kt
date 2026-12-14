@@ -2,8 +2,11 @@ package com.chesssnap.ui
 
 import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,6 +23,7 @@ import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.ScriptedBoard
+import com.chesssnap.recognition.UnclearSquares
 import com.chesssnap.recognition.insetOutline
 import com.chesssnap.ui.theme.ChessSnapTheme
 import java.io.ByteArrayOutputStream
@@ -42,6 +46,8 @@ class ConfirmScreenTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun string(id: Int): String = context.getString(id)
+
+    private fun string(id: Int, vararg args: String): String = context.getString(id, *args)
 
     private fun quantity(id: Int, count: Int): String =
         context.resources.getQuantityString(id, count, count)
@@ -90,6 +96,32 @@ class ConfirmScreenTest {
         compose.onNodeWithContentDescription(string(id)).performClick()
     }
 
+    /** What a screen reader hears for a square of a read, built from the app's own words. */
+    private fun announced(square: Square, piece: Piece?): String =
+        if (piece == null) {
+            string(R.string.confirm_square_description_empty, square.name)
+        } else {
+            string(
+                R.string.confirm_square_description,
+                square.name,
+                string(colourWord(piece.color)),
+                string(kindWord(piece.type)),
+            )
+        }
+
+    /** Every square of [board] as the screen should announce it, unclear ones included. */
+    private fun announced(board: RecognitionResult.BoardRead): List<Pair<Square, String>> =
+        UnclearSquares.of(board.squares).let { unclear ->
+            board.squares.map { (square, read) ->
+                val words = announced(square, read.piece)
+                square to if (square in unclear) {
+                    string(R.string.board_square_description_unclear, words)
+                } else {
+                    words
+                }
+            }
+        }
+
     /** [board] with its first [count] squares read with a confidence that needs checking. */
     private fun withUnclearSquares(board: RecognitionResult.BoardRead, count: Int): RecognitionResult.BoardRead {
         val unclear = board.squares.keys.sortedBy { it.name }.take(count).toSet()
@@ -118,8 +150,6 @@ class ConfirmScreenTest {
         compose.onNodeWithContentDescription(string(R.string.confirm_photo_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_photo_unavailable_description))
             .assertDoesNotExist()
-        // The photo is the board view now; the glyph board is only what a broken photo falls back to.
-        compose.onNodeWithContentDescription("a1, white rook").assertDoesNotExist()
         compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.board_flip_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
@@ -141,6 +171,102 @@ class ConfirmScreenTest {
 
         compose.onNodeWithContentDescription("a8, black rook").assertIsDisplayed()
         compose.onNodeWithText("♜").assertDoesNotExist()
+    }
+
+    @Test
+    fun theReadsPiecesAreDrawnOverThePhoto() {
+        showConfirm(recognised(ScriptedBoard.initialPosition), scan = photo)
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_photo_description)).assertIsDisplayed()
+        // The pieces the read put on the photo, drawn where their squares are.
+        compose.onNodeWithTag(ghostPieceTag(Square.of("a1"))).assertIsDisplayed()
+        compose.onNodeWithTag(ghostPieceTag(Square.of("e8"))).assertIsDisplayed()
+        // A square the read found empty gets no ghost, only its words.
+        compose.onNodeWithTag(ghostPieceTag(Square.of("e4"))).assertDoesNotExist()
+        compose.onNodeWithContentDescription(announced(Square.of("e4"), null)).assertIsDisplayed()
+    }
+
+    @Test
+    fun everySquareOfTheReadIsAnnouncedOverThePhoto() {
+        val read = ScriptedBoard.initialPosition
+        showConfirm(recognised(read), scan = photo)
+
+        val squares = announced(read)
+        assertEquals(64, squares.toSet().size)
+        for ((_, words) in squares) {
+            compose.onNodeWithContentDescription(words).assertExists()
+        }
+    }
+
+    @Test
+    fun theSquaresTheReadWasUnsureAboutAreMarkedAndTheCountAgrees() {
+        val board = withUnclearSquares(ScriptedBoard.initialPosition, count = 9)
+        showConfirm(recognised(board), scan = photo)
+
+        // One mark per uncertain square, and the line under the photo states the same number.
+        assertEquals(9, compose.onAllNodesWithTag(UnclearMarkerTag).fetchSemanticsNodes().size)
+        compose.onNodeWithText(quantity(R.plurals.confirm_unclear_squares, 9)).assertIsDisplayed()
+
+        // The squares carrying the mark are exactly the squares announced as unclear, one story not two.
+        assertEquals(
+            9,
+            compose.onAllNodes(hasContentDescription("unclear", substring = true)).fetchSemanticsNodes().size,
+        )
+    }
+
+    @Test
+    fun rotateAndFlipCarryTheGhostPiecesWithTheBoard() {
+        showConfirm(recognised(ScriptedBoard.initialPosition), scan = photo)
+
+        // Read with White at the bottom: the photo's bottom left corner is a1 and its top right h8.
+        compose.onNodeWithContentDescription("a1, white rook").assertIsDisplayed()
+        compose.onNodeWithContentDescription("h8, black rook").assertIsDisplayed()
+
+        click(R.string.board_rotate_description)
+
+        // The same cells, named the other way round: the ghost in the photo's bottom left is now h8.
+        compose.onNodeWithContentDescription("h8, white rook").assertIsDisplayed()
+        compose.onNodeWithContentDescription("a1, black rook").assertIsDisplayed()
+        compose.onNodeWithTag(ghostPieceTag(Square.of("h8"))).assertIsDisplayed()
+
+        click(R.string.board_flip_description)
+
+        compose.onNodeWithContentDescription("a1, white rook").assertIsDisplayed()
+        compose.onNodeWithContentDescription("h8, black rook").assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyBoardReadIsShownAsAnEmptyBoard() {
+        showConfirm(recognised(ScriptedBoard.of(emptyMap())), scan = photo)
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_photo_description)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(announced(Square.of("a1"), null)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(announced(Square.of("e4"), null)).assertIsDisplayed()
+        compose.onNodeWithTag(ghostPieceTag(Square.of("a1"))).assertDoesNotExist()
+
+        // An empty board is a read, not a failure: neither failure body is on screen.
+        compose.onNodeWithText(string(R.string.confirm_no_board_message)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.confirm_unreadable_board_message)).assertDoesNotExist()
+    }
+
+    @Test
+    fun noBoardFoundSaysSoAndShowsNothingThatWasNotRead() {
+        showConfirm(recognised(RecognitionResult.NoBoardFound), scan = photo)
+
+        compose.onNodeWithText(string(R.string.confirm_no_board_message)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.confirm_unreadable_board_message)).assertDoesNotExist()
+        compose.onNodeWithTag(ghostPieceTag(Square.of("a1"))).assertDoesNotExist()
+        compose.onNodeWithContentDescription(announced(Square.of("a1"), null)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnreadableBoardKeepsItsOwnBodyAndShowsNothingThatWasNotRead() {
+        showConfirm(recognised(RecognitionResult.UnreadableBoard), scan = photo)
+
+        compose.onNodeWithText(string(R.string.confirm_unreadable_board_message)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.confirm_no_board_message)).assertDoesNotExist()
+        compose.onNodeWithTag(ghostPieceTag(Square.of("a1"))).assertDoesNotExist()
+        compose.onNodeWithContentDescription(announced(Square.of("a1"), null)).assertDoesNotExist()
     }
 
     @Test

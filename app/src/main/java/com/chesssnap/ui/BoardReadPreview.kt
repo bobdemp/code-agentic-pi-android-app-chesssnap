@@ -48,7 +48,9 @@ internal fun BoardReadPreview(board: RecognitionResult.BoardRead, modifier: Modi
                     for (column in 0..7) {
                         val square = squareAt(row = row, column = column, orientation = board.orientation)
                         val read = board.squares.getValue(square)
-                        val description = squareDescription(square, read.piece)
+                        // The board a broken photo falls back to is unchanged (Issue #37): it names
+                        // each square and its occupant, and the unclear marks belong to the overlay.
+                        val description = squareDescription(square, read.piece, unclear = false)
 
                         Box(
                             modifier = Modifier

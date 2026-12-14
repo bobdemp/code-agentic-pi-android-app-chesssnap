@@ -11,25 +11,27 @@ import com.chesssnap.core.Square
 import com.chesssnap.recognition.Orientation
 
 /**
- * What a square is, in words a screen reader can say: `e4, white knight`, or `e4, empty`.
+ * What a square is, in words a screen reader can say: `e4, white knight`, `e4, empty`, or
+ * `e4, white knight, unclear` when the read is one the owner should still check.
  *
- * The board a Scan was read as and the editor name a square the same way, so a square does not change
- * how it is announced when the owner moves from Confirm to correcting it.
+ * The board a Scan was read as and the editor name a square the same way, and say whether it is
+ * unclear the same way, so a square does not change how it is announced when the owner moves from
+ * Confirm to correcting it.
  */
 @Composable
-internal fun squareDescription(square: Square, piece: Piece?): String {
-    if (piece == null) {
-        return stringResource(R.string.confirm_square_description_empty, square.name)
+internal fun squareDescription(square: Square, piece: Piece?, unclear: Boolean): String {
+    val words = if (piece == null) {
+        stringResource(R.string.confirm_square_description_empty, square.name)
+    } else {
+        stringResource(
+            R.string.confirm_square_description,
+            square.name,
+            stringResource(colourWord(piece.color)),
+            stringResource(kindWord(piece.type)),
+        )
     }
-    val colour = stringResource(colourWord(piece.color))
-    val kind = stringResource(kindWord(piece.type))
-    return stringResource(R.string.confirm_square_description, square.name, colour, kind)
+    return if (unclear) stringResource(R.string.board_square_description_unclear, words) else words
 }
-
-/** [squareDescription] for a square the owner should still check: `e4, white knight, unclear`. */
-@Composable
-internal fun unclearSquareDescription(square: Square, piece: Piece?): String =
-    stringResource(R.string.editor_square_description_unclear, squareDescription(square, piece))
 
 /** A palette entry, in words: `Place a white knight — …`, so a screen reader can pick the brush. */
 @Composable

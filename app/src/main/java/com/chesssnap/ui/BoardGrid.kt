@@ -17,23 +17,42 @@ data class GridLine(val from: PhotoPoint, val to: PhotoPoint)
 internal fun boardGridLines(quad: BoardQuad): List<GridLine> = buildList {
     for (division in 0..SQUARES_PER_SIDE) {
         val along = division.toFloat() / SQUARES_PER_SIDE
-        val top = lerp(quad.topLeft, quad.topRight, along)
-        val bottom = lerp(quad.bottomLeft, quad.bottomRight, along)
-        add(GridLine(from = top, to = bottom))
+        add(
+            GridLine(
+                from = pointInQuad(quad, across = along, down = 0f),
+                to = pointInQuad(quad, across = along, down = 1f),
+            ),
+        )
     }
     for (division in 0..SQUARES_PER_SIDE) {
         val along = division.toFloat() / SQUARES_PER_SIDE
-        val left = lerp(quad.topLeft, quad.bottomLeft, along)
-        val right = lerp(quad.topRight, quad.bottomRight, along)
-        add(GridLine(from = left, to = right))
+        add(
+            GridLine(
+                from = pointInQuad(quad, across = 0f, down = along),
+                to = pointInQuad(quad, across = 1f, down = along),
+            ),
+        )
     }
 }
 
+/**
+ * The point [across] the way along the board and [down] it, as a fraction of the photo.
+ *
+ * Both ways are interpolated along the quad's own edges, so a point lands where the grid line for one
+ * fraction crosses the grid line for the other. The grid, the cells the ghosts stand in and anything
+ * else the overlay places on the board are all read off this one mapping.
+ */
+internal fun pointInQuad(quad: BoardQuad, across: Float, down: Float): PhotoPoint = lerp(
+    from = lerp(from = quad.topLeft, to = quad.topRight, along = across),
+    to = lerp(from = quad.bottomLeft, to = quad.bottomRight, along = across),
+    along = down,
+)
+
 /** A chessboard is 8 by 8: nine grid lines each way, counting the board's own edges. */
-private const val SQUARES_PER_SIDE = 8
+internal const val SQUARES_PER_SIDE = 8
 
 /** The point [along] the way from [from] to [to]. */
-private fun lerp(from: PhotoPoint, to: PhotoPoint, along: Float): PhotoPoint = PhotoPoint(
+internal fun lerp(from: PhotoPoint, to: PhotoPoint, along: Float): PhotoPoint = PhotoPoint(
     x = from.x + (to.x - from.x) * along,
     y = from.y + (to.y - from.y) * along,
 )

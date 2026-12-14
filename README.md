@@ -127,13 +127,15 @@ is told so. In all three cases the Gallery button stays on screen. The shutter p
 into memory and hands it over as a Scan, the same way a gallery photo is; the photo is turned upright
 and never written to storage or uploaded.
 
-**Confirm.** A Board Read shows that photo with the detected board outlined and the 8×8 grid drawn
-over it, the number of squares the recogniser was unsure about, and the orientation it proposes —
-White at the bottom of the picture, silently turned the other way round when that way round would
-put a pawn on a back rank. Rotate and Flip turn the board (and the board "Use board" hands on);
+**Confirm.** A Board Read shows that photo with the detected board outlined, the 8×8 grid drawn over
+it, and the pieces the app read as semi-transparent ghosts, one in each square it read them from — so
+the read can be judged against the photo at a glance. The squares the recogniser was unsure about
+carry the editor's "?" and agree with the number the screen states, and every square is announced with
+its name, its piece or emptiness and whether it is unclear, so checking a read does not need sight.
+Rotate and Flip turn the board, the grid and the ghosts together (and the board "Use board" hands on);
 Retake goes back to Capture. No Board Found and Unreadable Board each say which failure it was and
-offer Retake and Choose another. If the photo cannot be decoded, Confirm shows the board that was
-read instead and says so.
+offer Retake and Choose another, and an empty board read looks like an empty board. If the photo
+cannot be decoded, Confirm shows the board that was read instead and says so.
 
 **Adjust board.** Every Confirm body offers it (ADR-0013): the photo with the board's outline and a
 handle on each corner, which the owner drags onto the board. Read board reads the same photo again
