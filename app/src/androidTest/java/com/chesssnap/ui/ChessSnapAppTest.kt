@@ -264,6 +264,31 @@ class ChessSnapAppTest {
     }
 
     @Test
+    fun anAdjustedReadThatFailsGivesWayToTheFailureInsteadOfTheAdjustment() {
+        // The result is a singleton when it is a failure, so the screen must give way because the read
+        // is over — not because the result object is a different one.
+        launchApp(
+            FakeBoardRecogniser(
+                scripted = RecognitionResult.UnreadableBoard,
+                scriptedInsideOutline = RecognitionResult.UnreadableBoard,
+            ),
+            ScriptedGallery(photo),
+        )
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_unreadable_board_message))
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_adjust_description)).performClick()
+        compose.onNodeWithText(string(R.string.adjust_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.adjust_read_description)).performClick()
+
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(string(R.string.adjust_title)).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText(string(R.string.confirm_unreadable_board_message)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_adjust_description)).assertIsDisplayed()
+    }
+
+    @Test
     fun retakeGoesBackToTheCaptureScreen() {
         launchApp(FakeBoardRecogniser(RecognitionResult.NoBoardFound))
         chooseFromGallery()

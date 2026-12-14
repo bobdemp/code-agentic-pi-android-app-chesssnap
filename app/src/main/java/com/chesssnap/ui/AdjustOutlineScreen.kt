@@ -50,18 +50,12 @@ import com.chesssnap.R
 import com.chesssnap.recognition.BoardCorner
 import com.chesssnap.recognition.BoardQuad
 import com.chesssnap.recognition.PhotoPoint
-import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.scan.Photos
 import kotlin.math.roundToInt
 
-/** The Scan whose outline is being adjusted, the read it belongs to, and the outline it starts from. */
-internal data class OutlineAdjustment(
-    val scan: Scan,
-    val outline: BoardQuad,
-    /** The read that proposed the outline: an adjustment belongs to that read and no other. */
-    val read: RecognitionResult,
-)
+/** The Scan whose outline is being adjusted, and the outline it starts from. */
+internal data class OutlineAdjustment(val scan: Scan, val outline: BoardQuad)
 
 /**
  * The outline the Recogniser found (or the one Adjust starts from when it found none) over the Scan's

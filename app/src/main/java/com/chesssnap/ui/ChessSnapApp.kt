@@ -129,12 +129,10 @@ fun ChessSnapApp(
         is ScanState.Reading -> ReadingScreen(modifier = modifier)
 
         is ScanState.Read -> {
-            // The adjustment belongs to the read that proposed its outline. A new read — the one it is
-            // waiting for, or any later Scan — stops matching, so the adjusted screen gives way to it
-            // without being cleared first (which would flash the old Confirm for a frame).
-            val adjustment = adjustingOutline?.takeIf {
-                it.scan === current.scan && it.read === current.result
-            }
+            // The adjustment belongs to this Scan and no other. It is cleared when the read it started
+            // finishes, so the result that read produced is what Confirm shows — even when that result
+            // is a singleton failure with no identity of its own.
+            val adjustment = adjustingOutline?.takeIf { it.scan === current.scan }
             if (adjustment == null) {
                 ConfirmScreen(
                     scan = current.scan,
@@ -147,7 +145,7 @@ fun ChessSnapApp(
                     onRetake = flow::startAgain,
                     onChooseAnother = { galleryPicker.pick(readScan) },
                     onAdjust = { outline ->
-                        adjustingOutline = OutlineAdjustment(current.scan, outline, current.result)
+                        adjustingOutline = OutlineAdjustment(current.scan, outline)
                     },
                     modifier = modifier,
                 )
@@ -155,7 +153,15 @@ fun ChessSnapApp(
                 AdjustOutlineScreen(
                     scan = adjustment.scan,
                     outline = adjustment.outline,
-                    onRead = { outline -> scope.launch { flow.onScan(adjustment.scan, outline) } },
+                    onRead = { outline ->
+                        scope.launch {
+                            flow.onScan(adjustment.scan, outline)
+                            // The read is on screen in place of the one being adjusted: the adjustment
+                            // is spent. Clearing after it (rather than before) keeps Confirm from
+                            // flashing the old read while the new one runs.
+                            adjustingOutline = null
+                        }
+                    },
                     onCancel = { adjustingOutline = null },
                     modifier = modifier,
                 )
