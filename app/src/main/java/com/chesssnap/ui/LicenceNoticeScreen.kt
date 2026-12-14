@@ -12,15 +12,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -54,7 +51,7 @@ fun LicenceNoticeScreen(
 ) {
     val backDescription = stringResource(R.string.licence_notice_back_description)
 
-    // System back leaves the notice rather than the app, the same as the Back button does.
+    // System back leaves the notice rather than the app, the same as the arrow does.
     BackHandler { onBack() }
 
     Scaffold(
@@ -63,12 +60,7 @@ fun LicenceNoticeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.licence_notice_title)) },
                 navigationIcon = {
-                    TextButton(
-                        onClick = onBack,
-                        modifier = Modifier.semantics { contentDescription = backDescription },
-                    ) {
-                        Text(stringResource(R.string.licence_notice_back_label))
-                    }
+                    BackArrow(description = backDescription, onClick = onBack)
                 },
             )
         },

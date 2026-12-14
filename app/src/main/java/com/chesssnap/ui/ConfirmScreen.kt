@@ -1,5 +1,6 @@
 package com.chesssnap.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,9 @@ import com.chesssnap.scan.turnedTo
  * wrongly or could not find at all. The composer is given the Scan and the result rather than
  * producing either: reading the board is behind [com.chesssnap.recognition.BoardRecogniser] and
  * nothing here knows how it happened.
+ *
+ * The top bar's arrow is the way back to the photo: the same place Retake goes, so a Scan that is not
+ * the one wanted costs one press from any of the three bodies.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,10 +63,21 @@ fun ConfirmScreen(
     onAdjust: (BoardQuad) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val backDescription = stringResource(R.string.confirm_back_description)
+
+    // System back leaves Confirm for Capture, the same as the arrow does: there is nothing behind this
+    // screen but the photo it was read from, and another one is a press away.
+    BackHandler { onRetake() }
+
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.confirm_title)) })
+            TopAppBar(
+                title = { Text(stringResource(R.string.confirm_title)) },
+                navigationIcon = {
+                    BackArrow(description = backDescription, onClick = onRetake)
+                },
+            )
         },
     ) { innerPadding ->
         Column(

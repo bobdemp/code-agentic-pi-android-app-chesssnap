@@ -59,7 +59,7 @@ class MainTest {
         writeInputs(dir)
 
         assertEquals(0, generate(dir))
-        assertContains(Files.readString(docOf(dir)), "| androidx.camera:camera-core | 1.7.0 | Apache-2.0 |")
+        assertContains(Files.readString(docOf(dir)), "| androidx.camera:camera-core | Apache-2.0 |")
         assertContains(Files.readString(docOf(dir)), "No weights ship yet.")
 
         assertEquals(0, check(dir), errors.toString())

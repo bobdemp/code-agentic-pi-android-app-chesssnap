@@ -2,9 +2,9 @@
 
 What third-party code and models does ChessSnap ship, and under what licence? This file is the
 answer. The library table is generated from the dependency graph the build actually resolves,
-so a library that is added, removed or upgraded cannot go unrecorded. Regenerate this file with
-`./gradlew licenceNotice`; CI runs `./gradlew checkLicenceNotice` and fails when the committed
-file no longer matches that graph.
+so a library that is added or removed cannot go unrecorded, and a licence that changes is
+never silent. Regenerate this file with `./gradlew licenceNotice`; CI runs `./gradlew checkLicenceNotice` and fails when the
+committed file no longer matches that graph.
 
 The model section at the end is maintained by hand in `tools/licence-notice/model-notices.md`.
 No dependency graph can state where a weight file came from, or which data trained it.
@@ -12,121 +12,123 @@ No dependency graph can state where a weight file came from, or which data train
 ## Libraries shipped in the app
 
 One row per component of the `:app` release runtime classpath: everything the release APK
-contains, transitive dependencies included. *Source* is the component's own home page where its
-metadata states one, and the place that artefact is published where it does not.
+contains, transitive dependencies included. A row names the package and the licence it ships
+under, and not the version it resolved at: the version is the build's business, the licence is
+this notice's. *Source* is the component's own home page where its metadata states one, and
+the place that artefact is published where it does not.
 
-| Component | Version | Licence | Source |
-| --- | --- | --- | --- |
-| :chess-core | in-tree | Apache-2.0 | this repository |
-| androidx.activity:activity | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/activity#1.13.0 |
-| androidx.activity:activity-compose | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/activity#1.13.0 |
-| androidx.activity:activity-ktx | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/activity#1.13.0 |
-| androidx.annotation:annotation-experimental | 1.4.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/annotation#1.4.1 |
-| androidx.annotation:annotation-jvm | 1.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/annotation#1.10.0 |
-| androidx.appcompat:appcompat | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
-| androidx.appcompat:appcompat-resources | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
-| androidx.arch.core:core-common | 2.2.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0 |
-| androidx.arch.core:core-runtime | 2.2.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0 |
-| androidx.autofill:autofill | 1.0.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
-| androidx.camera.featurecombinationquery:featurecombinationquery | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera-featurecombinationquery#1.7.0 |
-| androidx.camera.viewfinder:viewfinder-core | 1.5.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera-viewfinder#1.5.1 |
-| androidx.camera:camera-camera2 | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
-| androidx.camera:camera-camera2-pipe | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
-| androidx.camera:camera-common | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
-| androidx.camera:camera-core | 1.7.0 | Apache-2.0 AND BSD-3-Clause | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
-| androidx.camera:camera-lifecycle | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
-| androidx.camera:camera-video | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
-| androidx.camera:camera-view | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
-| androidx.collection:collection-jvm | 1.6.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/collection#1.6.0 |
-| androidx.collection:collection-ktx | 1.6.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/collection#1.6.0 |
-| androidx.compose.animation:animation-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0 |
-| androidx.compose.animation:animation-core-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0 |
-| androidx.compose.foundation:foundation-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0 |
-| androidx.compose.foundation:foundation-layout-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0 |
-| androidx.compose.material3:material3-android | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0 |
-| androidx.compose.material3:material3-ripple-android | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0 |
-| androidx.compose.material:material-icons-core-android | 1.7.8 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material#1.7.8 |
-| androidx.compose.material:material-ripple-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0 |
-| androidx.compose.runtime:runtime-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
-| androidx.compose.runtime:runtime-annotation-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
-| androidx.compose.runtime:runtime-retain-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
-| androidx.compose.runtime:runtime-saveable-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
-| androidx.compose.ui:ui-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
-| androidx.compose.ui:ui-geometry-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
-| androidx.compose.ui:ui-graphics-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
-| androidx.compose.ui:ui-text-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
-| androidx.compose.ui:ui-unit-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
-| androidx.compose.ui:ui-util-android | 1.13.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
-| androidx.concurrent:concurrent-futures | 1.1.0 | Apache-2.0 | https://developer.android.com/topic/libraries/architecture/index.html |
-| androidx.concurrent:concurrent-futures-ktx | 1.1.0 | Apache-2.0 | https://developer.android.com/topic/libraries/architecture/index.html |
-| androidx.core:core | 1.19.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.19.0 |
-| androidx.core:core-backported-fixes | 1.0.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.0.0 |
-| androidx.core:core-ktx | 1.19.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.19.0 |
-| androidx.core:core-viewtree | 1.0.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.0.0 |
-| androidx.cursoradapter:cursoradapter | 1.0.0 | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
-| androidx.customview:customview | 1.0.0 | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
-| androidx.customview:customview-poolingcontainer | 1.0.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/customview#1.0.0 |
-| androidx.drawerlayout:drawerlayout | 1.0.0 | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
-| androidx.emoji2:emoji2 | 1.7.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/emoji2#1.7.0 |
-| androidx.exifinterface:exifinterface | 1.4.2 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/exifinterface#1.4.2 |
-| androidx.fragment:fragment | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
-| androidx.graphics:graphics-path | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/graphics#1.1.0 |
-| androidx.graphics:graphics-shapes-android | 1.0.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/graphics#1.0.1 |
-| androidx.interpolator:interpolator | 1.0.0 | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
-| androidx.lifecycle:lifecycle-common-java8 | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-common-jvm | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-livedata | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-livedata-core | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-livedata-core-ktx | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-process | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-runtime-android | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-runtime-compose-android | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-runtime-ktx-android | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-viewmodel | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-viewmodel-android | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-viewmodel-ktx | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.lifecycle:lifecycle-viewmodel-savedstate-android | 2.10.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
-| androidx.loader:loader | 1.0.0 | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
-| androidx.media3:media3-common | 1.9.0 | Apache-2.0 | https://github.com/androidx/media |
-| androidx.media3:media3-container | 1.9.0 | Apache-2.0 | https://github.com/androidx/media |
-| androidx.media3:media3-muxer | 1.9.0 | Apache-2.0 | https://github.com/androidx/media |
-| androidx.navigationevent:navigationevent-android | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.0 |
-| androidx.navigationevent:navigationevent-compose-android | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.0 |
-| androidx.profileinstaller:profileinstaller | 1.4.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/profileinstaller#1.4.0 |
-| androidx.savedstate:savedstate-android | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0 |
-| androidx.savedstate:savedstate-compose-android | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0 |
-| androidx.savedstate:savedstate-ktx | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0 |
-| androidx.startup:startup-runtime | 1.1.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/startup#1.1.1 |
-| androidx.tracing:tracing-android | 1.3.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/tracing#1.3.0 |
-| androidx.tracing:tracing-ktx | 1.3.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/tracing#1.3.0 |
-| androidx.vectordrawable:vectordrawable | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
-| androidx.vectordrawable:vectordrawable-animated | 1.1.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
-| androidx.versionedparcelable:versionedparcelable | 1.1.1 | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
-| androidx.viewpager:viewpager | 1.0.0 | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
-| androidx.window:window | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/window#1.5.0 |
-| androidx.window:window-core-android | 1.5.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/window#1.5.0 |
-| com.google.auto.value:auto-value-annotations | 1.6.3 | Apache-2.0 | https://github.com/google/auto |
-| com.google.code.findbugs:jsr305 | 3.0.2 | Apache-2.0 | http://findbugs.sourceforge.net/ |
-| com.google.dagger:dagger | 2.59 | Apache-2.0 | https://github.com/google/dagger |
-| com.google.errorprone:error_prone_annotations | 2.28.0 | Apache-2.0 | https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.28.0/ |
-| com.google.guava:failureaccess | 1.0.2 | Apache-2.0 | https://github.com/google/guava |
-| com.google.guava:guava | 33.3.1-android | Apache-2.0 | https://github.com/google/guava |
-| com.google.guava:listenablefuture | 9999.0-empty-to-avoid-conflict-with-guava | Apache-2.0 | https://github.com/google/guava |
-| com.google.j2objc:j2objc-annotations | 3.0.0 | Apache-2.0 | https://github.com/google/j2objc/ |
-| com.microsoft.onnxruntime:onnxruntime-android | 1.32.0 | MIT | https://microsoft.github.io/onnxruntime/ |
-| jakarta.inject:jakarta.inject-api | 2.0.1 | Apache-2.0 | https://github.com/eclipse-ee4j/injection-api |
-| javax.inject:javax.inject | 1 | Apache-2.0 | http://code.google.com/p/atinject/ |
-| org.checkerframework:checker-qual | 3.43.0 | MIT | https://checkerframework.org/ |
-| org.jetbrains.kotlin:kotlin-stdlib | 2.4.20 | Apache-2.0 | https://kotlinlang.org/ |
-| org.jetbrains.kotlin:kotlin-stdlib-jdk7 | 1.8.0 | Apache-2.0 | https://kotlinlang.org/ |
-| org.jetbrains.kotlin:kotlin-stdlib-jdk8 | 1.8.0 | Apache-2.0 | https://kotlinlang.org/ |
-| org.jetbrains.kotlinx:atomicfu-jvm | 0.28.0 | Apache-2.0 | https://github.com/Kotlin/kotlinx.atomicfu |
-| org.jetbrains.kotlinx:kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | https://github.com/Kotlin/kotlinx.coroutines |
-| org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm | 1.9.0 | Apache-2.0 | https://github.com/Kotlin/kotlinx.coroutines |
-| org.jetbrains.kotlinx:kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | https://github.com/Kotlin/kotlinx.serialization |
-| org.jetbrains:annotations | 23.0.0 | Apache-2.0 | https://github.com/JetBrains/java-annotations |
-| org.jspecify:jspecify | 1.0.0 | Apache-2.0 | http://jspecify.org/ |
-| org.opencv:opencv | 4.9.0 | Apache-2.0 | https://opencv.org/ |
+| Component | Licence | Source |
+| --- | --- | --- |
+| :chess-core | Apache-2.0 | this repository |
+| androidx.activity:activity | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/activity#1.13.0 |
+| androidx.activity:activity-compose | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/activity#1.13.0 |
+| androidx.activity:activity-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/activity#1.13.0 |
+| androidx.annotation:annotation-experimental | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/annotation#1.4.1 |
+| androidx.annotation:annotation-jvm | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/annotation#1.10.0 |
+| androidx.appcompat:appcompat | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidx.appcompat:appcompat-resources | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidx.arch.core:core-common | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0 |
+| androidx.arch.core:core-runtime | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0 |
+| androidx.autofill:autofill | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidx.camera.featurecombinationquery:featurecombinationquery | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera-featurecombinationquery#1.7.0 |
+| androidx.camera.viewfinder:viewfinder-core | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera-viewfinder#1.5.1 |
+| androidx.camera:camera-camera2 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
+| androidx.camera:camera-camera2-pipe | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
+| androidx.camera:camera-common | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
+| androidx.camera:camera-core | Apache-2.0 AND BSD-3-Clause | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
+| androidx.camera:camera-lifecycle | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
+| androidx.camera:camera-video | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
+| androidx.camera:camera-view | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera#1.7.0 |
+| androidx.collection:collection-jvm | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/collection#1.6.0 |
+| androidx.collection:collection-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/collection#1.6.0 |
+| androidx.compose.animation:animation-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0 |
+| androidx.compose.animation:animation-core-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0 |
+| androidx.compose.foundation:foundation-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0 |
+| androidx.compose.foundation:foundation-layout-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0 |
+| androidx.compose.material3:material3-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0 |
+| androidx.compose.material3:material3-ripple-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0 |
+| androidx.compose.material:material-icons-core-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material#1.7.8 |
+| androidx.compose.material:material-ripple-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0 |
+| androidx.compose.runtime:runtime-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
+| androidx.compose.runtime:runtime-annotation-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
+| androidx.compose.runtime:runtime-retain-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
+| androidx.compose.runtime:runtime-saveable-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0 |
+| androidx.compose.ui:ui-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
+| androidx.compose.ui:ui-geometry-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
+| androidx.compose.ui:ui-graphics-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
+| androidx.compose.ui:ui-text-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
+| androidx.compose.ui:ui-unit-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
+| androidx.compose.ui:ui-util-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0 |
+| androidx.concurrent:concurrent-futures | Apache-2.0 | https://developer.android.com/topic/libraries/architecture/index.html |
+| androidx.concurrent:concurrent-futures-ktx | Apache-2.0 | https://developer.android.com/topic/libraries/architecture/index.html |
+| androidx.core:core | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.19.0 |
+| androidx.core:core-backported-fixes | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.0.0 |
+| androidx.core:core-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.19.0 |
+| androidx.core:core-viewtree | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/core#1.0.0 |
+| androidx.cursoradapter:cursoradapter | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
+| androidx.customview:customview | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
+| androidx.customview:customview-poolingcontainer | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/customview#1.0.0 |
+| androidx.drawerlayout:drawerlayout | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
+| androidx.emoji2:emoji2 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/emoji2#1.7.0 |
+| androidx.exifinterface:exifinterface | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/exifinterface#1.4.2 |
+| androidx.fragment:fragment | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidx.graphics:graphics-path | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/graphics#1.1.0 |
+| androidx.graphics:graphics-shapes-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/graphics#1.0.1 |
+| androidx.interpolator:interpolator | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
+| androidx.lifecycle:lifecycle-common-java8 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-common-jvm | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-livedata | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-livedata-core | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-livedata-core-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-process | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-runtime-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-runtime-compose-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-runtime-ktx-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-viewmodel | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-viewmodel-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-viewmodel-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.lifecycle:lifecycle-viewmodel-savedstate-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle#2.10.0 |
+| androidx.loader:loader | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
+| androidx.media3:media3-common | Apache-2.0 | https://github.com/androidx/media |
+| androidx.media3:media3-container | Apache-2.0 | https://github.com/androidx/media |
+| androidx.media3:media3-muxer | Apache-2.0 | https://github.com/androidx/media |
+| androidx.navigationevent:navigationevent-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.0 |
+| androidx.navigationevent:navigationevent-compose-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.0 |
+| androidx.profileinstaller:profileinstaller | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/profileinstaller#1.4.0 |
+| androidx.savedstate:savedstate-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0 |
+| androidx.savedstate:savedstate-compose-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0 |
+| androidx.savedstate:savedstate-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0 |
+| androidx.startup:startup-runtime | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/startup#1.1.1 |
+| androidx.tracing:tracing-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/tracing#1.3.0 |
+| androidx.tracing:tracing-ktx | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/tracing#1.3.0 |
+| androidx.vectordrawable:vectordrawable | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidx.vectordrawable:vectordrawable-animated | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidx.versionedparcelable:versionedparcelable | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
+| androidx.viewpager:viewpager | Apache-2.0 | http://developer.android.com/tools/extras/support-library.html |
+| androidx.window:window | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/window#1.5.0 |
+| androidx.window:window-core-android | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/window#1.5.0 |
+| com.google.auto.value:auto-value-annotations | Apache-2.0 | https://github.com/google/auto |
+| com.google.code.findbugs:jsr305 | Apache-2.0 | http://findbugs.sourceforge.net/ |
+| com.google.dagger:dagger | Apache-2.0 | https://github.com/google/dagger |
+| com.google.errorprone:error_prone_annotations | Apache-2.0 | https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.28.0/ |
+| com.google.guava:failureaccess | Apache-2.0 | https://github.com/google/guava |
+| com.google.guava:guava | Apache-2.0 | https://github.com/google/guava |
+| com.google.guava:listenablefuture | Apache-2.0 | https://github.com/google/guava |
+| com.google.j2objc:j2objc-annotations | Apache-2.0 | https://github.com/google/j2objc/ |
+| com.microsoft.onnxruntime:onnxruntime-android | MIT | https://microsoft.github.io/onnxruntime/ |
+| jakarta.inject:jakarta.inject-api | Apache-2.0 | https://github.com/eclipse-ee4j/injection-api |
+| javax.inject:javax.inject | Apache-2.0 | http://code.google.com/p/atinject/ |
+| org.checkerframework:checker-qual | MIT | https://checkerframework.org/ |
+| org.jetbrains.kotlin:kotlin-stdlib | Apache-2.0 | https://kotlinlang.org/ |
+| org.jetbrains.kotlin:kotlin-stdlib-jdk7 | Apache-2.0 | https://kotlinlang.org/ |
+| org.jetbrains.kotlin:kotlin-stdlib-jdk8 | Apache-2.0 | https://kotlinlang.org/ |
+| org.jetbrains.kotlinx:atomicfu-jvm | Apache-2.0 | https://github.com/Kotlin/kotlinx.atomicfu |
+| org.jetbrains.kotlinx:kotlinx-coroutines-android | Apache-2.0 | https://github.com/Kotlin/kotlinx.coroutines |
+| org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm | Apache-2.0 | https://github.com/Kotlin/kotlinx.coroutines |
+| org.jetbrains.kotlinx:kotlinx-serialization-core-jvm | Apache-2.0 | https://github.com/Kotlin/kotlinx.serialization |
+| org.jetbrains:annotations | Apache-2.0 | https://github.com/JetBrains/java-annotations |
+| org.jspecify:jspecify | Apache-2.0 | http://jspecify.org/ |
+| org.opencv:opencv | Apache-2.0 | https://opencv.org/ |
 
 ## Model weights and training data
 
