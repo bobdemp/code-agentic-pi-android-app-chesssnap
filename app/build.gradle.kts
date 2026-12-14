@@ -1,3 +1,5 @@
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.security.MessageDigest
 import java.util.Properties
 import javax.inject.Inject
@@ -252,9 +254,23 @@ androidComponents {
  * (where `fetch_models.sh` and `export_occupancy_onnx.py` put them) or from the directory named by
  * `-Pchesssnap.models.dir=` — carries them in the APK, and the app reads photos with them. A build without
  * them falls back to the fake recogniser, which is what the committed state of this repository builds:
- * `requireRecogniserModels` is where a release stops instead.
+ * `requireRecogniserModels` is where a release stops instead. A directory that answers to a pinned name
+ * without holding the file is not that fallback — a half set, or a symlink whose weight a reboot took
+ * away, would build the fake while the checkout believes it has the real recogniser — so it is refused,
+ * and the refusal says what is at each name.
  */
 abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
+
+    companion object {
+        /**
+         * The property that points a build at a directory of weights.
+         *
+         * Spelled once because it is read here and named in three messages, two in this file and one in
+         * `requireRecogniserModels`. Gradle ignores a `-P` property nothing reads, so a misspelling in a
+         * message repeats the failure it was printed to explain.
+         */
+        const val MODELS_DIR_PROPERTY = "chesssnap.models.dir"
+    }
 
     @get:InputDirectory
     @get:Optional
@@ -282,26 +298,36 @@ abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
                 columns[0] to columns[1]
             }
 
-        val directory = source.orNull?.asFile
-        val present = pinned.keys.filter { directory != null && directory.resolve(it).isFile }
-        if (present.isEmpty()) {
-            logger.lifecycle(
-                "no recogniser weights in this build: the app answers Scans with the fake. " +
-                    "Put them in ${directory ?: "(no directory)"} (tools/recogniser-spike/fetch_models.sh " +
-                    "and export_occupancy_onnx.py supply them) or point -Pchesssnap.models.dir= at them.",
-            )
-            return
+        val directory = source.orNull?.asFile ?: return saysFake(null)
+        val present = pinned.keys.filter { directory.resolve(it).isFile }
+        // Why each pinned file that is not usable is not usable, in the terms of what is actually there:
+        // a file that was never fetched, and a symlink into `/tmp` whose target a reboot took away, are
+        // not the same problem, and `not in <this directory>` is what `ls` contradicts for the second.
+        val reasons = (pinned.keys - present.toSet()).associateWith { whyUnusable(directory.resolve(it)) }
+        // A name the directory answers to without holding a readable file is not "no weights in this
+        // checkout": it is a checkout that means to have them. Refusing is the point — a build that
+        // quietly swapped in the fake is the trap this task exists to catch. Only a directory with
+        // nothing pinned in it at all is the fallback case.
+        val answered = reasons.keys.any {
+            Files.exists(directory.resolve(it).toPath(), LinkOption.NOFOLLOW_LINKS)
         }
-        val missing = pinned.keys - present.toSet()
-        if (missing.isNotEmpty()) {
+        if (present.isEmpty() && !answered) return saysFake(directory)
+        if (reasons.isNotEmpty()) {
+            // Half a set is refused rather than copied: an APK carrying one weight file would answer
+            // every Scan with the fake, which is the one thing a checkout that has them must not do
+            // silently.
             throw GradleException(
-                "the recogniser needs all of its weights or none: ${missing.joinToString()} " +
-                    "is pinned in ${pins.get().asFile} but not in $directory",
+                "the recogniser needs all of its weights or none: in $directory, " +
+                    reasons.entries.joinToString("; ") { (file, reason) -> "$file $reason" } +
+                    ". Every file pinned in ${pins.get().asFile} must be there or none of them may be " +
+                    "copied; supply them with tools/recogniser-spike/fetch_models.sh (and " +
+                    "export_occupancy_onnx.py for the occupancy export), or point " +
+                    "-P$MODELS_DIR_PROPERTY= at a directory that has them all.",
             )
         }
 
         for (file in present) {
-            val bytes = directory!!.resolve(file).readBytes()
+            val bytes = directory.resolve(file).readBytes()
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
             if (digest != pinned.getValue(file)) {
                 throw GradleException(
@@ -314,14 +340,60 @@ abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
         }
         logger.lifecycle("${present.size} recogniser weight files copied into the app's assets")
     }
+
+    /**
+     * Says a build without the weights answers Scans with the fake, and where the weights would go.
+     *
+     * The normal case rather than a failure: this repository commits no weight file (ADR-0010), so a
+     * fresh clone builds the fake, and `requireRecogniserModels` is where a release stops instead.
+     */
+    private fun saysFake(directory: File?) {
+        logger.lifecycle(
+            "no recogniser weights in this build: the app answers Scans with the fake. " +
+                "Put them in ${directory?.absolutePath ?: "(no directory)"} " +
+                "(tools/recogniser-spike/fetch_models.sh and export_occupancy_onnx.py supply them) " +
+                "or point -P$MODELS_DIR_PROPERTY= at them.",
+        )
+    }
+
+    /**
+     * Why the pinned weight file at [path] cannot be used, in the terms of what is actually there.
+     *
+     * A path that exists but is not a regular file is almost always a symlink someone made to keep the
+     * weights out of the checkout — with the weights themselves somewhere a reboot empties, such as
+     * `/tmp`. Naming the target is the whole diagnosis: "not in this directory" is what `ls` contradicts.
+     */
+    private fun whyUnusable(path: File): String {
+        val asPath = path.toPath()
+        return when {
+            Files.isSymbolicLink(asPath) && !Files.exists(asPath) ->
+                "is a symlink to ${Files.readSymbolicLink(asPath)}, and that file is gone"
+            !Files.exists(asPath) -> "is not there"
+            else -> "is not a regular file"
+        }
+    }
 }
 
 val syncRecogniserModels = tasks.register<SyncRecogniserModels>("syncRecogniserModels") {
     group = "build"
     description = "Puts the pinned recogniser weights into the app's assets, when this checkout has them."
     source.set(
-        providers.gradleProperty("chesssnap.models.dir")
-            .map { rootProject.layout.projectDirectory.dir(it) }
+        providers.gradleProperty(SyncRecogniserModels.MODELS_DIR_PROPERTY)
+            .map { path ->
+                val directory = rootProject.layout.projectDirectory.dir(path)
+                // A directory named on the command line has to be there: a mistyped path would otherwise
+                // read as a checkout that chose to build the fake, which is the guess this property
+                // exists to spare the reader. The default below may be absent; a name may not.
+                if (!directory.asFile.isDirectory) {
+                    throw GradleException(
+                        "-P${SyncRecogniserModels.MODELS_DIR_PROPERTY}=$path is not a directory, so this " +
+                            "build cannot read the recogniser's weights from it. Point it at the directory " +
+                            "that holds the files pinned in tools/recogniser-spike/model-pins.tsv, or " +
+                            "leave it unset to build the fake recogniser.",
+                    )
+                }
+                directory
+            }
             .orElse(rootProject.layout.projectDirectory.dir("tools/recogniser-spike/models"))
             // Absent rather than wrong when the directory is not there at all: a checkout without the
             // weights is the normal case, not a broken build.
@@ -355,7 +427,7 @@ val requireRecogniserModels = tasks.register("requireRecogniserModels") {
         if (absent.isNotEmpty()) {
             throw GradleException(
                 "a release build must carry the recogniser's weights, and ${absent.joinToString()} " +
-                    "is missing. Supply them with -Pchesssnap.models.dir= or put them in " +
+                    "is missing. Supply them with -P${SyncRecogniserModels.MODELS_DIR_PROPERTY}= or put them in " +
                     "tools/recogniser-spike/models; the Licence notice records the ruling their " +
                     "training data needs before a release may ship them.",
             )

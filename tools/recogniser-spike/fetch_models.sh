@@ -13,6 +13,19 @@ fetch() {
   if [[ -f "$destination" ]]; then
     echo "already present: $destination"
   else
+    # A symlink an earlier run left behind, pointing at weights kept outside the checkout in a
+    # directory a reboot empties, is not a file: curl would try to write through the link and fail.
+    # The link goes and the file is fetched here instead, which is the one repair that needs no
+    # instruction. A directory at the name is somebody's mistake rather than a stale link, so it is
+    # reported and left alone.
+    if [[ -d "$destination" ]]; then
+      echo "$destination is a directory, not a weight file: move it aside and run this again" >&2
+      exit 1
+    fi
+    if [[ -L "$destination" ]]; then
+      echo "replacing $destination: it is a symlink to $(readlink "$destination")"
+      rm -f "$destination"
+    fi
     echo "downloading $destination"
     curl -fSL --retry 3 --retry-delay 2 -o "$destination" "$url"
   fi
