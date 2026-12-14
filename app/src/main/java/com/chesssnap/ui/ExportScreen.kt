@@ -59,6 +59,7 @@ fun ExportScreen(
     val backDescription = stringResource(R.string.export_back_description)
     val licenceDescription = stringResource(R.string.licence_notice_action_description)
 
+    // System back leaves Export for the board, the same as the arrow does.
     BackHandler { onBack() }
 
     Scaffold(
@@ -67,12 +68,7 @@ fun ExportScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.export_title)) },
                 navigationIcon = {
-                    TextButton(
-                        onClick = onBack,
-                        modifier = Modifier.semantics { contentDescription = backDescription },
-                    ) {
-                        Text(stringResource(R.string.export_back_label))
-                    }
+                    BackArrow(description = backDescription, onClick = onBack)
                 },
             )
         },

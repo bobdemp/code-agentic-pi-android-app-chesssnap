@@ -203,12 +203,14 @@ class ExportScreenTest {
     }
 
     @Test
-    fun backReturnsToTheBoard() {
+    fun backReturnsToTheBoardFromAnArrow() {
         var back = 0
         show(onBack = { back++ })
 
         click(string(R.string.export_back_description))
 
         assertEquals(1, back)
+        // The way back is an arrow, not the word: every back control in the app looks the same.
+        compose.onNodeWithText("Back").assertDoesNotExist()
     }
 }

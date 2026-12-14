@@ -31,12 +31,12 @@ class LicenceNoticeTest {
         assertTrue("Model weights and training data" in headings, "headings were $headings")
 
         val table = notice.blocks.filterIsInstance<LicenceNotice.Block.Table>().first()
-        assertEquals(listOf("Component", "Version", "Licence", "Source"), table.header)
+        assertEquals(listOf("Component", "Licence", "Source"), table.header)
         assertTrue(table.rows.size >= 50, "only ${table.rows.size} components listed")
-        assertTrue(table.rows.all { it.size == 4 })
-        assertTrue(table.rows.all { it[2].isNotBlank() }, "a component has no licence: $table.rows")
-        assertTrue(table.rows.all { it[3].isNotBlank() }, "a component has no source: $table.rows")
-        assertTrue(table.rows.any { it[0] == ":chess-core" && it[2] == "Apache-2.0" })
+        assertTrue(table.rows.all { it.size == 3 })
+        assertTrue(table.rows.all { it[1].isNotBlank() }, "a component has no licence: $table.rows")
+        assertTrue(table.rows.all { it[2].isNotBlank() }, "a component has no source: $table.rows")
+        assertTrue(table.rows.any { it[0] == ":chess-core" && it[1] == "Apache-2.0" })
         assertTrue(table.rows.any { it[0].startsWith("androidx.camera:camera-core") })
     }
 

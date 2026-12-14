@@ -23,6 +23,7 @@
 
     <!-- Confirm board -->
     <string name="confirm_title">Looks right?</string>
+    <string name="confirm_back_description">Back — return to the camera for another photo</string>
     <string name="confirm_reading_message">Reading the board…</string>
     <string name="confirm_no_board_message">We couldn\'t find a chessboard in this photo.</string>
     <string name="confirm_unreadable_board_message">We found a chessboard but couldn\'t read its squares. Try again from another angle, with the whole board in frame and less glare.</string>
@@ -97,7 +98,6 @@
 
     <!-- Export: the FEN and the PGN exactly as they leave the phone -->
     <string name="export_title">Export</string>
-    <string name="export_back_label">Back</string>
     <string name="export_back_description">Back — return to the board you are correcting</string>
     <string name="export_fen_title">FEN</string>
     <string name="export_pgn_title">PGN (position, no moves)</string>
@@ -112,7 +112,6 @@
     <string name="licence_notice_title">Licence notices</string>
     <string name="licence_notice_action_label">Licences</string>
     <string name="licence_notice_action_description">Licences — the third-party libraries and models ChessSnap ships</string>
-    <string name="licence_notice_back_label">Back</string>
     <string name="licence_notice_back_description">Back — return to the previous screen</string>
 
     <!-- The board a Scan was read as -->

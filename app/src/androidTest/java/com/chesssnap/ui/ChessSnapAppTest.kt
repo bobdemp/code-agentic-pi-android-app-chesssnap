@@ -296,6 +296,18 @@ class ChessSnapAppTest {
         compose.onNodeWithText(string(R.string.confirm_no_board_message)).assertDoesNotExist()
     }
 
+    @Test
+    fun theArrowOnConfirmGoesBackToTheCaptureScreen() {
+        launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
+        chooseFromGallery()
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+
+        compose.onNodeWithContentDescription(string(R.string.confirm_back_description)).performClick()
+
+        compose.onNodeWithContentDescription(string(R.string.capture_gallery_description)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_bottom)).assertDoesNotExist()
+    }
+
     /** The path to the editor: a photo from the gallery, read, and its board accepted. */
     private fun openTheEditor() {
         launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))

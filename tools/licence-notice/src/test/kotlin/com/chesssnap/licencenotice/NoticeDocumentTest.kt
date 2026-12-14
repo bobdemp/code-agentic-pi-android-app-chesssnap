@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NoticeDocumentTest {
@@ -41,12 +42,20 @@ class NoticeDocumentTest {
         val rows = doc.lines().filter { it.startsWith("| ") && !it.startsWith("| Component") && !it.startsWith("| ---") }
         assertEquals(
             listOf(
-                "| androidx.camera:camera-core | 1.7.0 | Apache-2.0 AND BSD-3-Clause | https://developer.android.com/ |",
-                "| org.jetbrains.kotlin:kotlin-stdlib | 2.4.20 | Apache-2.0 | https://kotlinlang.org/ |",
+                "| androidx.camera:camera-core | Apache-2.0 AND BSD-3-Clause | https://developer.android.com/ |",
+                "| org.jetbrains.kotlin:kotlin-stdlib | Apache-2.0 | https://kotlinlang.org/ |",
             ),
             rows,
         )
-        assertContains(doc, "| Component | Version | Licence | Source |")
+        assertContains(doc, "| Component | Licence | Source |")
+    }
+
+    @Test
+    fun `a row names the package and its licence, never the version it resolved at`() {
+        val doc = render()
+
+        assertFalse(doc.contains("1.7.0"), "the table still states a version:\n$doc")
+        assertFalse(doc.contains("2.4.20"), "the table still states a version:\n$doc")
     }
 
     @Test
@@ -80,7 +89,7 @@ class NoticeDocumentTest {
             overrides = mapOf("com.example:mystery" to ComponentOverride("MIT", "https://example.com/mystery")),
         )
 
-        assertContains(doc, "| com.example:mystery | 0.1 | MIT | https://example.com/mystery |")
+        assertContains(doc, "| com.example:mystery | MIT | https://example.com/mystery |")
     }
 
     @Test
@@ -89,7 +98,7 @@ class NoticeDocumentTest {
 
         val doc = render(components = component, overrides = mapOf("com.example:mystery" to ComponentOverride("MIT", "")))
 
-        assertContains(doc, "| com.example:mystery | 0.1 | MIT | https://example.com/ |")
+        assertContains(doc, "| com.example:mystery | MIT | https://example.com/ |")
     }
 
     @Test
@@ -117,6 +126,6 @@ class NoticeDocumentTest {
     fun `a cell cannot break the table it is written into`() {
         val awkward = listOf(ShippedComponent("com.example:a", "1.0", listOf("MIT"), "https://example.com/a|b"))
 
-        assertContains(render(components = awkward), "| com.example:a | 1.0 | MIT | https://example.com/a/b |")
+        assertContains(render(components = awkward), "| com.example:a | MIT | https://example.com/a/b |")
     }
 }

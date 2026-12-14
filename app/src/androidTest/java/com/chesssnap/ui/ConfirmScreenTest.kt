@@ -281,6 +281,30 @@ class ConfirmScreenTest {
         assertEquals(1, retakes)
     }
 
+    /**
+     * The arrow in the top bar asks for another photo, whichever of the three bodies is showing: a
+     * Scan the owner does not want costs one press from anywhere on Confirm.
+     */
+    private fun arrowAsksForAnotherPhoto(result: RecognitionResult) {
+        var retakes = 0
+        showConfirm(recognised(result), onRetake = { retakes++ })
+
+        click(R.string.confirm_back_description)
+
+        assertEquals(1, retakes)
+        // The way back is an arrow, not the word: every back control in the app looks the same.
+        compose.onNodeWithText("Back").assertDoesNotExist()
+    }
+
+    @Test
+    fun aBoardReadGoesBackToTheCameraFromAnArrow() = arrowAsksForAnotherPhoto(ScriptedBoard.initialPosition)
+
+    @Test
+    fun noBoardFoundGoesBackToTheCameraFromAnArrow() = arrowAsksForAnotherPhoto(RecognitionResult.NoBoardFound)
+
+    @Test
+    fun anUnreadableBoardGoesBackToTheCameraFromAnArrow() = arrowAsksForAnotherPhoto(RecognitionResult.UnreadableBoard)
+
     @Test
     fun chooseAnotherAsksForAnotherPhoto() {
         var choseAnother = 0

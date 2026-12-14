@@ -17,9 +17,9 @@ object NoticeDocument {
 
         What third-party code and models does ChessSnap ship, and under what licence? This file is the
         answer. The library table is generated from the dependency graph the build actually resolves,
-        so a library that is added, removed or upgraded cannot go unrecorded. Regenerate this file with
-        `${GENERATE}`; CI runs `${CHECK}` and fails when the committed
-        file no longer matches that graph.
+        so a library that is added or removed cannot go unrecorded, and a licence that changes is
+        never silent. Regenerate this file with `${GENERATE}`; CI runs `${CHECK}` and fails when the
+        committed file no longer matches that graph.
 
         The model section at the end is maintained by hand in `tools/licence-notice/model-notices.md`.
         No dependency graph can state where a weight file came from, or which data trained it.
@@ -27,8 +27,10 @@ object NoticeDocument {
         ## Libraries shipped in the app
 
         One row per component of the `:app` release runtime classpath: everything the release APK
-        contains, transitive dependencies included. *Source* is the component's own home page where its
-        metadata states one, and the place that artefact is published where it does not.
+        contains, transitive dependencies included. A row names the package and the licence it ships
+        under, and not the version it resolved at: the version is the build's business, the licence is
+        this notice's. *Source* is the component's own home page where its metadata states one, and
+        the place that artefact is published where it does not.
 
     """.trimIndent()
 
@@ -57,13 +59,12 @@ object NoticeDocument {
             val override = overrides[component.coordinate]
             listOf(
                 component.coordinate,
-                component.version,
                 override?.licence?.takeIf { it.isNotBlank() } ?: Licences.joined(component.licences),
                 override?.source?.takeIf { it.isNotBlank() } ?: Licences.sourceOf(component),
             ).map(::cell)
         }
 
-        val unlicensed = rows.filter { it[2].isBlank() }.map { it[0] }
+        val unlicensed = rows.filter { it[1].isBlank() }.map { it[0] }
         require(unlicensed.isEmpty()) {
             "no licence is recorded for ${unlicensed.joinToString(", ")}. " +
                 "State it in tools/licence-notice/licence-overrides.tsv as " +
@@ -71,8 +72,8 @@ object NoticeDocument {
         }
 
         val table = buildString {
-            appendLine("| Component | Version | Licence | Source |")
-            appendLine("| --- | --- | --- | --- |")
+            appendLine("| Component | Licence | Source |")
+            appendLine("| --- | --- | --- |")
             rows.forEach { row -> appendLine("| ${row.joinToString(" | ")} |") }
         }
 

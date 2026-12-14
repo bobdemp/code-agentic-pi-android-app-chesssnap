@@ -36,9 +36,9 @@ class LicenceNoticeScreenTest {
 
         ## Libraries shipped in the app
 
-        | Component | Version | Licence | Source |
-        | --- | --- | --- | --- |
-        | androidx.camera:camera-core | 1.7.0 | Apache-2.0 | https://developer.android.com/ |
+        | Component | Licence | Source |
+        | --- | --- | --- |
+        | androidx.camera:camera-core | Apache-2.0 | https://developer.android.com/ |
 
         ## Model weights and training data
 
@@ -67,17 +67,20 @@ class LicenceNoticeScreenTest {
         compose.onNodeWithText("Third-party notices").assertIsDisplayed()
         compose.onNodeWithText("Generated from the resolved dependency graph.").assertIsDisplayed()
         compose.onNodeWithText("Libraries shipped in the app").assertIsDisplayed()
-        compose.onNodeWithText("Component · Version · Licence · Source").assertIsDisplayed()
-        compose.onNodeWithText("androidx.camera:camera-core · 1.7.0 · Apache-2.0 · https://developer.android.com/")
+        compose.onNodeWithText("Component · Licence · Source").assertIsDisplayed()
+        compose.onNodeWithText("androidx.camera:camera-core · Apache-2.0 · https://developer.android.com/")
             .assertIsDisplayed()
+        // A component is named with its licence; the version it resolved at is not the notice's business.
+        compose.onNodeWithText("androidx.camera:camera-core · 1.7.0 · Apache-2.0 · https://developer.android.com/")
+            .assertDoesNotExist()
     }
 
     @Test
-    fun theWayBackIsLabelledForAScreenReader() {
+    fun theWayBackIsAnArrowThatAScreenReaderCanName() {
         showNotice()
 
-        compose.onNodeWithText(string(R.string.licence_notice_back_label)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.licence_notice_back_description)).assertIsDisplayed()
+        compose.onNodeWithText("Back").assertDoesNotExist()
     }
 
     @Test
