@@ -162,4 +162,4 @@ Session exported to: fixing_issue11.html
                                                                                                                                                                                                                                           
  Cost                                                                                                                                                                                                                                     
  Total: $0.285                                                                                                                                                                                                                            
- Cache Re-billed: $0.006 (257,212 tokens, 2 misses)  
+ Cache Re-billed: $0.006 (257,212 tokens, 2 misses)  s

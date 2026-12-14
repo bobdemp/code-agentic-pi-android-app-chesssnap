@@ -41,9 +41,19 @@ _Avoid_: invalid board, broken position, error state
 ### Reading the picture
 
 **Scan**:
-One photograph or gallery image chosen by the owner, and the read of a Position from it. A Scan is read
-again, inside an adjusted Outline, without becoming a different Scan.
+One photograph, gallery image or screenshot chosen by the owner, and the read of a Position from it. A
+Scan is read again, inside an adjusted Outline, without becoming a different Scan.
 _Avoid_: capture, shot, upload, import
+
+**Physical board**:
+A Board whose pieces stand on a table, as a camera or a gallery image saw them: three-dimensional pieces
+that can lean, overlap or stand behind one another.
+_Avoid_: real board, wooden board, camera board
+
+**Digital board**:
+A Board drawn by a chess app or site, arriving as a screenshot: flat, upright, with no perspective and no
+overlap.
+_Avoid_: online board, screen board, virtual board
 
 **Recogniser**:
 The component that turns a Scan into a Recognition result. Everything about boards, squares and pieces passes through it, so the rest of the app never knows how a position was read.
