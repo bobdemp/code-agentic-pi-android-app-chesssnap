@@ -445,3 +445,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.185
+
+## #39 — The accuracy report states the owner's bar, for photographs and screenshots alike (issue-39-the-accuracy-report-states-the-owner-s-bar-for-photographs-a, 2026-12-14T19-48-43Z)
+
+Session exported to: ignore_files/issue-39-the-accuracy-report-states-the-owner-s-bar-for-photographs-a-2026-12-14T19-48-43Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261214T183447Z-82917/issue-39/sessions/2026-12-14T19-31-35-148Z_issue-39-20261214T183447Z-82917.jsonl
+ID: issue-39-20261214T183447Z-82917
+
+Messages
+Total: 172
+User: 1
+Assistant: 77
+Tools: 93 calls, 93 results
+
+Tokens
+Input: 10228683
+  Cached: 10012416 (97.9%)
+  Uncached: 216267
+Output: 65611
+Total: 10294294
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.084
