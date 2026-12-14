@@ -1,5 +1,29 @@
 # Info
 
+```
+scripts/build-local.sh debug 
+```
+
+```
+. .env
+cd app
+./gradlew --stop
+./gradlew clean
+./gradlew assembleDebug
+./gradlew test            # the planning module's JVM tests — the whole suite
+./gradlew :planning:test
+./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease # app/build/outputs/apk/release/app-release.apk — signed                                                                                                                                                                     
+```
+
+Run it
+
+```
+emulator -avd <api-37-avd> &
+adb wait-for-device
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.chesssnap/.MainActivity
+```
 
 ---------------------------------------------------------------------------------------------------------------------------
 
