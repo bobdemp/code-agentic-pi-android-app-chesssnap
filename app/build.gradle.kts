@@ -210,6 +210,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("licence.notice.dir", layout.projectDirectory.dir("docs").asFile.absolutePath)
     // ExamplePhotoTest reads the photograph issue #29 named, from the repository root.
     systemProperty("example.pics.dir", rootProject.file("example_pics").absolutePath)
+    // The real-pipeline report renders a flat Digital board from the artwork the app ships.
+    systemProperty("board.art.dir", layout.projectDirectory.dir("src/main/res/drawable-nodpi").asFile.absolutePath)
 }
 
 /**

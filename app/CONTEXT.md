@@ -115,7 +115,10 @@ What the editor will put on the next square tapped: one of the twelve pieces, th
 _Avoid_: tool, mode, cursor, selection
 
 **Fixture board**:
-A photograph of a real board whose Position is known, kept in the repository to measure how accurately the Recogniser reads. Accuracy is measured on these, and it is a number we report, not a test that fails a build.
+A board whose Position is known, kept in the repository to measure how accurately the Recogniser reads:
+a photograph of a real board, or a Digital board. Photographs and Digital boards are scored by the same
+rules in the same report. Accuracy is reported, and the per-fixture floors sit below the measured values
+so a regression fails without ordinary classifier variation doing so; the owner's bar is never a build gate.
 _Avoid_: test image, sample, dataset
 
 ### Getting it out

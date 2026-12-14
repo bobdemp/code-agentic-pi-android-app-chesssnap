@@ -1,6 +1,7 @@
 package com.chesssnap.recognition
 
 import com.chesssnap.core.Color
+import com.chesssnap.core.Fen
 import com.chesssnap.core.Piece
 import com.chesssnap.core.PieceType
 import com.chesssnap.core.Square
@@ -15,8 +16,9 @@ import kotlin.test.assertTrue
  *
  * The fixture boards are the agreement. The spike measured what this pipeline reads on them (#6), so the
  * numbers asserted here are the spike's own, one per fixture: a change that reads less of a fixture than
- * the measured pipeline did is a regression, and the table is printed and written to
- * `build/recogniser/fixtures.md` so a reader can compare it with `tools/recogniser-spike/README.md`.
+ * the measured pipeline did is a regression. The report is printed and written to
+ * `build/recogniser/fixtures.md`, where photographs and a Digital board share one table and one set of
+ * columns, and the worst board and the owner's bar are reported lines rather than gates.
  *
  * The weights are committed (ADR-0010), so every test here runs on every machine: a checkout that has
  * lost them fails rather than quietly skipping the measurement. The tests that need no model — a photo
@@ -42,81 +44,102 @@ class RealBoardRecogniserTest {
     }
 
     @Test
-    fun `every fixture reads to a Board Read at the accuracy the spike measured`() {
+    fun `every board reads to a Board Read, and the report states every board's accuracy`() {
         val reader = recogniser()
         try {
-            readEveryFixture(reader)
+            readEveryBoard(reader)
         } finally {
             reader.close()
         }
     }
 
-    private fun readEveryFixture(reader: RealBoardRecogniser) {
-        val table = mutableListOf(
-            "| Fixture | Squares | Pieces | Empty | Unclear | Read |",
-            "|---|---|---|---|---|---|",
-        )
-        val totals = Totals()
+    private fun readEveryBoard(reader: RealBoardRecogniser) {
+        val boards = mutableListOf<BoardScore>()
+        val photographs = mutableListOf<Pair<SpikeFixtures.Fixture, BoardScore>>()
         val latencies = mutableListOf<Long>()
+        val report = AccuracyReport(boards)
 
-        for (fixture in SpikeFixtures.all) {
-            val started = System.nanoTime()
-            val result = reader.recognise(Scan(fixture.file.readBytes()))
-            val millis = (System.nanoTime() - started) / 1_000_000
-            val read = assertIs<RecognitionResult.BoardRead>(result, "${fixture.name} was not read as a board")
-            assertEquals(64, read.squares.size, "${fixture.name} read ${read.squares.size} squares")
-            assertEquals(Orientation.WHITE_AT_BOTTOM, read.orientation)
-            assertQuadInsidePhoto(read.quad, fixture.name)
+        try {
+            for (fixture in SpikeFixtures.all) {
+                val scan = Scan(fixture.file.readBytes())
+                val started = System.nanoTime()
+                val result = reader.recognise(scan)
+                val millis = (System.nanoTime() - started) / 1_000_000
+                val read = assertIs<RecognitionResult.BoardRead>(result, "${fixture.name} was not read as a board")
+                assertEquals(64, read.squares.size, "${fixture.name} read ${read.squares.size} squares")
+                assertEquals(Orientation.WHITE_AT_BOTTOM, read.orientation)
+                assertQuadInsidePhoto(read.quad, fixture.name)
 
-            latencies += millis
-            val scored = score(read, fixture, millis)
-            totals.add(scored)
-            val measured = MEASURED.getValue(fixture.name)
-            assertTrue(
-                scored.squares >= measured.squares,
-                "${fixture.name} read ${scored.squares} squares; the spike measured ${measured.squares}",
-            )
-            assertTrue(
-                scored.pieces >= measured.pieces,
-                "${fixture.name} named ${scored.pieces} of ${scored.piecesOf} pieces; the spike measured " +
-                    "${measured.pieces}",
-            )
-            assertTrue(
-                scored.empty >= measured.empty,
-                "${fixture.name} read ${scored.empty} of ${scored.emptyOf} empty squares; the spike measured " +
-                    "${measured.empty}",
-            )
-            table += "| ${fixture.name} | ${scored.squares}/64 | ${scored.pieces}/${scored.piecesOf} | " +
-                "${scored.empty}/${scored.emptyOf} | ${UnclearSquares.count(read.squares)} | ${scored.millis} ms |"
+                latencies += millis
+                val scored = BoardScore.of(fixture.name, BoardKind.PHOTOGRAPH, fixture.expected, read, millis)
+                photographs += fixture to scored
+                boards += scored
+            }
+
+            boards += readDigitalBoard(reader)
+        } finally {
+            // Written even when a board was not read, so a red run hands over every row it got. The floors
+            // are asserted after it, and the owner's bar is only a line in the report: neither the table
+            // nor the bar fails this test.
+            println(report.text())
+            report.writeTo(File("build/recogniser/fixtures.md"))
         }
 
-        table += ""
-        table += "| Measured here | Squares | Pieces | Empty | Median read |"
-        table += "|---|---|---|---|---|"
-        table += "| $SPIKE_PIPELINE vs the spike's ${totals.squaresOf}/${totals.piecesOf} pieces | " +
-            "${totals.squares}/${64 * SpikeFixtures.all.size} | ${totals.pieces}/${totals.piecesOf} | " +
-            "${totals.empty}/${totals.emptyOf} | ${latencies.sorted()[latencies.size / 2]} ms |"
+        val written = File("build/recogniser/fixtures.md").readText()
+        assertTrue(
+            written.contains("| app-digital-board-empty.jpg | digital board |"),
+            "the report must score the Digital board by the photographs' columns:\n$written",
+        )
+        assertTrue(written.contains("**Worst board:**"), "the report states the worst board:\n$written")
+        assertTrue(
+            written.contains("**The owner's bar:** at least 94% of squares right"),
+            "the report states the owner's bar:\n$written",
+        )
+
+        for ((fixture, scored) in photographs) {
+            val measured = MEASURED.getValue(fixture.name)
+            assertTrue(
+                scored.squaresRight >= measured.squares,
+                "${fixture.name} read ${scored.squaresRight} squares; the spike measured ${measured.squares}",
+            )
+            assertTrue(
+                scored.piecesRight >= measured.pieces,
+                "${fixture.name} named ${scored.piecesRight} of ${scored.piecesTotal} pieces; the spike " +
+                    "measured ${measured.pieces}",
+            )
+            assertTrue(
+                scored.emptyRight >= measured.empty,
+                "${fixture.name} read ${scored.emptyRight} of ${scored.emptyTotal} empty squares; the spike " +
+                    "measured ${measured.empty}",
+            )
+        }
 
         // The spike accepted a median scan of about three seconds on a CPU (its README's latency table).
         // This runs the same pipeline on this machine's CPU, so it is a regression gate on the same order
         // of magnitude, not a phone benchmark: the instrumented test records what a device does.
         val median = latencies.sorted()[latencies.size / 2]
         assertTrue(median < LATENCY_CEILING_MILLIS, "the median scan took $median ms")
+    }
 
-        val report = table.joinToString("\n")
-        println(report)
-        File("build/recogniser").mkdirs()
-        File("build/recogniser/fixtures.md").writeText(
-            listOf(
-                "# Recogniser on the fixture boards",
-                "",
-                "Read through `RealBoardRecogniser`, scored against each fixture's expected Position with " +
-                    "`chess-core`. The spike's measured numbers are in `tools/recogniser-spike/README.md`; " +
-                    "the assertion behind this table is that no fixture reads worse than it did there.",
-                "",
-                report,
-                "",
-            ).joinToString("\n"),
+    private fun readDigitalBoard(reader: RealBoardRecogniser): BoardScore {
+        val scan = DigitalBoards.empty()
+        val started = System.nanoTime()
+        val result = reader.recognise(scan)
+        val millis = (System.nanoTime() - started) / 1_000_000
+        val read = assertIs<RecognitionResult.BoardRead>(result, "the Digital board was not read as a board")
+        assertEquals(64, read.squares.size, "the Digital board read ${read.squares.size} squares")
+        assertEquals(Orientation.WHITE_AT_BOTTOM, read.orientation)
+        assertQuadInsidePhoto(read.quad, "app-digital-board-empty.jpg")
+        assertTrue(
+            read.squares.values.all { it.piece == null },
+            "an empty Digital board has no pieces, was ${read.pieces}",
+        )
+        return BoardScore.of(
+            board = "app-digital-board-empty.jpg",
+            kind = BoardKind.DIGITAL,
+            expected = Fen.parse(EMPTY_FEN),
+            read = read,
+            millis = millis,
         )
     }
 
@@ -252,59 +275,9 @@ class RealBoardRecogniserTest {
         }
     }
 
-    private fun score(read: RecognitionResult.BoardRead, fixture: SpikeFixtures.Fixture, millis: Long): Scored {
-        var squares = 0
-        var pieces = 0
-        var piecesOf = 0
-        var empty = 0
-        var emptyOf = 0
-        for (rank in 0..7) {
-            for (file in 0..7) {
-                val square = Square(file, rank)
-                val expected = fixture.expected.pieces[square]
-                val actual = read.squares.getValue(square).piece
-                if (expected == actual) squares++
-                if (expected == null) {
-                    emptyOf++
-                    if (actual == null) empty++
-                } else {
-                    piecesOf++
-                    if (expected == actual) pieces++
-                }
-            }
-        }
-        return Scored(squares, pieces, piecesOf, empty, emptyOf, millis)
-    }
-
-    private class Scored(
-        val squares: Int,
-        val pieces: Int,
-        val piecesOf: Int,
-        val empty: Int,
-        val emptyOf: Int,
-        val millis: Long,
-    )
-
-    private class Totals {
-        var squares = 0
-        var squaresOf = 0
-        var pieces = 0
-        var piecesOf = 0
-        var empty = 0
-        var emptyOf = 0
-
-        fun add(scored: Scored) {
-            squares += scored.squares
-            squaresOf += 64
-            pieces += scored.pieces
-            piecesOf += scored.piecesOf
-            empty += scored.empty
-            emptyOf += scored.emptyOf
-        }
-    }
-
     private companion object {
-        const val SPIKE_PIPELINE = "zochess classifier, chesscog occupancy"
+        /** The empty board a Digital board's squares are scored against. */
+        const val EMPTY_FEN = "8/8/8/8/8/8/8/8 w - - 0 1"
 
         /**
          * How slow the median scan may be before this fails.
