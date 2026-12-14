@@ -57,6 +57,7 @@ warps.
 - **`ExamplePhotoTest` is the Issue's own acceptance.** It reads `example_pics/ChessBoard1.jpeg` through
   the real pipeline inside the playing surface's four corners, asserts that outline is not the one the
   automatic geometry found, and requires at least 16 of the photo's 26 pieces to be named. The measured
-  read is 18; the automatic read, which lands on the photo frame, names 14. Like every test that needs
-  a model, it stands down when the checkout has no weights, so CI without them would not catch a broken
-  adjusted read — the same gap ADR-0010 records for the fixture pipeline.
+  read is 18; the automatic read, which lands on the photo frame, names 14. *(Amended 2026-12-14: "it
+  stands down when the checkout has no weights, so CI without them would not catch a broken adjusted
+  read" no longer holds — the weights are committed, so the test runs and fails rather than standing
+  down, and CI's pull-request lane runs it. See ADR-0010's amendment.)*

@@ -77,6 +77,11 @@ Two other bodies, same frame:
 All three bodies also offer **Adjust board** (ADR-0013) above their other actions: a Board Read starts
 from the outline it found, a failure from a tenth of the photo inset. It opens the adjustment below.
 
+A build that carries no recogniser weights says so on the Board Read body, above the photo: "Stand-in
+board: this build carries no recogniser weights, so this board is a stand-in rather than a read of your
+photo." It is the one state where the board on screen is not a reading, and it has to be visible where
+the read is checked, or a mis-provisioned APK looks like a recogniser that reads nothing (ADR-0010).
+
 ## 2a. Adjust board
 
 ```

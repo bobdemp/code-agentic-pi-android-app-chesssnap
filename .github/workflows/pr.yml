@@ -1,9 +1,15 @@
 name: PR fast lane
 
-# The merge gate: the local build script's tests, lint, the :chess-core JVM tests, a debug APK and the
-# Licence notice check, in about a minute.
+# The merge gate: the local build script's tests, lint, the :chess-core and :app JVM tests, a debug APK
+# and the Licence notice check, in about a minute and a half.
 # Instrumented tests deliberately stay out of this lane - an emulator on every pull request would
 # make merges depend on KVM - and run on `main` only (issue #11).
+#
+# `:app:testDebugUnitTest` is here for the recogniser's accuracy report: with the weights committed it
+# runs the real pipeline against every fixture board and the pinned example photo on every pull request,
+# rather than only on a machine that fetched the models, and the report is uploaded as an artifact.
+# `packageDebug` ends with `requireArmedDebugApk`, so the APK this lane uploads is proved to carry the
+# weights rather than assumed to.
 
 on:
   pull_request:
@@ -18,7 +24,8 @@ concurrency:
 jobs:
   validate:
     # Require this check ("PR fast lane / Lint, chess-core tests and debug APK") in branch
-    # protection so a failure here blocks the merge.
+    # protection so a failure here blocks the merge. The name is pinned there, so it stays as it is
+    # even though the job now runs the app's JVM tests too.
     name: Lint, chess-core tests and debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -64,8 +71,10 @@ jobs:
       # `android.builder.sdkDownload=false` in gradle.properties keeps it that way during the build.
       # checkLicenceNotice regenerates the notices from the graph this build resolves and fails when
       # the committed app/docs/THIRD-PARTY-NOTICES.md no longer matches it (ADR-0001).
+      # :app:testDebugUnitTest is the recogniser's real pipeline on the desktop natives: the fixtures and
+      # the example photo are read with the committed weights, and the accuracy report is written.
       - name: Lint, test and assemble
-        run: ./gradlew lint :chess-core:test :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
+        run: ./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -73,4 +82,16 @@ jobs:
           name: chesssnap-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
+
+      # The accuracy report the real-pipeline tests write. `always()` so a red run still hands over the
+      # report it got as far as writing; a green run always has one, because nothing stands down when a
+      # checkout has no weights — it fails instead.
+      - name: Upload the recogniser accuracy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recogniser-accuracy-report
+          path: app/build/recogniser/fixtures.md
+          if-no-files-found: warn
           retention-days: 7

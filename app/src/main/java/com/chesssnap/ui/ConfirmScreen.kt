@@ -51,12 +51,18 @@ import com.chesssnap.scan.turnedTo
  *
  * The top bar's arrow is the way back to the photo: the same place Retake goes, so a Scan that is not
  * the one wanted costs one press from any of the three bodies.
+ *
+ * [standInBoard] is the build's state, not the read's (ADR-0010): a build that carries no recogniser
+ * weights answers every Scan with the scripted board, and a Board Read has no field to say so
+ * (ADR-0007), so the screen says it in words over the board it shows — a mis-provisioned app must not
+ * look like a recogniser that reads nothing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmScreen(
     scan: Scan,
     result: RecognitionResult,
+    standInBoard: Boolean,
     onUseBoard: (RecognitionResult.BoardRead) -> Unit,
     onRetake: () -> Unit,
     onChooseAnother: () -> Unit,
@@ -107,6 +113,7 @@ fun ConfirmScreen(
                 is RecognitionResult.BoardRead -> BoardReadBody(
                     scan = scan,
                     board = result,
+                    standInBoard = standInBoard,
                     onUseBoard = onUseBoard,
                     onRetake = onRetake,
                     onAdjust = onAdjust,
@@ -178,6 +185,7 @@ private fun FailureBody(
 private fun BoardReadBody(
     scan: Scan,
     board: RecognitionResult.BoardRead,
+    standInBoard: Boolean,
     onUseBoard: (RecognitionResult.BoardRead) -> Unit,
     onRetake: () -> Unit,
     onAdjust: (BoardQuad) -> Unit,
@@ -195,6 +203,18 @@ private fun BoardReadBody(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Where the owner checks the read, so a build that read nothing says so here rather than
+        // nowhere: the board underneath is the fake's scripted one, and the owner has to know.
+        if (standInBoard) {
+            Text(
+                text = stringResource(R.string.confirm_stand_in_board_notice),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
         ScanBoardPhoto(scan = scan, board = shown, modifier = Modifier.fillMaxWidth().weight(1f))
 
         Spacer(Modifier.height(12.dp))

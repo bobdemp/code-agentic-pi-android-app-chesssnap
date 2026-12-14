@@ -34,14 +34,17 @@ import kotlinx.coroutines.launch
  * path through fakes, rather than stubbing CameraX, a permission dialog or a photo picker. The app
  * itself runs on the recogniser [com.chesssnap.recognition.boardRecogniser] picks — the real one when
  * the build carries its weights, the fake otherwise — and on CameraX for the camera, which is what
- * makes both routes work. [exportActions] is the matching boundary for Export: the clipboard and the
- * share sheet exactly as the app hands them to the operating system, so a device smoke test can
- * assert both payloads without a chooser on screen.
+ * makes both routes work. [standInBoard] is the build's own state rather than the read's: Confirm is
+ * told it once, so a build that carries no weights can say that the board it shows is a stand-in
+ * rather than a read (ADR-0010). [exportActions] is the matching boundary for Export: the clipboard
+ * and the share sheet exactly as the app hands them to the operating system, so a device smoke test
+ * can assert both payloads without a chooser on screen.
  */
 @Composable
 fun ChessSnapApp(
     recogniser: BoardRecogniser,
     cameraCapture: CameraCapture,
+    standInBoard: Boolean,
     modifier: Modifier = Modifier,
     galleryPicker: GalleryPicker = rememberGalleryPicker(),
     // Null rather than a default that reads the asset: the notice is parsed when the owner opens it,
@@ -125,6 +128,7 @@ fun ChessSnapApp(
                 ConfirmScreen(
                     scan = current.scan,
                     result = current.result,
+                    standInBoard = standInBoard,
                     onUseBoard = { board ->
                         editing = BoardEditorState.of(board)
                         showingExport = false

@@ -73,6 +73,7 @@ class ConfirmScreenTest {
     private fun showConfirm(
         result: RecognitionResult,
         scan: Scan = unreadablePhoto,
+        standInBoard: Boolean = false,
         onUseBoard: (RecognitionResult.BoardRead) -> Unit = {},
         onRetake: () -> Unit = {},
         onChooseAnother: () -> Unit = {},
@@ -83,6 +84,7 @@ class ConfirmScreenTest {
                 ConfirmScreen(
                     scan = scan,
                     result = result,
+                    standInBoard = standInBoard,
                     onUseBoard = onUseBoard,
                     onRetake = onRetake,
                     onChooseAnother = onChooseAnother,
@@ -184,6 +186,20 @@ class ConfirmScreenTest {
         // A square the read found empty gets no ghost, only its words.
         compose.onNodeWithTag(ghostPieceTag(Square.of("e4"))).assertDoesNotExist()
         compose.onNodeWithContentDescription(announced(Square.of("e4"), null)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aBuildThatCarriesNoWeightsSaysItsBoardIsAStandInRatherThanARead() {
+        showConfirm(recognised(ScriptedBoard.initialPosition), scan = photo, standInBoard = true)
+
+        compose.onNodeWithText(string(R.string.confirm_stand_in_board_notice)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aBuildThatCarriesItsWeightsDoesNotCallItsBoardAStandIn() {
+        showConfirm(recognised(ScriptedBoard.initialPosition), scan = photo)
+
+        compose.onNodeWithText(string(R.string.confirm_stand_in_board_notice)).assertDoesNotExist()
     }
 
     @Test

@@ -61,3 +61,27 @@ the notice, and it has to be answered by the owner before anyone arms a release 
   "readable board" is a clean distinction; "a board is there but unreadable" and "a large object that is
   not a board" are not distinguishable by contrast alone, and a photograph of a big non-board object
   therefore reads as unreadable rather than as no board. Both send the owner to the same next step.
+
+## Amendment (2026-12-14): the weights are committed files, and a build without them says so
+
+ADR-0015 answered the licence question this Decision left open — CC BY 4.0 training data is inside
+ADR-0001's envelope with attribution — so "weights are a build input, not a committed file" no longer
+has a reason. **Both weight files are committed** at `tools/recogniser-spike/models/`, where
+`syncRecogniserModels` finds them without anyone fetching anything, and the Licence notice records each
+file's provenance and the CC BY 4.0 attribution its training data requires.
+
+What stays as it was: the SHA-256 pins in `model-pins.tsv` and the refusal of a file that does not match
+them, the copy into `assets/models/`, `-Pchesssnap.models.dir=` as the way to point a build elsewhere,
+and `assembleRelease`'s refusal to build without them. What is added is the proof, and the words:
+
+- `requireArmedDebugApk` reads the packaged debug APK and fails the build if either pinned file is not at
+  `assets/models/` in it. The debug APK is the one CI hands out, so "the APK clients install is armed"
+  is now a fact the build checks rather than one a human confirms.
+- A build that somehow carries no weights is no longer silent. It still answers Scans with
+  `FakeBoardRecogniser`'s scripted board, and Confirm says on screen that the board is a stand-in rather
+  than a read, so a mis-provisioned build cannot be mistaken for a recogniser that reads nothing. The
+  seam is untouched: `standInBoard` is a fact about the build, passed down to the screen, and there is no
+  fourth Recognition result and no provenance field on a Board Read (ADR-0007).
+- The real-pipeline tests no longer stand down when a checkout has no weights: they fail, because a
+  checkout without them is broken rather than merely unarmed. CI's pull-request lane runs the app's JVM
+  tests, so the accuracy report is written on every run instead of only on a machine that fetched models.

@@ -6,9 +6,9 @@ import com.chesssnap.core.Fen
 import com.chesssnap.core.Square
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.opencv.core.Mat
@@ -28,27 +28,38 @@ import org.opencv.imgproc.Imgproc
  * than asserted tightly — a phone and an emulator are not the same CPU — but the accuracy floors are the
  * spike's measured numbers, as in `RealBoardRecogniserTest`.
  *
- * The weights and the fixtures are build inputs, not committed files (ADR-0010): a build without them
- * stands this test down rather than failing it, and the coordinates of that are in `app/build.gradle.kts`.
+ * The weights are committed and the fixtures are a build input (ADR-0010), so this APK is armed by
+ * construction: `theApkCarriesTheRecognisersWeights` asserts that at the seam the app uses, and the two
+ * pipeline tests below then read for real rather than standing down.
  */
 @RunWith(AndroidJUnit4::class)
 class RealBoardRecogniserDeviceTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
-    /** The app under test's assets: the recogniser's weights, when the build carried them. */
+    /** The app under test's assets: the recogniser's committed weights. */
     private val appAssets = instrumentation.targetContext.assets
 
     /** This test APK's assets: the spike's fixture photographs, put there by the build. */
     private val fixtureAssets = instrumentation.context.assets
 
     @Test
+    fun theApkCarriesTheRecognisersWeights() {
+        val app = boardRecogniser(appAssets)
+
+        assertFalse(
+            "this APK carries no recogniser weights, so every Scan it answers is the scripted board",
+            app.standInBoard,
+        )
+        assertNotEquals("the real recogniser", FakeBoardRecogniser::class, app.recogniser::class)
+    }
+
+    @Test
     fun theAppsOwnRecogniserReadsEveryFixtureBoardAtTheSpikesAccuracy() {
-        assumeTrue("this build carries no recogniser weights", weightsShip())
         val manifest = JSONObject(fixtureAssets.open("fixtures/manifest.json").use { it.readBytes().decodeToString() })
         val fixtures = manifest.getJSONArray("fixtures")
 
-        val recogniser = boardRecogniser(appAssets)
+        val recogniser = boardRecogniser(appAssets).recogniser
         try {
             // The app's own recogniser, not the stand-in: this is what a Scan in the app goes through.
             assertNotEquals(recogniser::class, FakeBoardRecogniser::class)
@@ -106,10 +117,8 @@ class RealBoardRecogniserDeviceTest {
 
     @Test
     fun theAppTellsAPhotoWithNoBoardFromOneItCannotRead() {
-        assumeTrue("this build carries no recogniser weights", weightsShip())
-        val recogniser = boardRecogniser(appAssets)
+        val recogniser = boardRecogniser(appAssets).recogniser
         try {
-            assertNotEquals(recogniser::class, FakeBoardRecogniser::class)
 
             // The table a board stands on: a quarter of the e4 fixture, enlarged to a phone photo's size.
             // The JVM twin of both derivations is `SpikePhotos`, and they are the same recipe.
@@ -141,10 +150,6 @@ class RealBoardRecogniserDeviceTest {
     private fun closeQuietly(recogniser: BoardRecogniser) {
         (recogniser as? AutoCloseable)?.close()
     }
-
-    /** Whether the APK this test runs against has the recogniser's two weight files. */
-    private fun weightsShip(): Boolean =
-        appAssets.list(RecogniserWeights.ASSET_DIRECTORY)?.any { it.endsWith(".onnx") } == true
 
     private fun Mat.asJpeg(): ByteArray {
         val encoded = MatOfByte()

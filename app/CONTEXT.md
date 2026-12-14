@@ -60,7 +60,7 @@ The component that turns a Scan into a Recognition result. Everything about boar
 _Avoid_: detector, model, ML, classifier, engine
 
 **Weights**:
-The model files a build supplies to the Recogniser, and the only model files the app has: one decides whether a square holds a piece at all, the other names the piece. Their provenance, the licence of the data that trained them and their pins are in the Licence notice, and they are not committed to this repository.
+The files the Recogniser reads squares with, and the only ones the app has: one decides whether a square holds a piece at all, the other names the piece. Both are committed to this repository, so every build carries them into its APK; their provenance, the licence of the data that trained them, their CC BY attribution and their pins are in the Licence notice.
 _Avoid_: model, checkpoint, ML files, assets
 
 **Classifier**:
@@ -72,8 +72,12 @@ What a Scan produced. It is one of three things: **No Board Found** (no chessboa
 _Avoid_: prediction, inference, output
 
 **Board Read**:
-A successful recognition: a piece or an empty square for each of the 64 squares, a per-square **Confidence**, and the **Orientation** the board was read in.
+A successful recognition: a piece or an empty square for each of the 64 squares, a per-square **Confidence**, and the **Orientation** the board was read in. A Board Read carries no provenance: whether it was read from the photo or scripted by a build with no Weights is a fact about the build, and the screens are told it rather than reading it off the result.
 _Avoid_: success, match, hit
+
+**Stand-in board**:
+The board a build with no Weights answers every Scan with: scripted, never read from the photo. Confirm says on screen that what it shows is a stand-in rather than a read, so a mis-provisioned build is visible instead of looking like a Recogniser that reads nothing.
+_Avoid_: fake board, dummy board, placeholder, sample board
 
 **Confidence**:
 How sure the Recogniser is about one square. It never gates anything on its own; it points the owner at the squares most likely to be wrong.

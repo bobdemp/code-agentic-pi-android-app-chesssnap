@@ -33,10 +33,11 @@ import org.junit.runner.RunWith
  *
  * This is the smoke path `main` runs on an emulator (issue #12). It runs the app's own composition,
  * [ChessSnapApp], on a real Activity rather than launching [com.chesssnap.MainActivity]: the shipped
- * gallery picker is a system photo picker no test can drive, and the shipped Recogniser needs weights
- * a CI build does not carry. Both are the app's existing seams, and [ChessSnapApp] is what
- * [com.chesssnap.MainActivity] itself composes, so what runs here is the same path a phone runs: only
- * the two inputs are scripted. The camera is scripted unavailable because this is the gallery route;
+ * gallery picker is a system photo picker no test can drive, and reading the fixture photograph with
+ * the real Recogniser would make a red smoke path depend on classification accuracy. Both are the app's
+ * existing seams, and [ChessSnapApp] is what [com.chesssnap.MainActivity] itself composes, so what runs
+ * here is the same path a phone runs: only the two inputs are scripted, and `standInBoard` is set
+ * because the scripted board is a stand-in (ADR-0010). The camera is scripted unavailable because this is the gallery route;
  * the live camera is its own hardware-shaped concern (ADR-0008), not this path. The fixture
  * photograph is a real JPEG from the instrumented APK's assets, and the share intent is asserted at
  * [ExportActions]'s boundary to the operating system, where `ExportScreenTest` asserts it too.
@@ -94,6 +95,8 @@ class SmokePathTest {
                 ChessSnapApp(
                     recogniser = recogniser,
                     cameraCapture = ScriptedCamera(CameraState.Unavailable),
+                    // Scripted rather than read: this board is a stand-in, and Confirm says so.
+                    standInBoard = true,
                     galleryPicker = gallery,
                     exportActions = exportActions,
                 )

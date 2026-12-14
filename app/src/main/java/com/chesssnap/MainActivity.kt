@@ -23,11 +23,14 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             ChessSnapTheme {
+                // One seam, one recogniser (ADR-0005): the real one when this build carries its
+                // weights, the fake when it does not (ADR-0010). The screens are told which, so a build
+                // without weights says on Confirm that its board is a stand-in rather than a read.
+                val appRecogniser = remember { boardRecogniser(applicationContext.assets) }
                 ChessSnapApp(
-                    // One seam, one recogniser (ADR-0005): the real one when this build carries its
-                    // weights, the fake when it does not. Nothing above it knows which (ADR-0010).
-                    recogniser = remember { boardRecogniser(applicationContext.assets) },
+                    recogniser = appRecogniser.recogniser,
                     cameraCapture = rememberCameraCapture(),
+                    standInBoard = appRecogniser.standInBoard,
                 )
             }
         }
