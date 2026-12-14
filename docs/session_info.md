@@ -417,3 +417,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.113
+
+## #38 — Weights ship with every build, and a weightless build says so (issue-38-weights-ship-with-every-build-and-a-weightless-build-says-so, 2026-12-14T19-31-31Z)
+
+Session exported to: ignore_files/issue-38-weights-ship-with-every-build-and-a-weightless-build-says-so-2026-12-14T19-31-31Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261214T183447Z-82917/issue-38/sessions/2026-12-14T18-59-48-936Z_issue-38-20261214T183447Z-82917.jsonl
+ID: issue-38-20261214T183447Z-82917
+
+Messages
+Total: 356
+User: 1
+Assistant: 167
+Tools: 187 calls, 187 results
+
+Tokens
+Input: 25699217
+  Cached: 25414400 (98.9%)
+  Uncached: 284817
+Output: 95075
+Total: 25794292
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.185
