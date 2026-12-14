@@ -389,3 +389,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.080
+
+## #37 — Ghost pieces on the Looks right? screen (issue-37-ghost-pieces-on-the-looks-right-screen, 2026-12-14T18-59-44Z)
+
+Session exported to: ignore_files/issue-37-ghost-pieces-on-the-looks-right-screen-2026-12-14T18-59-44Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261214T183447Z-82917/issue-37/sessions/2026-12-14T18-34-59-335Z_issue-37-20261214T183447Z-82917.jsonl
+ID: issue-37-20261214T183447Z-82917
+
+Messages
+Total: 246
+User: 1
+Assistant: 114
+Tools: 130 calls, 130 results
+
+Tokens
+Input: 14169039
+  Cached: 13916160 (98.2%)
+  Uncached: 252879
+Output: 91874
+Total: 14260913
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.113
