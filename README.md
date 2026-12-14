@@ -42,10 +42,10 @@ The `:app` tests come in two kinds. The instrumented ones (`:app:connectedDebugA
 screens and the real recogniser, so they need a running emulator; they need no camera hardware, because
 the camera is a seam, like the gallery, and the tests script each of its states. The JVM ones
 (`:app:testDebugUnitTest`) run the seam, the fake, the Scan→Confirm path, and the whole OpenCV/ONNX
-pipeline against the fixture photographs — the weights are committed, so nothing stands down — in
-seconds, using the desktop builds of the same two native libraries the app ships. The pull-request
-lane runs the JVM ones on every pull request; the main lane runs the instrumented ones on an
-emulator, below.
+pipeline against the fixture boards — photographs and a Digital board drawn from the app's own artwork —
+in seconds, using the desktop builds of the same two native libraries the app ships. The weights are
+committed, so nothing stands down. The pull-request lane runs the JVM ones on every pull request; the
+main lane runs the instrumented ones on an emulator, below.
 
 The committed wrapper pins Gradle 9.8.2. The build also turns on Gradle's configuration cache
 (`org.gradle.configuration-cache=true` in `gradle.properties`), so a repeated invocation reuses the
@@ -207,8 +207,12 @@ job now runs the app's tests too.
 `:app:testDebugUnitTest` is what makes the recogniser's accuracy report a per-pull-request fact: the
 weights are committed, so the real pipeline reads every fixture board and the pinned example photo on
 the runner's own CPU, writes `app/build/recogniser/fixtures.md`, and CI uploads that report as an
-artefact. The tests fail rather than standing down when a checkout has no weights, because such a
-checkout is broken rather than merely unarmed.
+artefact. Each row names the board's kind — photograph or Digital board — and gives its square accuracy
+as n/64 and a percentage, the pieces and empty squares right, the unclear and wrong-square counts,
+whether the board was exactly right, and the latency. Below the table the report states the worst
+board's wrong-square count and the owner's bar — at least 94% of squares right, no more than two wrong
+squares on any one board — as reported lines, never as a build gate. The tests fail rather than standing
+down when a checkout has no weights, because such a checkout is broken rather than merely unarmed.
 
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
 merges depend on KVM. They run on `main` only, as the next section describes, and they too read with the
