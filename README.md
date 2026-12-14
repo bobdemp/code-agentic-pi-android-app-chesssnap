@@ -46,7 +46,13 @@ weights present — the whole OpenCV/ONNX pipeline against the fixture photograp
 desktop builds of the same two native libraries the app ships. The pull-request lane runs neither;
 the main lane runs the instrumented ones on an emulator, below.
 
-The committed wrapper pins Gradle 9.8.2.
+The committed wrapper pins Gradle 9.8.2. The build also turns on Gradle's configuration cache
+(`org.gradle.configuration-cache=true` in `gradle.properties`), so a repeated invocation reuses the
+configured build instead of configuring it again; `org.gradle.configuration-cache.problems=fail` makes
+a task that captures the build fail instead of quietly dropping the cache. The one exception is
+`:app:licenceComponents`, which resolves the release classpath and reads each shipped module's POM at
+execution time; it declares itself not compatible, so a build that includes `checkLicenceNotice` runs
+without the cache and every other task keeps it.
 
 ## Release builds
 

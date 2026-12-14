@@ -487,6 +487,14 @@ val licenceComponents = tasks.register("licenceComponents") {
     group = "documentation"
     description = "Writes the resolved :app release runtime classpath, with licences, as TSV."
 
+    // Its work is to resolve the release classpath and read every shipped module's POM at execution
+    // time, which a configured build cannot carry (a Configuration is not serializable). Declaring
+    // that here keeps the notice check working: Gradle runs a build including this task without the
+    // configuration cache, where every other task in the build is compatible with it.
+    notCompatibleWithConfigurationCache(
+        "It resolves the release runtime classpath and reads each module's POM at execution time.",
+    )
+
     doLast {
         val destination = layout.buildDirectory.file("licence-notice/components.tsv").get().asFile
         val artifacts = configurations.getByName("releaseRuntimeClasspath")
