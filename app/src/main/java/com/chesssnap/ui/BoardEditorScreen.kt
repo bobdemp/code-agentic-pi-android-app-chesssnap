@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -36,8 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -196,7 +200,14 @@ fun BoardEditorScreen(
     }
 }
 
-/** The board with its coordinates: files along the top and bottom, ranks down both sides. */
+/**
+ * The board with its coordinates: files along the top and bottom, ranks down both sides, all inside
+ * the deep blue frame the reference board wears (ADR-0014).
+ *
+ * The frame is what the board is, not decoration around it: the coordinates sit on it the way the
+ * reference prints its own, and the room the board gets is the frame's inside rather than the
+ * screen's whole width.
+ */
 @Composable
 private fun BoardWithCoordinates(
     state: BoardEditorState,
@@ -204,10 +215,16 @@ private fun BoardWithCoordinates(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
-        val side = minOf(maxWidth - CoordinateSize * 2, maxHeight - CoordinateSize * 2)
-            .coerceAtLeast(0.dp)
+        val frame = CoordinateSize * 2 + BoardFramePadding * 2
+        val side = minOf(maxWidth - frame, maxHeight - frame).coerceAtLeast(0.dp)
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier
+                .background(BoardFrameBrush, BoardFrameShape)
+                .border(1.dp, BoardFrameEdge, BoardFrameShape)
+                .padding(BoardFramePadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             FileCoordinates(state.orientation, side)
             Row {
                 RankCoordinates(state.orientation, side)
@@ -240,7 +257,12 @@ private fun RankCoordinates(orientation: Orientation, side: Dp) {
 @Composable
 private fun CoordinateLabel(text: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-        Text(text = text, style = MaterialTheme.typography.labelSmall)
+        Text(
+            text = text,
+            color = BoardCoordinateInk,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -252,13 +274,8 @@ private fun BoardGrid(
     side: Dp,
 ) {
     val unclear = remember(state.confidence) { state.unclearSquares.toSet() }
-    val shape = RoundedCornerShape(2.dp)
 
-    Column(
-        modifier = Modifier
-            .size(side)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape),
-    ) {
+    Column(modifier = Modifier.size(side)) {
         for (row in 0..7) {
             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 for (column in 0..7) {
@@ -266,7 +283,7 @@ private fun BoardGrid(
                     SquareCell(
                         square = square,
                         state = state,
-                        light = (row + column) % 2 == 0,
+                        light = isLightTile(row, column),
                         unclear = square in unclear,
                         onStateChange = onStateChange,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -293,6 +310,9 @@ private fun SquareCell(
     val piece = state.position.pieceAt(square)
     val description = if (unclear) unclearSquareDescription(square, piece) else squareDescription(square, piece)
     val isSelected = state.selected == square
+    // A deep blue reads on a light tile and the board's cyan on a dark one, so a selected square is
+    // visible whichever colour it landed on.
+    val selectionInk = if (light) BoardSelectionOnLight else BoardSelectionOnDark
     // What a tap will do, said to a screen reader before it is made: the brush decides it.
     val tapAction = stringResource(
         when (state.brush) {
@@ -301,12 +321,6 @@ private fun SquareCell(
             is Brush.Placing -> R.string.editor_square_place_action
         },
     )
-    val selection = if (isSelected) {
-        Modifier.border(2.dp, MaterialTheme.colorScheme.primary)
-    } else {
-        Modifier
-    }
-
     // Where the piece is being dragged to, in pixels from where it stood: the piece follows the finger
     // so the owner can see what a drag is about to do before letting go.
     var drag by remember(square) { mutableStateOf(Offset.Zero) }
@@ -315,8 +329,6 @@ private fun SquareCell(
     Box(
         modifier = modifier
             .onSizeChanged { squareSize = it.width }
-            .background(if (light) BoardLightSquare else BoardDarkSquare)
-            .then(selection)
             .combinedClickable(
                 onClick = { onStateChange(state.tap(square)) },
                 onLongClick = { onStateChange(state.clear(square)) },
@@ -351,26 +363,46 @@ private fun SquareCell(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = pieceGlyph(piece),
-            color = BoardPieceInk,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier
-                .offset { IntOffset(drag.x.roundToInt(), drag.y.roundToInt()) }
-                // The glyph is decoration: a screen reader hears the square once, as words.
-                .clearAndSetSemantics {},
-        )
+        BoardTileImage(light = light, modifier = Modifier.matchParentSize())
+
+        // A wash under the piece as well as a border around it: a border alone is lost against the
+        // tile's own blue bevel, and the owner has to see which square the brush is pointed at.
+        if (isSelected) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(selectionInk.copy(alpha = 0.18f)),
+            )
+        }
+
+        piece?.let { occupant ->
+            PieceImage(
+                piece = occupant,
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset { IntOffset(drag.x.roundToInt(), drag.y.roundToInt()) },
+            )
+        }
 
         if (unclear) {
             Text(
                 text = stringResource(R.string.editor_unclear_marker),
                 color = BoardUnclearInk,
                 style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(2.dp)
+                    .background(BoardUnclearBadge, CircleShape)
+                    .border(1.dp, BoardUnclearInk, CircleShape)
+                    .padding(horizontal = 3.dp, vertical = 1.dp)
                     .clearAndSetSemantics {},
             )
+        }
+
+        // Drawn over the tile and the piece: a selection border behind either would be invisible.
+        if (isSelected) {
+            Box(Modifier.matchParentSize().border(2.dp, selectionInk))
         }
     }
 }
@@ -481,25 +513,36 @@ private fun PaletteEntry(
 ) {
     val description = palettePieceDescription(piece)
     val shape = RoundedCornerShape(6.dp)
+    // The entry's square is chosen below for the piece's contrast; the selection border follows it.
+    val selectionInk = if (piece.color == PieceColor.BLACK) {
+        BoardSelectionOnLight
+    } else {
+        BoardSelectionOnDark
+    }
 
     Box(
         modifier = modifier
             .height(PaletteEntryHeight)
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                shape = shape,
-            )
+            .clip(shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = pieceGlyph(piece),
-            color = BoardPieceInk,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.clearAndSetSemantics {},
+        // A White piece reads on a dark square and a Black one on a light one, exactly as the board
+        // shows them; the entry is never a Black piece lost on a dark chip.
+        BoardTileImage(
+            light = piece.color == PieceColor.BLACK,
+            modifier = Modifier.matchParentSize(),
         )
+        PieceImage(
+            piece = piece,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+        )
+        if (selected) {
+            Box(Modifier.matchParentSize().border(2.dp, selectionInk, shape))
+        }
     }
 }
 
@@ -512,11 +555,9 @@ private fun EmptyBrushEntry(selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(PaletteEntryHeight)
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                shape = shape,
-            )
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -526,6 +567,9 @@ private fun EmptyBrushEntry(selected: Boolean, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.clearAndSetSemantics {},
         )
+        if (selected) {
+            Box(Modifier.matchParentSize().border(2.dp, BoardSelectionOnDark, shape))
+        }
     }
 }
 

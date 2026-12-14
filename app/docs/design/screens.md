@@ -1,9 +1,11 @@
 # ChessSnap — UI mocks (wireframes)
 
 Five screens, plus one adjustment that opens over Confirm, plus one legal record that is read rather
-than designed: the Licence notices screen (note under Export). These are structure, not styling:
-Material 3 will decide type, colour and elevation. Each screen is one composable and should be built to
-these wireframes; rendered screenshots for the client land in this directory once the shell exists.
+than designed: the Licence notices screen (note under Export). These are structure, not styling: the
+app has one look, taken from Chesspector's dark interface with the reference board's blue in place of
+its green, and the board itself wears the owner's artwork (ADR-0014). Each screen is one composable and
+should be built to these wireframes; rendered screenshots for the client land in this directory once
+the shell exists.
 
 ## 1. Capture
 
