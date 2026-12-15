@@ -90,10 +90,11 @@
     <string name="editor_palette_empty_description">Clear brush — tap a square to clear it, and keep tapping to clear more</string>
     <string name="editor_clear_board_label">Clear board</string>
     <string name="editor_clear_board_description">Clear board — empty every square</string>
-    <string name="editor_turn_with_white_label">White to move</string>
-    <string name="editor_turn_with_white_description">White to move — turn with Black instead</string>
-    <string name="editor_turn_with_black_label">Black to move</string>
-    <string name="editor_turn_with_black_description">Black to move — turn with White instead</string>
+    <string name="editor_side_to_move_label">Who\'s Turn</string>
+    <string name="editor_side_to_move_white_label">White</string>
+    <string name="editor_side_to_move_white_description">White to move — make White the side to move</string>
+    <string name="editor_side_to_move_black_label">Black</string>
+    <string name="editor_side_to_move_black_description">Black to move — make Black the side to move</string>
     <string name="editor_export_label">Export</string>
     <string name="editor_export_description">Export — copy or share this position as FEN or PGN</string>
 

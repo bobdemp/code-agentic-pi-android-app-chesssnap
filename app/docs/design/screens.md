@@ -132,8 +132,7 @@ so and leaves only Cancel.
 │   └─────────────────────────┘  │
 │    a  b  c  d  e  f  g  h      │
 │                                │
-│   [ Next unclear › ]  [ White  │
-│                        to move ]│
+│   Who's Turn [White][Black]  [ Next unclear › ]│
 ├────────────────────────────────┤
 │  Piece palette (sticky)        │
 │  ╭──╮╭──╮╭──╮╭──╮╭──╮╭──╮╭──╮ │
@@ -152,9 +151,12 @@ Gestures: tap a square then a palette piece to place it (sticky — repeated tap
 
 **Flip** looks at the same Position from the other side: the pieces move on screen and the file and rank
 coordinates change to name the squares the other way round, while the Position itself is untouched. Rotate is not offered here: on a board seen
-from above the two words mean one Correction, and one word is enough. **White to move** is the side to
-move, and pressing it turns with the other colour; the count of unclear squares is the only status text,
-so with every square settled the line carries just that button. **Clear** is the empty brush, and
+from above the two words mean one Correction, and one word is enough. **Who's Turn** declares the side to
+move as two choices, **White** and **Black**; the chosen one is outlined in the board's selection blue, so
+the declaration is the board's own colour rather than a button that turns underneath its label. **Next
+unclear** follows the side-to-move control in the status line, and the count of unclear squares sits under
+them; with every square settled the line carries that control alone. At a large system font the two
+controls wrap onto a second line rather than leaving the screen. **Clear** is the empty brush, and
 **Clear board** empties every square without touching the side to move or the Orientation. The palette
 is the only other action on the board: there is no Initial position reset and no Position details screen
 (see [ADR-0011](../adr/0011-the-editor-corrects-one-position-and-settles-what-it-touches.md) and
