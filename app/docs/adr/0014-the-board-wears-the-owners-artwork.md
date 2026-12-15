@@ -49,3 +49,12 @@ image cannot quietly produce a board cut in the wrong places.
   colour and kind match their piece and two distinct square tiles. The existing screen tests still name
   squares by their content descriptions and still assert that no glyph is text on the board, so a
   future piece set can change the pictures without changing what the owner can do.
+
+## Amendment (2026-12-15): only White's six sprites are cut from the reference
+
+The reference's Black pieces are a different set of shapes from its White ones, and the owner asked for
+one set drawn two ways (Issue #51). [ADR-0020](./0020-the-pieces-are-one-set-of-shapes-inked-twice.md)
+makes Black's six sprites White's six with every colour channel inverted, so the generator writes twelve
+sprites from six cells of the reference plus that swap. The reference is still the source of the tiles and
+of White's pieces; the decision above, that the app ships the artwork as images rather than drawing it, is
+unchanged.

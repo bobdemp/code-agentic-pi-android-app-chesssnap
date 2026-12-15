@@ -2,13 +2,13 @@ package com.chesssnap.recognition
 
 import com.chesssnap.core.Position
 import com.chesssnap.core.Square
+import com.chesssnap.ui.BoardArtwork
 import java.awt.AlphaComposite
 import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.Color as AwtColor
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
-import java.io.File
 import javax.imageio.ImageIO
 
 /**
@@ -26,10 +26,6 @@ internal object DigitalBoards {
 
     private const val CELL = 82
     private const val MARGIN = 60
-
-    private val artwork: File = File(
-        requireNotNull(System.getProperty("board.art.dir")) { "board.art.dir is set by :app's build" },
-    ).also { require(it.isDirectory) { "board.art.dir is not a directory: $it" } }
 
     /** An empty Digital board, as the Scan a gallery screenshot would become. */
     fun empty(): Scan = Scan(render(pieces = null))
@@ -53,7 +49,7 @@ internal object DigitalBoards {
                 for (column in 0..7) {
                     val tile = if ((row + column) % 2 == 0) "board_tile_light.png" else "board_tile_dark.png"
                     drawing.drawImage(
-                        ImageIO.read(File(artwork, tile)),
+                        BoardArtwork.image(tile),
                         MARGIN + column * CELL,
                         MARGIN + row * CELL,
                         null,
@@ -78,7 +74,7 @@ internal object DigitalBoards {
                 val piece = pieces.pieces[Square(file, rank)] ?: continue
                 val sprite = "piece_${piece.color.name.lowercase()}_${piece.type.name.lowercase()}.png"
                 drawing.drawImage(
-                    ImageIO.read(File(artwork, sprite)),
+                    BoardArtwork.image(sprite),
                     MARGIN + file * CELL,
                     MARGIN + (7 - rank) * CELL,
                     null,

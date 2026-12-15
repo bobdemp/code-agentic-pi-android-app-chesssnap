@@ -10,9 +10,10 @@ import com.chesssnap.core.PieceType
  * The artwork a piece wears on the Board and in the Piece palette.
  *
  * Each of the twelve pieces is its own image, cut from the reference board the owner chose for this
- * app (ADR-0014): White's pieces are outlines and Black's are filled shapes, drawn the way the board
- * is. The sprite is decoration, because the square already says its occupant in words — a screen
- * reader hears `e4, white knight`, not an image.
+ * app (ADR-0014, ADR-0020): one set of six shapes, inked twice — White's is a light body inside a dark
+ * outline, and Black's is that same body and outline with the light and the dark swapped, so the two
+ * colours differ in ink and never in shape (Issue #51). The sprite is decoration, because the square
+ * already says its occupant in words — a screen reader hears `e4, white knight`, not an image.
  */
 internal enum class PieceSprite(
     val colour: PieceColor,
