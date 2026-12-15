@@ -368,7 +368,9 @@ private fun SquareCell(
  *
  * The count and the square Next unclear moved to are a live region, so a screen reader hears the move
  * rather than silently watching the highlight. Nothing is said when every square is settled: the line
- * simply carries the Who's Turn control.
+ * simply carries the Who's Turn control, and the board takes back the room the count and the square's
+ * name took. While any square is unclear the line under the count is kept open even when no square is
+ * named, so naming one never changes the block's height and the board above it never moves (Issue #53).
  *
  * The side-to-move control comes first and Next unclear last, so the colour the owner is declaring
  * reads as the board's own status and the affordance that walks the read's guesses sits at the far end.
@@ -408,15 +410,31 @@ private fun BoardStatus(state: BoardEditorState, onStateChange: (BoardEditorStat
                 modifier = live,
             )
 
-            if (selected != null && selected in unclear) {
-                Text(
-                    text = stringResource(R.string.editor_checking_square, selected.name),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = live,
-                )
-            }
+            CheckingLine(square = selected?.takeIf { it in unclear }, modifier = live)
         }
     }
+}
+
+/**
+ * The line the square Next unclear moved to is named on, under the count of unclear squares.
+ *
+ * The line keeps its room when there is no square to name, at whatever type scale the owner has set,
+ * because a line that appeared and vanished would change the height of the status block. The board
+ * above takes whatever room the rest of the screen leaves, so that change would resize the board and
+ * jump every control under it (Issue #53). One line is all the room the words need: they are kept
+ * short enough to stay on one.
+ */
+@Composable
+private fun CheckingLine(square: Square?, modifier: Modifier = Modifier) {
+    val named = square?.let { stringResource(R.string.editor_checking_square, it.name) } ?: ""
+
+    Text(
+        text = named,
+        style = MaterialTheme.typography.bodySmall,
+        // One line of room even with nothing to say: minLines holds the height of the empty line.
+        minLines = 1,
+        modifier = modifier,
+    )
 }
 
 /**

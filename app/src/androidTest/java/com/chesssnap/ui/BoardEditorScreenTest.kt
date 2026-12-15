@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -90,6 +91,14 @@ class BoardEditorScreenTest {
     private fun state(): BoardEditorState = editor.value
 
     private fun square(description: String) = compose.onNodeWithContentDescription(description)
+
+    /** Where the node described as [description] sits, so a test can say that nothing moved. */
+    private fun describedBounds(description: String): Rect =
+        compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
+
+    /** Where the node reading [text] sits, for the same reason. */
+    private fun textBounds(text: String): Rect =
+        compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
 
     /** The file label along the left edge of the board: a is leftmost with White at the bottom. */
     private fun leftmostFileLabel(): String = ('a'..'h')
@@ -295,6 +304,64 @@ class BoardEditorScreenTest {
 
         tap(next)
         compose.onNodeWithText(string(R.string.editor_checking_square, "a8")).assertIsDisplayed()
+    }
+
+    @Test
+    fun namingTheSquareToCheckDoesNotMoveTheBoardOrThePalette() {
+        show(readWithUnclear(Square.of("b6"), Square.of("d5")))
+
+        val count = quantity(R.plurals.editor_unclear_squares, 2)
+        val palette = string(R.string.editor_palette_empty_description)
+        // Where the board sits, and where the controls under it sit, before any square is named.
+        val board = describedBounds("a1, white rook")
+        val countBounds = textBounds(count)
+        val paletteBounds = describedBounds(palette)
+
+        tap(string(R.string.editor_next_unclear_description))
+
+        compose.onNodeWithText(string(R.string.editor_checking_square, "b6")).assertIsDisplayed()
+
+        // Naming b6 fills the second line of the status block. The block keeps that line's room whether
+        // or not a square is named, because the board above takes whatever the rest of the screen
+        // leaves: a line that appeared and vanished would resize the board and jump every control
+        // under it (Issue #53).
+        assertEquals(
+            "the board should not move when the square to check is named",
+            board,
+            describedBounds("a1, white rook"),
+        )
+        assertEquals("the count should not move when the square to check is named", countBounds, textBounds(count))
+        assertEquals(
+            "the palette should not move when the square to check is named",
+            paletteBounds,
+            describedBounds(palette),
+        )
+
+        // Moving on to the next square changes the words, not the room they take.
+        tap(string(R.string.editor_next_unclear_description))
+
+        compose.onNodeWithText(string(R.string.editor_checking_square, "d5")).assertIsDisplayed()
+        assertEquals("the board should stay put as the walk moves on", board, describedBounds("a1, white rook"))
+        assertEquals("the palette should stay put as the walk moves on", paletteBounds, describedBounds(palette))
+    }
+
+    @Test
+    fun namingTheSquareToCheckDoesNotMoveTheBoardAtTheLargestFont() {
+        show(readWithUnclear(Square.of("b6"), Square.of("d5")), fontScale = 2f)
+
+        val board = describedBounds("a1, white rook")
+
+        tap(string(R.string.editor_next_unclear_description))
+
+        // The reserved line is one body-small line tall at whatever type scale the owner set, so
+        // naming a square stays free of movement however large the font: the status block under the
+        // board is the only thing that may grow.
+        compose.onNodeWithText(string(R.string.editor_checking_square, "b6")).assertIsDisplayed()
+        assertEquals(
+            "the board should not move when the square to check is named, whatever the font scale",
+            board,
+            describedBounds("a1, white rook"),
+        )
     }
 
     @Test
