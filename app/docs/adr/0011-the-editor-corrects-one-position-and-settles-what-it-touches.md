@@ -110,3 +110,16 @@ when every square is settled, and the square it moves to is still announced. The
 the largest system font wraps a control onto a second line instead of pushing Next unclear off the edge.
 **Who's Turn** is the owner's label on the screen for the declared **Side to move** (`app/CONTEXT.md`),
 not a new name for the domain field.
+
+## Amendment (2026-12-15): the status block keeps the room it needs, so the board does not jump
+
+Issue #53 shows the editor before and after **Next unclear** named a square: the words "b6 is still to
+check" filled the line under the count, the board above it was given less room, and the whole screen
+moved. The board takes whatever room the rest of the screen leaves (`Modifier.weight(1f)`), so any
+status text that comes and goes resizes it. The status block now keeps the square's line open while any
+square is unclear — `minLines = 1` on a `Text` that is empty when there is nothing to name — so walking
+the unclear squares changes only the words. The count and that line still go together when the last
+square is corrected: the board taking the room back at the end of the walk is the block's one deliberate
+change of height, and it is the owner's own finishing move rather than a line appearing underneath them.
+The screen tests hold the board, the count and the palette to the same bounds across the walk, at the
+normal and the largest system font.
