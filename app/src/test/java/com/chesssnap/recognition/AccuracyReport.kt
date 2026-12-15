@@ -107,6 +107,50 @@ internal data class BoardScore(
 }
 
 /**
+ * One fixture's corner finding, as the report states it: the model's confidence, what the classical
+ * detector read with the model stood down, what the model-first Recogniser read, and the model's own
+ * latency.
+ *
+ * A read is [classicalSquaresRight] or [automaticSquaresRight] squares of 64; `null` is a path that did
+ * not read the board at all (No Board Found or Unreadable Board — the RecognitionResult knows which, and
+ * this report does not guess). [neverWorse] is the promise ADR-0019 makes on the fixtures measured: the
+ * automatic read is at least the classical one, so consulting the model can cost a scan time but not
+ * accuracy.
+ */
+internal data class CornerScore(
+    val board: String,
+    val classicalSquaresRight: Int?,
+    val automaticSquaresRight: Int?,
+    val confidence: Float,
+    val millis: Long,
+) {
+    init {
+        require(board.isNotBlank()) { "a reported board needs a name" }
+        require(classicalSquaresRight == null || classicalSquaresRight in 0..SQUARES_PER_BOARD) {
+            "the classical read cannot be $classicalSquaresRight of $SQUARES_PER_BOARD squares"
+        }
+        require(automaticSquaresRight == null || automaticSquaresRight in 0..SQUARES_PER_BOARD) {
+            "the automatic read cannot be $automaticSquaresRight of $SQUARES_PER_BOARD squares"
+        }
+        require(confidence in 0f..1f) { "a corner model's confidence is between 0 and 1, was $confidence" }
+        require(millis >= 0) { "corner finding cannot take negative time, was $millis ms" }
+    }
+
+    /** Whether the model-first read is at least the classical one: the promise the model is allowed to make. */
+    val neverWorse: Boolean
+        get() {
+            val automatic = automaticSquaresRight
+            val classical = classicalSquaresRight
+            return when {
+                automatic == null && classical == null -> true
+                automatic != null && classical == null -> true
+                automatic == null -> false
+                else -> checkNotNull(automatic) >= checkNotNull(classical)
+            }
+        }
+}
+
+/**
  * The owner's set's standing beyond its rows: how many expected FENs the set holds, how many of them the
  * owner has approved, and what the set still awaits from the owner.
  *
@@ -144,6 +188,7 @@ internal data class OwnerSet(
 internal class AccuracyReport(
     private val boards: List<BoardScore>,
     private val ownerSet: OwnerSet? = null,
+    private val cornerScores: List<CornerScore> = emptyList(),
 ) {
     init {
         require(ownerSet != null || boards.none { it.set == BoardSet.OWNER }) {
@@ -185,8 +230,48 @@ internal class AccuracyReport(
         }
         appendLine("Reported, never a build gate.")
 
+        if (cornerScores.isNotEmpty()) appendCornerFinding()
         if (ownerSet != null) appendOwnerSet(ownerSet)
     }
+
+    /**
+     * Corner finding, board by board: what the model said, what each path read, and how long the model
+     * took. This is where the report shows the model never reads a fixture worse than the detector it
+     * falls back to (ADR-0019).
+     */
+    private fun StringBuilder.appendCornerFinding() {
+        appendLine()
+        appendLine("## Corner finding")
+        appendLine()
+        appendLine(
+            "`corner-model.onnx` is consulted before the classical detector, and the classical detector " +
+                "answers when the model is unsure or its outline is not a checkerboard (ADR-0019). " +
+                "`Classical` is the same Recogniser with the model stood down; `Automatic` is what the " +
+                "app reads. A path that did not read the board says so.",
+        )
+        appendLine()
+        appendLine("| Board | Corner confidence | Classical | Automatic | Never worse | Corner latency |")
+        appendLine("|---|---|---|---|---|---|")
+        for (corner in cornerScores) {
+            appendLine(
+                "| ${corner.board} | ${twoDecimals(corner.confidence)} | " +
+                    "${readOf(corner.classicalSquaresRight)} | ${readOf(corner.automaticSquaresRight)} | " +
+                    "${yesNo(corner.neverWorse)} | ${corner.millis} ms |",
+            )
+        }
+        appendLine()
+        appendLine("**Corner finding latency:** median ${medianOf(cornerScores.map { it.millis })} ms on this run.")
+        val neverWorse = cornerScores.all { it.neverWorse }
+        appendLine(
+            "**Never worse than the classical detector:** " +
+                if (neverWorse) "every fixture." else "not every fixture.",
+        )
+    }
+
+    /** One path's read as the corner table states it: squares of 64, or that it did not read. */
+    private fun readOf(squaresRight: Int?): String = squaresRight?.let { "$it/$SQUARES_PER_BOARD" } ?: "not read"
+
+    private fun twoDecimals(value: Float): String = String.format(Locale.ROOT, "%.2f", value)
 
     /** The owner's set, in the same columns, with the bar measured on it and what it still rests on. */
     private fun StringBuilder.appendOwnerSet(ownerSet: OwnerSet) {
@@ -287,9 +372,11 @@ internal class AccuracyReport(
     private fun worstOf(rows: List<BoardScore>): BoardScore? =
         rows.maxWithOrNull(compareBy<BoardScore> { it.wrongSquares }.thenBy { it.board })
 
-    private fun medianMillis(rows: List<BoardScore>): String {
-        if (rows.isEmpty()) return "n/a"
-        val sorted = rows.map { it.millis }.sorted()
+    private fun medianMillis(rows: List<BoardScore>): String = medianOf(rows.map { it.millis })
+
+    private fun medianOf(values: List<Long>): String {
+        if (values.isEmpty()) return "n/a"
+        val sorted = values.sorted()
         val median = if (sorted.size % 2 == 1) {
             sorted[sorted.size / 2].toDouble()
         } else {

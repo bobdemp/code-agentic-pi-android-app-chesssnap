@@ -16,7 +16,7 @@ Wireframes: [`app/docs/design/screens.md`](app/docs/design/screens.md)
 
 | Module        | What it holds                                                        |
 | ------------- | -------------------------------------------------------------------- |
-| `:app`        | Compose Material 3 UI, camera and gallery glue, the Android manifest, and the `BoardRecogniser` seam (ADR-0005) — including the real recogniser behind it: OpenCV geometry and two ONNX classifiers (ADR-0010) |
+| `:app`        | Compose Material 3 UI, camera and gallery glue, the Android manifest, and the `BoardRecogniser` seam (ADR-0005) — including the real recogniser behind it: OpenCV geometry, two ONNX classifiers and a trained corner model (ADR-0010, ADR-0019) |
 | `:chess-core` | Plain Kotlin/JVM: Position, the FEN and PGN codecs, legality warnings. No Android types |
 
 ## Build
@@ -81,14 +81,15 @@ records why. A release also needs the recogniser's weights (below), or it is ref
 
 ## The recogniser's weights
 
-The recogniser reads a photo with two ONNX models, and **both are committed** at
-`tools/recogniser-spike/models/`: zochess's MIT piece classifier and chesscog's MIT occupancy classifier,
-exported to ONNX ([ADR-0010](app/docs/adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)). Their
-provenance, and the CC BY 4.0 attribution behind their training data, are in the
-[Licence notice](app/docs/THIRD-PARTY-NOTICES.md).
+The recogniser reads a photo with three ONNX models, and **all are committed** at
+`tools/recogniser-spike/models/`: zochess's MIT piece classifier, chesscog's MIT occupancy classifier
+([ADR-0010](app/docs/adr/0010-the-recogniser-is-opencv-and-two-onnx-models.md)), and our own trained corner
+model ([ADR-0019](app/docs/adr/0019-corner-finding-is-trained-with-a-classical-fallback.md)). Their
+provenance, the CC BY 4.0 attribution behind the adopted classifiers' training data, and the CC0 fixture
+photographs behind the corner model are in the [Licence notice](app/docs/THIRD-PARTY-NOTICES.md).
 
-`./gradlew assembleDebug` copies both into the APK's `assets/models/`, and then reads the packaged APK to
-prove it: `requireArmedDebugApk` fails the build when either pinned file is not in it, so the debug APK
+`./gradlew assembleDebug` copies all three into the APK's `assets/models/`, and then reads the packaged
+APK to prove it: `requireArmedDebugApk` fails the build when any pinned file is not in it, so the debug APK
 CI uploads is armed rather than assumed to be. `syncRecogniserModels`, which does the copying, refuses a
 file that does not match its SHA-256 pin in `tools/recogniser-spike/model-pins.tsv`. `assembleRelease`
 refuses to build at all without them, because a release that answered every photo with a stand-in board
@@ -97,11 +98,12 @@ would be worse than no release.
 A build that somehow has no weights still runs — every Scan reads as the scripted initial position — and
 Confirm says on screen that the board is a stand-in rather than a read, so a mis-provisioned build is
 visible instead of looking like a recogniser that reads nothing. Point a build somewhere else with
-`-Pchesssnap.models.dir=<a directory with both files>`.
+`-Pchesssnap.models.dir=<a directory with all three files>`.
 
 Regenerating a weight file is a deliberate act rather than a build step: `tools/recogniser-spike`'s
-README has the commands (`fetch_models.sh`, then `export_occupancy_onnx.py` for the occupancy export),
-and the pin in `model-pins.tsv` and the Licence notice are updated with it.
+README has the commands (`fetch_models.sh`, then `export_occupancy_onnx.py` for the occupancy export), and
+[`tools/corner-model`](tools/corner-model/README.md) has the corner model's training command. The pin in
+`model-pins.tsv` and the Licence notice are updated with it.
 
 ## Run it on a virtualised phone
 
@@ -169,7 +171,8 @@ test checks the app's file directories are unchanged after copying and sharing b
 **Licences** opens the notice from here, as it does from Capture, and comes back.
 
 The gallery works the same way end to end. Every build carries the recogniser's weights, so the photo is
-read for real: OpenCV finds the board and its grid, and the two classifiers read the 64 squares, which
+read for real: the trained corner model proposes the playing surface, OpenCV finds its grid and checks it,
+and the two classifiers read the 64 squares, which
 read 90% of a fixture board's squares and 97.8% of its empty ones (the measured table is in
 `tools/recogniser-spike/README.md`, and `app/build/recogniser/fixtures.md` records what this build read).
 A screenshot of a board drawn flat and upright — a lichess screenshot, say — is read by the Recogniser's
@@ -219,7 +222,9 @@ artefact. Each row names the board's kind — photograph or Digital board — an
 as n/64 and a percentage, the pieces and empty squares right, the unclear and wrong-square counts,
 whether the board was exactly right, and the latency. Below the table the report states the worst
 board's wrong-square count and the owner's bar — at least 94% of squares right, no more than two wrong
-squares on any one board — as reported lines, never as a build gate. The tests fail rather than standing
+squares on any one board — as reported lines, never as a build gate. Its `## Corner finding` section reads
+every fixture twice, with the trained model and with it stood down, records the model's confidence and
+latency board by board, and asserts the automatic read is never worse than the classical detector. The tests fail rather than standing
 down when a checkout has no weights, because such a checkout is broken rather than merely unarmed.
 
 The owner's own boards live in [`tools/owner-fixtures/manifest.json`](tools/owner-fixtures/manifest.json)

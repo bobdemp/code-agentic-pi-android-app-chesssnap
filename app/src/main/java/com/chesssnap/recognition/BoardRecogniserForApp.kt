@@ -27,7 +27,7 @@ data class AppRecogniser(
 /**
  * The recogniser the app runs on, and whether it is the real one.
  *
- * The real recogniser when this build carries its two weight files, and the scripted
+ * The real recogniser when this build carries all its weight files, and the scripted
  * [FakeBoardRecogniser] when it does not (ADR-0010). That is a build question, not a runtime one: both
  * files are committed, the build refuses to package a debug APK without them (`requireArmedDebugApk`)
  * and refuses to build a release without them (`requireRecogniserModels`), so every build the owner
@@ -62,13 +62,15 @@ private fun weightFiles(assets: AssetManager): Set<String> = try {
 }
 
 /**
- * Whether the names this build's `models` directory lists include both weight files.
+ * Whether the names this build's `models` directory lists include every weight file.
  *
- * Both or neither: one file is not half a recogniser, it is a build that would answer every Scan with
+ * All or none: one file fewer is not half a recogniser, it is a build that would answer every Scan with
  * the fake while claiming its weights are there.
  */
 internal fun carriesWeights(listed: Set<String>): Boolean =
-    RecogniserWeights.PIECE_FILE in listed && RecogniserWeights.OCCUPANCY_FILE in listed
+    RecogniserWeights.PIECE_FILE in listed &&
+        RecogniserWeights.OCCUPANCY_FILE in listed &&
+        RecogniserWeights.CORNER_FILE in listed
 
 /**
  * The real recogniser, built the first time a photo is read.
@@ -88,6 +90,7 @@ private class DeferredBoardRecogniser(private val assets: AssetManager) : BoardR
             RecogniserWeights(
                 piece = read(RecogniserWeights.PIECE_FILE),
                 occupancy = read(RecogniserWeights.OCCUPANCY_FILE),
+                corner = read(RecogniserWeights.CORNER_FILE),
             )
         } catch (missing: IOException) {
             Log.e(TAG, "the recogniser's weights could not be read: Scans are answered by the fake", missing)

@@ -93,3 +93,14 @@ square and `06-fianchetto.jpg` down one. The outline got durable, not the classi
 - `RealBoardRecogniserTest`: every fixture still reads to a Board Read, the report is regenerated, and each
   fixture's floor is now its own row less a square, so the floors state what this pipeline reads rather than
   what the spike once did.
+
+## Amendment (2026-12-15): corner finding is trained now
+
+[ADR-0019](./0019-corner-finding-is-trained-with-a-classical-fallback.md) adds the trained corner model
+this Decision named as #43's work. The model is consulted first, and a *confident* seed is read on the
+checkerboard measure alone even when its line tiling is below the 1.35 floor — so an outline on the
+owner's playing surface can be read from the model where the automatic fit was refused. The owner's
+photograph itself stays Unreadable Board automatically: its provenance is measurement-only, so the model
+may not be trained on it, and it is unsure there. The model reads five of the six spike fixtures one to
+two squares better than the classical detector and the same on the sixth; on every fixture the report's
+corner section asserts it is never worse.

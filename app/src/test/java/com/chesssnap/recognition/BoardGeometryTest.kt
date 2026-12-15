@@ -59,6 +59,56 @@ class BoardGeometryTest {
     }
 
     @Test
+    fun `an outline a corner model proposes is refined to the same board the search finds`() {
+        // The model's corners are a seed, not an answer: the grid refinement still has to land on the
+        // squares and the trust measures still have to believe it. A seed a few pixels off the fixture's
+        // own corners is what the model gives, and the refined outline has to be the board's.
+        DesktopOpenCv.load()
+        val fixture = SpikeFixtures.all.first { it.name.startsWith("01-") }
+        val image = Imgcodecs.imread(fixture.file.absolutePath)
+        try {
+            val recorded = SpikeFixtures.recordedQuad(fixture.path)
+            val seeded = BoardQuad(
+                topLeft = recorded.topLeft.copy(x = recorded.topLeft.x + 0.006f, y = recorded.topLeft.y - 0.004f),
+                topRight = recorded.topRight.copy(x = recorded.topRight.x - 0.005f),
+                bottomRight = recorded.bottomRight.copy(y = recorded.bottomRight.y + 0.006f),
+                bottomLeft = recorded.bottomLeft.copy(x = recorded.bottomLeft.x + 0.003f),
+            )
+            val refined = BoardGeometry.refineOutline(image, seeded.asPixelQuad(image.width(), image.height()))
+            val found = assertIs<BoardSearch.Found>(refined, "an outline on the board is refined to a board: $refined")
+            val quad = found.quad.asBoardQuad(image.width(), image.height())
+            for ((actual, expected) in corners(quad).zip(corners(recorded))) {
+                assertTrue(
+                    abs(actual.x - expected.x) < 0.01f && abs(actual.y - expected.y) < 0.01f,
+                    "the refined outline's corner $actual is not the board's $expected",
+                )
+            }
+        } finally {
+            image.release()
+        }
+    }
+
+    @Test
+    fun `an outline on a board whose grid is lost is not a board the app believes`() {
+        // The model is consulted before the classical search, and its outline still has to pass the same
+        // two measures: a smeared board is a seed that refines to no grid, which is what sends the
+        // Recogniser on to the classical fallback rather than reading the doubtful outline.
+        DesktopOpenCv.load()
+        val smeared = SpikePhotos.boardWithLostGrid()
+        try {
+            val recorded = SpikeFixtures.recordedQuad(SpikeFixtures.all.first { it.name.startsWith("05-") }.path)
+            val seeded = recorded.asPixelQuad(smeared.width(), smeared.height())
+            val lost = assertIs<BoardSearch.GridNotEstablished>(BoardGeometry.refineOutline(smeared, seeded))
+            assertTrue(
+                lost.contrast < BoardGeometry.MIN_CHECKER_CONTRAST,
+                "the grid checked at ${lost.contrast}, so it is not the lost grid this test is about",
+            )
+        } finally {
+            smeared.release()
+        }
+    }
+
+    @Test
     fun `a photo with no board in it has no board`() {
         DesktopOpenCv.load()
         val table = SpikePhotos.table()

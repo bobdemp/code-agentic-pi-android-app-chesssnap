@@ -5,6 +5,7 @@
 models/*
 !models/zochess-piece-classifier.onnx
 !models/occupancy-classifier-int8.onnx
+!models/corner-model.onnx
 .venv/
 __pycache__/
 *.pyc

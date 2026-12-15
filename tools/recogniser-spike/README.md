@@ -76,9 +76,12 @@ kernels get no vector acceleration, and the occupancy export measures 4× faster
 there, so the quantisation choice needs an ARM phone before it is settled. That is recorded in ADR-0010
 as the follow-up that matters most.
 
-The two weight files the app ships are committed here, in `models/`, and pinned by SHA-256 in
+The weight files the app ships are committed here, in `models/`, and pinned by SHA-256 in
 [`model-pins.tsv`](model-pins.tsv): the build copies them into every APK, and the Licence notice records
-their provenance and the CC BY 4.0 attribution behind their training data. The rest of `models/` — the
+their provenance and the CC BY 4.0 attribution behind the adopted classifiers' training data. The third
+file, `corner-model.onnx`, is our own model trained by
+[`tools/corner-model/train.py`](../corner-model/README.md) from perspective warps of these fixtures
+(ADR-0019); it is pinned in the same file. The rest of `models/` — the
 PyTorch checkpoints and the full-precision occupancy export, 166 MB between them — is not committed and
 never ships. `export_occupancy_onnx.py` is run with:
 

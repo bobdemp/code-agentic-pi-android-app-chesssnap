@@ -177,7 +177,7 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     // The recogniser behind the seam (ADR-0010): OpenCV finds the board and its grid, ONNX Runtime runs
-    // the two classifiers. Nothing above `recognition` sees either.
+    // the classifiers and the trained corner model. Nothing above `recognition` sees any of them.
     implementation(libs.opencv)
     implementation(libs.onnxruntime.android)
 
@@ -453,11 +453,11 @@ tasks.matching { it.name.startsWith("preRelease") }.configureEach { dependsOn(re
 /**
  * Refuses a debug build whose APK does not carry the recogniser's weights.
  *
- * The debug APK is the artefact CI hands out and the owner installs, and the two weight files are
+ * The debug APK is the artefact CI hands out and the owner installs, and the weight files are
  * committed, so a fresh clone's debug build carries them — but nothing in the build used to say so, and
  * an unarmed debug APK answers every Scan with the scripted board on a phone, where it is
  * indistinguishable from a recogniser that reads nothing. So the packaging is followed by a read of the
- * APK itself: both pinned files have to be inside it, at `assets/models/`, or this fails. That is the
+ * APK itself: every pinned file has to be inside it, at `assets/models/`, or this fails. That is the
  * proof, taken from the artefact rather than from a human opening it.
  *
  * It runs as `packageDebug`'s finalizer, not as one of its dependencies: the APK does not exist until
@@ -504,7 +504,7 @@ abstract class RequireArmedDebugApk @Inject constructor() : DefaultTask() {
                     "-P${SyncRecogniserModels.MODELS_DIR_PROPERTY}= at a directory that holds them all.",
             )
         }
-        logger.lifecycle("the debug APK carries both pinned recogniser weights")
+        logger.lifecycle("the debug APK carries every pinned recogniser weight")
     }
 }
 

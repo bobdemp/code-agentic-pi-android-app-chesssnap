@@ -77,8 +77,8 @@ internal object SpikeFixtures {
 /**
  * The recogniser's weights, which this repository commits.
  *
- * Both files are committed and pinned (ADR-0010), so they are part of the checkout rather than a thing
- * a machine has to fetch: the tests that read with them run on every machine and on every pull request.
+ * All the files are committed and pinned (ADR-0010, ADR-0019), so they are part of the checkout rather
+ * than a thing a machine has to fetch: the tests that read with them run on every machine and on every pull request.
  * A checkout without them is a broken checkout, so a test that needs them fails rather than standing
  * down — a deleted weight file would otherwise stop measuring the recogniser while the build stayed
  * green, which is exactly the silence this work removed.
@@ -90,10 +90,15 @@ internal object SpikeModels {
     val weights: RecogniserWeights? by lazy {
         val piece = File(directory, RecogniserWeights.PIECE_FILE)
         val occupancy = File(directory, RecogniserWeights.OCCUPANCY_FILE)
-        if (!piece.isFile || !occupancy.isFile) {
+        val corner = File(directory, RecogniserWeights.CORNER_FILE)
+        if (!piece.isFile || !occupancy.isFile || !corner.isFile) {
             null
         } else {
-            RecogniserWeights(piece = piece.readBytes(), occupancy = occupancy.readBytes())
+            RecogniserWeights(
+                piece = piece.readBytes(),
+                occupancy = occupancy.readBytes(),
+                corner = corner.readBytes(),
+            )
         }
     }
 

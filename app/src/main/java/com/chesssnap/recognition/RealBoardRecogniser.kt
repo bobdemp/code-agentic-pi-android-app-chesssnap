@@ -6,15 +6,20 @@ import org.opencv.core.MatOfByte
 import org.opencv.imgcodecs.Imgcodecs
 
 /**
- * The weights the real recogniser loads: two ONNX files, and nothing else.
+ * The weights the real recogniser loads: three ONNX models, and nothing else.
  *
- * They are the pair the spike chose and measured (ADR-0010): zochess's MIT DINOv2-small piece
- * classifier, and chesscog's MIT occupancy classifier exported to ONNX. Both are committed under
+ * The two classifiers are the pair the spike chose and measured (ADR-0010): zochess's MIT DINOv2-small
+ * piece classifier, and chesscog's MIT occupancy classifier exported to ONNX. The corner model is ours,
+ * trained by `tools/corner-model/train.py` (ADR-0019). All are committed under
  * `tools/recogniser-spike/models` and pinned by SHA-256 in `model-pins.tsv`, so every build carries them
- * through `syncRecogniserModels`; where they come from, what trained them and the CC BY 4.0 attribution
- * their training data requires are recorded in the Licence notice.
+ * through `syncRecogniserModels`; where they come from, what trained them and the attribution their
+ * training data requires are recorded in the Licence notice.
  */
-class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
+class RecogniserWeights(
+    val piece: ByteArray,
+    val occupancy: ByteArray,
+    val corner: ByteArray = ByteArray(0),
+) {
 
     companion object {
 
@@ -24,7 +29,10 @@ class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
         /** The adopted occupancy classifier: empty or occupied, int8, 11 MB. */
         const val OCCUPANCY_FILE = "occupancy-classifier-int8.onnx"
 
-        /** The asset directory a build puts both of them in. */
+        /** The trained corner model: four board corners from a photo, 2.3 MB. */
+        const val CORNER_FILE = "corner-model.onnx"
+
+        /** The asset directory a build puts all of them in. */
         const val ASSET_DIRECTORY = "models"
     }
 }
@@ -35,9 +43,12 @@ class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
  *
  * It is the pipeline the spike pinned and measured (#6), in the order it pinned it:
  *
- * 1. [BoardGeometry] finds the playing surface and its eight-by-eight grid in the photo, or says which
- *    way it failed: no board at all, or a board whose grid never came out — or came out somewhere the
- *    checkerboard's own lines do not bear out, which is the doubt ADR-0016 answers as Unreadable Board.
+ * 1. The trained corner model is consulted first (ADR-0019): when it is sure, its four corners seed
+ *    [BoardGeometry.refineOutline], which finds the grid inside them or refuses the checkerboard. If the
+ *    model is unsure or that outline is not a board, [BoardGeometry] searches the photo classically. Both
+ *    say which way they failed: no board at all, or a board whose grid never came out — or came out
+ *    somewhere the checkerboard's own lines do not bear out, which is the doubt ADR-0016 answers as
+ *    Unreadable Board.
  * 2. The surface is warped to a square canvas, and the 64 squares are cropped from it twice: the
  *    occupancy crop asks whether a piece stands there, and the piece crop asks which piece it is.
  * 3. Each square becomes a [ReadSquare]: a piece or an empty square, with a [Confidence] that is the
@@ -59,18 +70,28 @@ class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
  * round the board is (ADR-0002), and Confirm turns the reading when that would put a pawn on a back
  * rank. Nothing here decides anything about a Position.
  */
-class RealBoardRecogniser(weights: RecogniserWeights) : BoardRecogniser, AutoCloseable {
+class RealBoardRecogniser internal constructor(
+    weights: RecogniserWeights,
+    cornerFinder: CornerFinder? = null,
+) : BoardRecogniser, AutoCloseable {
 
     // The sessions — and the read of the weights — are made on the first board that is read, not when
     // the recogniser is built: a photo with no board, or one whose grid never came out, is answered
     // without a model, and a phone that never takes a photo never pays for one.
     private val pieceSession = lazy { PieceClassifier(weights.piece) }
     private val occupancySession = lazy { OccupancyClassifier(weights.occupancy) }
+    private val cornerSession = lazy { cornerFinder ?: CornerModel(weights.corner) }
 
     private val pieces: PieceClassifier get() = pieceSession.value
     private val occupancy: OccupancyClassifier get() = occupancySession.value
+    private val corners: CornerFinder get() = cornerSession.value
 
     override fun recognise(scan: Scan): RecognitionResult = withImage(scan) { image ->
+        // The trained model is consulted first (ADR-0019). Its corners are only believed when it is sure
+        // and the grid refinement and the classical trust measures both accept the outline; anything less
+        // is the classical search's turn, so the model can cost a Scan time but never a worse read.
+        findThroughCorners(image)?.let { found -> return@withImage readBoard(image, found.quad, found.tilt) }
+
         when (val search = BoardGeometry.findBoard(image)) {
             is BoardSearch.Found -> readBoard(image, search.quad, search.tilt)
             // A photo with nothing board-shaped in it: stop looking for a board in this one.
@@ -79,6 +100,28 @@ class RealBoardRecogniser(weights: RecogniserWeights) : BoardRecogniser, AutoClo
             // a reading of it. Confirm says which, in different words, so the owner knows to retake.
             is BoardSearch.GridNotEstablished -> RecognitionResult.UnreadableBoard
         }
+    }
+
+    /**
+     * The board the corner model proposes, refined and trusted, or null when the model is not sure or
+     * its outline does not become a grid the app believes.
+     *
+     * A model that cannot run — a broken file, a missing native — is the same as a model that is unsure:
+     * the classical search answers, which is what keeps the fallback an actual fallback rather than an
+     * app that cannot read a photo because its corner model failed to load. A native library that is not
+     * there is a [LinkageError] rather than an [Exception], so it is caught here too.
+     */
+    private fun findThroughCorners(image: Mat): BoardSearch.Found? {
+        val prediction = try {
+            corners.find(image)
+        } catch (failure: Exception) {
+            return null
+        } catch (failure: LinkageError) {
+            return null
+        }
+        if (!prediction.isSure) return null
+        val outline = prediction.quad.asPixelQuad(image.width(), image.height())
+        return BoardGeometry.refineOutline(image, outline) as? BoardSearch.Found
     }
 
     override fun recognise(scan: Scan, outline: BoardQuad): RecognitionResult = withImage(scan) { image ->
@@ -189,6 +232,7 @@ class RealBoardRecogniser(weights: RecogniserWeights) : BoardRecogniser, AutoClo
         // Only what was ever built: a recogniser that answered a photo with no board has no sessions.
         if (pieceSession.isInitialized()) pieceSession.value.close()
         if (occupancySession.isInitialized()) occupancySession.value.close()
+        if (cornerSession.isInitialized()) (corners as? AutoCloseable)?.close()
     }
 
     private companion object {
