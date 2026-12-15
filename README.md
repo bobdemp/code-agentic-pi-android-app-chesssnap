@@ -172,6 +172,11 @@ The gallery works the same way end to end. Every build carries the recogniser's 
 read for real: OpenCV finds the board and its grid, and the two classifiers read the 64 squares, which
 read 90% of a fixture board's squares and 97.8% of its empty ones (the measured table is in
 `tools/recogniser-spike/README.md`, and `app/build/recogniser/fixtures.md` records what this build read).
+A screenshot of a board drawn flat and upright — a lichess screenshot, say — is read by the Recogniser's
+second path, which cuts the board's 64 exact cells from the picture with no perspective to correct
+(ADR-0017); it lands on the same Confirm screen, the same editor and the same Export, in one pick. Its
+pieces are the open follow-up: the two committed classifiers are trained on photographs, so a drawn
+board reads as empty today, and the row in the report says so.
 A build that somehow carries no weights answers every Scan with the fake's scripted read of the initial
 position, and Confirm says that its board is a stand-in rather than a read of your photo; the photo and
 the grid on it are real.

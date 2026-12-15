@@ -7,7 +7,7 @@ import java.util.Locale
 
 private const val SQUARES_PER_BOARD = 64
 
-/** What a reported board is: a photograph of a real board, or a flat Digital board. */
+/** What a reported board is: a photograph of a Physical board, or a flat Digital board. */
 internal enum class BoardKind(val label: String, val pluralLabel: String) {
     PHOTOGRAPH("photograph", "photographs"),
     DIGITAL("digital board", "digital boards"),

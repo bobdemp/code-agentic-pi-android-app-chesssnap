@@ -4,7 +4,6 @@ import com.chesssnap.core.Square
 import org.opencv.core.Mat
 import org.opencv.core.MatOfByte
 import org.opencv.imgcodecs.Imgcodecs
-import org.opencv.imgproc.Imgproc
 
 /**
  * The weights the real recogniser loads: two ONNX files, and nothing else.
@@ -49,6 +48,12 @@ class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
  * and the warp takes the four corners the owner set instead of the ones the contour hunt proposed. The
  * outline is the only part of a read the owner can set before it happens; the classifiers still do the
  * reading, and the result is the same kind of Board Read.
+ *
+ * A board seen square-on — a Digital board drawn by an app, or a board the camera looked down on from
+ * directly above — is read by a second path (ADR-0017): its 64 cells are cut from the picture rather
+ * than warped onto a canvas, and no piece is cropped above its square. The choice is made in
+ * [readBoard], on the outline alone, so a caller cannot tell which path a Scan took: both produce a
+ * Board Read of the same shape.
  *
  * The Orientation is proposed as [Orientation.WHITE_AT_BOTTOM]: a photograph cannot settle which way
  * round the board is (ADR-0002), and Confirm turns the reading when that would put a pawn on a back
@@ -114,40 +119,40 @@ class RealBoardRecogniser(weights: RecogniserWeights) : BoardRecogniser, AutoClo
     }
 
     private fun readBoard(image: Mat, quad: PixelQuad, tilt: Double): RecognitionResult {
-        val warp = BoardGeometry.warpBoard(image, quad)
+        // Which way the 64 cells are cut is the whole of the difference between the two paths: a board
+        // seen square-on has no perspective to correct and no piece leaning over its square (ADR-0017).
+        val crops: BoardCrops = if (quad.isFlatAndUpright()) {
+            DigitalBoardCells(image, quad)
+        } else {
+            WarpedBoardCells(image, quad, tilt)
+        }
         try {
-            val rgb = Mat()
-            Imgproc.cvtColor(warp, rgb, Imgproc.COLOR_BGR2RGB)
-            try {
-                return RecognitionResult.BoardRead(
-                    quad = quad.asBoardQuad(image.width(), image.height()),
-                    squares = readSquares(rgb, tilt),
-                    orientation = Orientation.WHITE_AT_BOTTOM,
-                )
-            } finally {
-                rgb.release()
-            }
+            return RecognitionResult.BoardRead(
+                quad = quad.asBoardQuad(image.width(), image.height()),
+                squares = readSquares(crops),
+                orientation = Orientation.WHITE_AT_BOTTOM,
+            )
         } finally {
-            warp.release()
+            crops.close()
         }
     }
 
     /**
-     * All 64 squares of the warped board, read in two stages.
+     * All 64 squares of the board, read in two stages.
      *
      * Occupancy first, because it is the cheaper crop and eight squares in nine are empty; then one
      * piece classification per occupied square. The spike measured exactly this composition, so the
      * numbers behind [RecognitionResult.BoardRead] are the numbers it reported.
      */
-    private fun readSquares(rgb: Mat, tilt: Double): Map<Square, ReadSquare> {
+    private fun readSquares(crops: BoardCrops): Map<Square, ReadSquare> {
         val cells = (0..7).flatMap { row -> (0..7).map { col -> Cell(row, col) } }
 
         val occupiedProbabilities = withCrops(
-            cells.map { cell -> BoardGeometry.occupancyCrop(rgb, cell.row, cell.col) },
+            cells.map { cell -> crops.occupancyCrop(cell.row, cell.col) },
         ) { occupancy.occupiedProbabilities(it) }
 
         val occupied = cells.filterIndexed { index, _ -> occupiedProbabilities[index] >= OCCUPIED_FROM }
-        val readings = withCrops(occupied.map { cell -> BoardGeometry.pieceCrop(rgb, cell.row, cell.col, tilt) }) {
+        val readings = withCrops(occupied.map { cell -> crops.pieceCrop(cell.row, cell.col) }) {
             pieces.read(it)
         }
         val piecesByCell = occupied.zip(readings).toMap()
