@@ -1,12 +1,18 @@
 package com.chesssnap.recognition
 
+import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import org.opencv.core.CvType
+import org.opencv.core.Mat
 import org.opencv.core.Point
+import org.opencv.core.Scalar
+import org.opencv.core.Size
 import org.opencv.imgcodecs.Imgcodecs
+import org.opencv.imgproc.Imgproc
 
 /**
  * The geometry the spike pinned, as the Recogniser now runs it.
@@ -77,6 +83,54 @@ class BoardGeometryTest {
             )
         } finally {
             smeared.release()
+        }
+    }
+
+    @Test
+    fun `a board's own squares are found inside the rail and the frame around them`() {
+        // The playing surface of an ordinary photograph: the squares, a rail a square and a half wide
+        // around them with the coordinates printed on it, and a table beyond that. Every one of the three
+        // is a board-shaped quadrilateral, and the two outer ones cover more of the photo, so the search
+        // has to land on the squares rather than on whichever is biggest or best first.
+        DesktopOpenCv.load()
+        val photo = syntheticBoard(railSquares = 1.5, tableSquares = 2.0)
+        try {
+            val found = assertIs<BoardSearch.Found>(
+                BoardGeometry.findBoard(photo),
+                "a photographed board is a board",
+            )
+            val quad = found.quad.asBoardQuad(photo.width(), photo.height())
+            for ((corner, expected) in corners(quad).zip(corners(SYNTHETIC_SURFACE))) {
+                assertTrue(
+                    abs(corner.x - expected.x) < SYNTHETIC_TOLERANCE && abs(corner.y - expected.y) < SYNTHETIC_TOLERANCE,
+                    "the outline found ${corner}, the playing surface's corner is $expected",
+                )
+            }
+        } finally {
+            photo.release()
+        }
+    }
+
+    @Test
+    fun `an outline the app cannot place is unreadable rather than read as it is`() {
+        // `example_pics/ChessBoard1.jpeg`: the board's white surround merges with the table, so no
+        // proposal is the playing surface and the best fit the search can make of the photo's own frame
+        // stops short of the squares. That fit is a doubtful outline, and a doubtful outline is not a
+        // Board Read: the owner is offered Adjust instead of a grid the app did not believe.
+        DesktopOpenCv.load()
+        val photo = Imgcodecs.imread(File(examplePictures, "ChessBoard1.jpeg").absolutePath)
+        try {
+            val doubtful = assertIs<BoardSearch.GridNotEstablished>(BoardGeometry.findBoard(photo))
+            assertTrue(
+                doubtful.contrast >= BoardGeometry.MIN_CHECKER_CONTRAST,
+                "this photo's grid checks at ${doubtful.contrast}: it is the lines that give it away",
+            )
+            assertTrue(
+                doubtful.tiling < BoardGeometry.MIN_LINE_TILING,
+                "the grid's lines account for ${doubtful.tiling} of its region's edges, over the floor",
+            )
+        } finally {
+            photo.release()
         }
     }
 
@@ -166,8 +220,79 @@ class BoardGeometryTest {
             quad.asBoardQuad(width = 640, height = 480))
     }
 
+    /**
+     * A photographed board, drawn: tan and brown squares with a rail around them and a table beyond.
+     *
+     * [railSquares] and [tableSquares] are how wide the rail and the table are, in squares, so a test can
+     * put a frame the size of a whole photo around a board the size of the middle of it. The board's own
+     * corners are [SYNTHETIC_SURFACE] whatever the two widths are, so the surface is the one thing the
+     * search has to find.
+     */
+    private fun syntheticBoard(railSquares: Double, tableSquares: Double): Mat {
+        val square = SYNTHETIC_SQUARE
+        val rail = (railSquares * square).toInt()
+        val table = (tableSquares * square).toInt()
+        val side = 8 * square + 2 * (rail + table)
+        val board = boardOrigin(square = square, rail = rail, table = table)
+        val photo = Mat(Size(side.toDouble(), side.toDouble()), CvType.CV_8UC3, Scalar(120.0, 130.0, 140.0))
+        // The rail: a light wood, which is what a real one is and what merges with a pale table.
+        Imgproc.rectangle(
+            photo,
+            Point((board - rail).toDouble(), (board - rail).toDouble()),
+            Point((board + 8 * square + rail).toDouble(), (board + 8 * square + rail).toDouble()),
+            Scalar(200.0, 210.0, 220.0),
+            Imgproc.FILLED,
+        )
+        for (row in 0..7) {
+            for (col in 0..7) {
+                val light = (row + col) % 2 == 0
+                val colour = if (light) Scalar(150.0, 190.0, 230.0) else Scalar(90.0, 120.0, 150.0)
+                Imgproc.rectangle(
+                    photo,
+                    Point((board + col * square).toDouble(), (board + row * square).toDouble()),
+                    Point((board + (col + 1) * square - 1).toDouble(), (board + (row + 1) * square - 1).toDouble()),
+                    colour,
+                    Imgproc.FILLED,
+                )
+            }
+        }
+        return photo
+    }
+
+    /** Where a drawn board's playing surface starts, for a rail and table of the widths given. */
+    private fun boardOrigin(square: Int, rail: Int, table: Int): Int = table + rail
+
+    /** The playing surface's four corners in the drawn photo, as fractions of it. */
+    private val SYNTHETIC_SURFACE: BoardQuad by lazy {
+        val square = SYNTHETIC_SQUARE
+        val rail = (1.5 * square).toInt()
+        val table = (2.0 * square).toInt()
+        val side = 8 * square + 2 * (rail + table)
+        val start = boardOrigin(square, rail, table) / side.toFloat()
+        val end = (boardOrigin(square, rail, table) + 8 * square) / side.toFloat()
+        BoardQuad(
+            topLeft = PhotoPoint(start, start),
+            topRight = PhotoPoint(end, start),
+            bottomRight = PhotoPoint(end, end),
+            bottomLeft = PhotoPoint(start, end),
+        )
+    }
+
+    private fun corners(quad: BoardQuad) = listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)
+
+    private val examplePictures: File
+        get() = File(
+            requireNotNull(System.getProperty("example.pics.dir")) { "example.pics.dir is set by :app's build" },
+        )
+
     private companion object {
         /** How far a corner may be from the spike's recorded one: a hundredth of the photo. */
         const val RECORDED_QUAD_TOLERANCE = 0.01
+
+        /** One square of a drawn board, in pixels. */
+        const val SYNTHETIC_SQUARE = 100
+
+        /** How far a corner of a drawn board's outline may be: an eighth of one of its squares. */
+        const val SYNTHETIC_TOLERANCE = 0.012f
     }
 }

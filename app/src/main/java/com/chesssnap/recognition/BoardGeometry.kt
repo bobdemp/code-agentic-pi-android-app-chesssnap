@@ -17,20 +17,31 @@ import org.opencv.imgproc.Imgproc
  * Where the board is in a photo, and the grid on it: the geometry the spike pinned
  * (`tools/recogniser-spike/geometry.py`, measured in #6) as the Recogniser's first stage.
  *
- * The pipeline is the pinned one, unchanged in its arithmetic:
+ * The pipeline is the spike's, in its order, with the grid search the outline needed to be durable:
  *
  * 1. The photo is downscaled so its longest side is [DETECT_SIZE]: detection is a contour hunt, and
  *    the extra pixels cost time without changing which quadrilaterals come out.
  * 2. Quadrilaterals are proposed from five adaptive thresholds and two Canny pairs, approximated from
- *    each large contour, and scored by checkerboard contrast times √area.
+ *    each large contour, and scored by checkerboard contrast times √area. A proposal bigger than the
+ *    board — the photo's frame, or the rail around the squares — earns its place in that ranking on
+ *    area, and the grid inside it is what the next step goes looking for.
  * 3. The best few are refined: nine equally spaced grid lines are fitted to the Sobel column and row
- *    profiles, then the grid phase is pinned by maximising the checker contrast over the two
- *    half-square phases and a small offset/spacing window.
+ *    profiles, and then the grid itself is searched — both half-square phases, a whole cell either way,
+ *    and a fifth either way of the fitted spacing — for the one the checkerboard agrees with most,
+ *    scored on its symmetry and on how much of the region's edge energy its own lines account for. A
+ *    grid that stopped inside the board is continued outwards a cell at a time for as long as the
+ *    squares beyond it alternate ([continuedOutward]), and the photo is read again around the result so
+ *    that it is the checkerboard, not the proposal, that says where the board's edges are.
  * 4. The playing surface is warped to a [CANVAS] canvas with a four-square margin, so crops that reach
  *    outside the board (the occupancy crop, the piece crop's above-margin) have pixels.
  *
  * The board's quad comes back in the photo's pixels, ordered top-left, top-right, bottom-right,
- * bottom-left: what a Board Read reports as fractions of the photo.
+ * bottom-left: what a Board Read reports as fractions of the photo. What comes back is the *grid's* quad
+ * rather than the proposal's, which is what makes a proposal bigger than the board harmless.
+ *
+ * A grid that is not a checkerboard, or whose lines do not account for the edges of the region they run
+ * through, is not a board the app will read: it is [BoardSearch.GridNotEstablished], and the owner is
+ * offered the Adjust that re-reads the photo inside corners they set (ADR-0016).
  */
 internal object BoardGeometry {
 
@@ -39,6 +50,12 @@ internal object BoardGeometry {
 
     /** Side of the canvas the grid is refined on. */
     const val REFINE_SIZE = 800
+
+    /**
+     * Room around that canvas, in canvas pixels, so a grid can be continued outside the candidate it
+     * came from: two cells of a [REFINE_SIZE] board, which is the width of a rail and more.
+     */
+    const val REFINE_MARGIN = 200
 
     /** Side of the warped canvas the square crops are read from. */
     const val CANVAS = 1600
@@ -61,6 +78,23 @@ internal object BoardGeometry {
      * a photo contains a board at all, and the same number is the test that a grid was established.
      */
     const val MIN_CHECKER_CONTRAST = 0.12
+
+    /**
+     * How much of its own region's edge energy a grid's lines must account for before it is believed.
+     *
+     * Measured, like [MIN_CHECKER_CONTRAST], and set to sit between the two cases the app has to tell
+     * apart. The six fixture photographs are boards the pipeline is known to fit — their grids measure
+     * 1.52 to 2.82 — and `example_pics/ChessBoard1.jpeg` is a photo whose outline the app cannot place:
+     * its best fit stops short of the playing surface and measures 1.18. A floor of 1.35 is therefore
+     * below every board the pipeline reads and above the fit it must not hand to the editor, with about a
+     * tenth of the measure to spare either way.
+     *
+     * The two failures are not the same failure and the app says so: [MIN_CHECKER_CONTRAST] failing is a
+     * picture with no chessboard in it, and this failing is a chessboard whose squares no grid the
+     * pipeline found follows closely enough to be trusted. Both are Unreadable Board to the owner, who is
+     * offered the Adjust the difference does not change.
+     */
+    const val MIN_LINE_TILING = 1.35
 
     /**
      * Look for a board in [image], a BGR photo.
@@ -106,7 +140,10 @@ internal object BoardGeometry {
             if (proposals.isEmpty()) return BoardSearch.NoBoardFound
 
             // Rank by checker contrast times √area: cheap, and enough to sort the handful of
-            // quadrilaterals a photo yields down to the few worth refining.
+            // quadrilaterals a photo yields down to the few worth refining. The ranking only decides
+            // which proposals are worth the refinement, never which one is the board: a proposal bigger
+            // than the board — the photo's frame, or the rail around the squares — earns its place here
+            // on area alone, and what it refines to is the grid inside it rather than itself.
             val ranked = proposals
                 .map { quad -> quad to checks(small, quad) }
                 .sortedByDescending { (_, check) -> check.contrast * sqrt(check.area) }
@@ -114,14 +151,15 @@ internal object BoardGeometry {
 
             var best: Refined? = null
             for ((quad, _) in ranked) {
-                val refined = refine(small, quad) ?: continue
-                if (best == null || refined.contrast > best.contrast) best = refined
+                val first = refine(small, quad) ?: continue
+                val settled = settle(small, first)
+                if (best == null || settled.score > best.score) best = settled
             }
 
-            // An outline but no grid that checks on it: the board is there and this photo cannot be
-            // read. That is the retake, not the stop-looking.
-            val grid = best ?: return BoardSearch.GridNotEstablished(-1.0)
-            if (grid.contrast < MIN_CHECKER_CONTRAST) return BoardSearch.GridNotEstablished(grid.contrast)
+            // An outline but no grid the app believes: the board is there and this photo is not a
+            // reading of it. That is the retake, not the stop-looking.
+            val grid = best ?: return BoardSearch.GridNotEstablished(-1.0, -1.0)
+            if (!grid.trusted) return grid.failure()
 
             val quad = if (scale < 1.0) {
                 orderCorners(grid.quad.points.map { Point(it.x / scale, it.y / scale) })
@@ -215,8 +253,25 @@ internal object BoardGeometry {
     /** What a fixed eight-by-eight grid over a proposal reads: how it checks, and how big it is. */
     private class Check(val contrast: Double, val area: Double)
 
-    /** A quad the refinement read a grid on, and how strongly that grid checks. */
-    private class Refined(val quad: PixelQuad, val contrast: Double)
+    /**
+     * A quad the refinement read a grid on, and the two measures that say whether it is the board.
+     *
+     * [contrast] is how strongly the grid's 64 cells alternate light and dark — that there is a
+     * chessboard in here at all. [tiling] is how much of the photo's edge energy falls on the grid's own
+     * lines rather than inside its cells: a grid half a square out still alternates, so contrast alone
+     * cannot tell a fitted grid from one that merely straddles the squares. Together they are [score],
+     * which is how one settled fit is chosen over another.
+     */
+    private class Refined(val quad: PixelQuad, val grid: Grid, val contrast: Double, val tiling: Double) {
+
+        val score: Double get() = contrast * tiling
+
+        /** A grid the app will read a board from: a checkerboard, on its own lines. */
+        val trusted: Boolean get() = contrast >= MIN_CHECKER_CONTRAST && tiling >= MIN_LINE_TILING
+
+        /** This fit as the search's answer when it is not trusted: the board's outline, its grid lost. */
+        fun failure(): BoardSearch.GridNotEstablished = BoardSearch.GridNotEstablished(contrast, tiling)
+    }
 
     /** Quadrilaterals in [gray] that could be a board: big, convex and not degenerate. */
     private fun proposals(gray: Mat): List<PixelQuad> {
@@ -361,61 +416,281 @@ internal object BoardGeometry {
     /**
      * Refine [quad] so the nine grid lines sit on square boundaries, and pin the grid phase.
      *
-     * The line fit can lock onto piece bases instead of square boundaries, and a one-square shift
-     * cannot be seen in the checker pattern, so the two half-square phases and a small window around
-     * the fitted grid are searched and the strongest checker wins.
+     * The line fit can lock onto piece bases, or onto the rail around the squares, instead of onto the
+     * square boundaries, and a one-square shift cannot be seen in the checker pattern at all. So the
+     * fitted grid is not trusted as it came: both half-square phases, a whole cell either way of the
+     * fitted offset and a fifth either way of its fitted spacing are searched, coarsely and then finely,
+     * and the grid the checkerboard best agrees with wins. A grid fitted inside the board is then pushed
+     * out one cell at a time for as long as the squares beyond it continue the pattern
+     * ([continuedOutward]).
+     *
+     * The search runs on a canvas with [margin] pixels of the photo around the candidate, so a candidate
+     * inset from the board can grow out to it rather than being clipped at its own edges.
      */
-    private fun refine(gray: Mat, quad: PixelQuad): Refined? {
+    private fun refine(gray: Mat, quad: PixelQuad, margin: Int = 0, seed: Grid? = null): Refined? {
         val size = REFINE_SIZE
-        val warp = warpGray(gray, quad, size)
+        val canvas = size + 2 * margin
+        val warp = warpGray(gray, quad, size, margin)
         try {
-            val columnProfile: DoubleArray
-            val rowProfile: DoubleArray
+            val gradientIntegral: Integral
             val gx = Mat()
             val gy = Mat()
             try {
                 Imgproc.Sobel(warp, gx, CvType.CV_32F, 1, 0, 3)
                 Imgproc.Sobel(warp, gy, CvType.CV_32F, 0, 1, 3)
-                columnProfile = columnEdges(gx)
-                rowProfile = rowEdges(gy)
+                gradientIntegral = integralOf(gradientOf(gx, gy))
+                val fitted = seed ?: run {
+                    val (ox, sx) = fitLines(columnEdges(gx), canvas)
+                    val (oy, sy) = fitLines(rowEdges(gy), canvas)
+                    Grid(ox, oy, sx, sy)
+                }
+
+                val integral = integralOf(warp)
+                val wide = if (seed == null) {
+                    searchGrid(integral, searchGrid(integral, fitted, canvas, COARSE_STEPS), canvas, FINE_STEPS)
+                } else {
+                    searchGrid(integral, fitted, canvas, FINE_STEPS)
+                }
+                // The passes search on the checker alone, which a grid half a cell out reads as strongly
+                // as the right one; placing the grid last, and keeping whichever of the two the board
+                // agrees with when the lines are counted too, is what stops the finer pass from walking
+                // off a grid the checker was happy with.
+                val placed = searchGrid(integral, wide, canvas, PLACING_STEPS)
+                val grid = continuedOutward(integral, bestOf(integral, gradientIntegral, canvas, wide, placed), canvas)
+
+                val refinedQuad = mapBackToPhoto(quad, grid, size, margin) ?: return null
+                return Refined(
+                    quad = refinedQuad,
+                    grid = grid,
+                    contrast = checkerContrast(integral, grid.ox, grid.oy, grid.sx, grid.sy),
+                    tiling = tilingScore(gradientIntegral, grid, canvas),
+                )
             } finally {
                 gx.release()
                 gy.release()
             }
-            val (ox, sx) = fitLines(columnProfile, size)
-            val (oy, sy) = fitLines(rowProfile, size)
+        } finally {
+            warp.release()
+        }
+    }
 
-            val integral = integralOf(warp)
-            var bestContrast = -1.0
-            var best = doubleArrayOf(ox, oy, sx, sy)
-            for (phaseX in doubleArrayOf(0.0, sx / 2.0)) {
-                for (phaseY in doubleArrayOf(0.0, sy / 2.0)) {
-                    for (dx in PHASE_OFFSETS) {
-                        for (dy in PHASE_OFFSETS) {
-                            val cx = ox + phaseX + dx
-                            val cy = oy + phaseY + dy
-                            for (dsx in spacingWindow(sx)) {
-                                for (dsy in spacingWindow(sy)) {
-                                    if (cx < 0 || cy < 0 || cx + 8 * dsx > size - 1 || cy + 8 * dsy > size - 1) {
-                                        continue
-                                    }
-                                    val contrast = checkerContrast(integral, cx, cy, dsx, dsy)
-                                    if (contrast > bestContrast) {
-                                        bestContrast = contrast
-                                        best = doubleArrayOf(cx, cy, dsx, dsy)
-                                    }
+    /** Whichever of [fits] the board agrees with most, on its checker and on its lines together. */
+    private fun bestOf(integral: Integral, gradients: Integral, canvas: Int, vararg fits: Grid): Grid =
+        fits.maxBy { grid ->
+            checkerContrast(integral, grid.ox, grid.oy, grid.sx, grid.sy) * tilingScore(gradients, grid, canvas)
+        }
+
+    /**
+     * [first] read again with room around it, and the better of the two fits.
+     *
+     * Room around a fit is what lets a grid that stopped short of the board be continued outwards onto it,
+     * and the second reading starts from the grid the first one found rather than from the lines again: a
+     * second free fit of the lines is free to land on a grid that checks more strongly than the board's own
+     * without being the board, which on the fixtures is what it did. Seeded, the second reading can only
+     * improve the fit it was given, and if it does not, the first fit stands.
+     */
+    private fun settle(gray: Mat, first: Refined): Refined {
+        val seed = first.grid.shiftedBy(REFINE_MARGIN)
+        if (!onCanvas(seed, REFINE_SIZE + 2 * REFINE_MARGIN)) return first
+        val settled = refine(gray, first.quad, REFINE_MARGIN, seed) ?: return first
+        return if (settled.score > first.score) settled else first
+    }
+
+    /**
+     * Where a grid sits on the warped canvas: the corner of its first cell, and how big its cells are.
+     *
+     * The grid is eight cells each way from ([ox], [oy]), so its own nine lines fall at `ox + i * sx` and
+     * `oy + i * sy` for `i` in `0..8`, and its far corner is one whole cell beyond its last line.
+     */
+    private data class Grid(val ox: Double, val oy: Double, val sx: Double, val sy: Double) {
+
+        /**
+         * This grid on a canvas with [margin] more of the photo around it.
+         *
+         * The margin warp puts the same photo quad at the same scale, [margin] pixels in from each edge, so
+         * a grid found on one canvas is this grid moved [margin] pixels the other way on the other.
+         */
+        fun shiftedBy(margin: Int): Grid = Grid(ox + margin, oy + margin, sx, sy)
+    }
+
+    /**
+     * One pass of the grid search: how far it moves the grid, and how far it rescales it.
+     *
+     * [offsets] is how many steps each way from the fitted grid's own origin the pass looks, and each step
+     * is [offsetsEachWay] of a cell divided by [offsets] — so a pass states the reach it needs in cells and
+     * the resolution it can afford. [spacings] are the multiples of the fitted spacing it tries, on each
+     * axis separately, since a candidate that is not the board usually needs more on one axis than the
+     * other.
+     */
+    private class Steps(val offsets: Int, val offsetsEachWay: Double, val spacings: DoubleArray)
+
+    /**
+     * The grid near [fitted] that the checkerboard agrees with most, in one pass of [steps].
+     *
+     * The fitted grid's own two half-square phases are tried as well as its position and size: a shift of
+     * half a square is invisible to the checker pattern, so a grid that is one square out is not a worse
+     * reading of the pattern than the right one and only a search of both can tell them apart. A grid
+     * that leaves the canvas is not a grid on this photo and is skipped.
+     */
+    private fun searchGrid(integral: Integral, fitted: Grid, canvas: Int, steps: Steps): Grid {
+        var best = fitted
+        var bestContrast = checkerContrast(integral, fitted.ox, fitted.oy, fitted.sx, fitted.sy)
+        val stride = 1.0 / steps.offsets
+        for (scaleX in steps.spacings) {
+            for (scaleY in steps.spacings) {
+                val sx = fitted.sx * scaleX
+                val sy = fitted.sy * scaleY
+                for (phaseX in 0..1) {
+                    for (phaseY in 0..1) {
+                        for (dx in -steps.offsets..steps.offsets) {
+                            for (dy in -steps.offsets..steps.offsets) {
+                                val ox = fitted.ox + phaseX * sx / 2.0 + dx * stride * steps.offsetsEachWay * sx
+                                val oy = fitted.oy + phaseY * sy / 2.0 + dy * stride * steps.offsetsEachWay * sy
+                                if (!onCanvas(Grid(ox, oy, sx, sy), canvas)) continue
+                                val contrast = checkerContrast(integral, ox, oy, sx, sy)
+                                if (contrast > bestContrast) {
+                                    bestContrast = contrast
+                                    best = Grid(ox, oy, sx, sy)
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+        return best
+    }
 
-            val refinedQuad = mapBackToPhoto(quad, best[0], best[1], best[2], best[3], size)
-                ?: return null
-            return Refined(refinedQuad, bestContrast)
+    /** Whether all four of a grid's corners are on a canvas [canvas] pixels square. */
+    private fun onCanvas(grid: Grid, canvas: Int): Boolean =
+        grid.ox >= 0.0 && grid.oy >= 0.0 && grid.ox + 8 * grid.sx <= canvas - 1 && grid.oy + 8 * grid.sy <= canvas - 1
+
+    /** Which way out from a grid a ring of cells lies: the column or the row beyond its own. */
+    private enum class CellSide { LEFT, RIGHT, TOP, BOTTOM }
+
+    /** One cell of a ring around a grid: the checker [parity] it should carry, and its [mean] brightness. */
+    private class RingCell(val parity: Int, val mean: Double)
+
+    /**
+     * [grid] pushed out one cell at a time, on whichever sides the checkerboard carries on into.
+     *
+     * A fit can stop inside the board — an outline proposed on the squares inside a rail, or a grid that
+     * locked onto the pieces' bases a rank in — and the squares' own colours are what says so: the ring of
+     * eight cells just outside a grid continues the light-and-dark pattern exactly when the grid was a
+     * cell short, and does not when the grid has properly landed on the board. Each side moves at most
+     * [EXPANSION_CELLS] cells, and only while the moved grid is at least as good a checkerboard as the one
+     * before it, so a fit that is already right has nothing to gain from growing.
+     */
+    private fun continuedOutward(integral: Integral, grid: Grid, canvas: Int): Grid {
+        var current = grid
+        repeat(EXPANSION_CELLS) {
+            var grew = false
+            // One side at a time, each judged against the grid as it stands, so a grid that grows on two
+            // opposite sides tests the second ring against the first one it took.
+            for (side in CellSide.entries) {
+                val out = movedOut(current, side, canvas) ?: continue
+                if (!ringContinues(integral, current, side)) continue
+                val before = checkerContrast(integral, current.ox, current.oy, current.sx, current.sy)
+                val after = checkerContrast(integral, out.ox, out.oy, out.sx, out.sy)
+                if (after < before) continue
+                current = out
+                grew = true
+            }
+            if (!grew) return current
+        }
+        return current
+    }
+
+    /** [grid] moved one whole cell out on [side], or null when that would leave the canvas. */
+    private fun movedOut(grid: Grid, side: CellSide, canvas: Int): Grid? {
+        val moved = when (side) {
+            CellSide.LEFT -> grid.copy(ox = grid.ox - grid.sx)
+            CellSide.RIGHT -> grid.copy(ox = grid.ox + grid.sx)
+            CellSide.TOP -> grid.copy(oy = grid.oy - grid.sy)
+            CellSide.BOTTOM -> grid.copy(oy = grid.oy + grid.sy)
+        }
+        return if (onCanvas(moved, canvas)) moved else null
+    }
+
+    /**
+     * Whether the eight cells just outside [grid] on [side] continue its checkerboard.
+     *
+     * The ring's cells are one row or column beyond the grid, so each of them should carry the colour the
+     * cell it touches does not: the grid's own 64 cells say which of the two colours is the light one and
+     * how bright each is, and a ring cell is on the side it should be when it is brighter than the
+     * midpoint if it has the light parity and darker if it has the other one.
+     */
+    private fun ringContinues(integral: Integral, grid: Grid, side: CellSide): Boolean {
+        val classes = cellClasses(integral, grid)
+        val midpoint = (classes.light.mean + classes.dark.mean) / 2.0
+        val agreed = (0..7).count { index ->
+            val column = when (side) {
+                CellSide.LEFT -> -1
+                CellSide.RIGHT -> 8
+                else -> index
+            }
+            val row = when (side) {
+                CellSide.TOP -> -1
+                CellSide.BOTTOM -> 8
+                else -> index
+            }
+            val mean = cellMean(integral, grid.ox + column * grid.sx, grid.oy + row * grid.sy, grid)
+            (mean > midpoint) == (parity(column, row) == classes.light.parity)
+        }
+        return agreed >= RING_AGREEMENTS
+    }
+
+    /** The grid's light cell colour and its dark one, with the parity each of them carries. */
+    private class Classes(val light: CellClass, val dark: CellClass)
+
+    /** One of the two colours a checkerboard banks on: the [parity] that has it, and its [mean]. */
+    private class CellClass(val parity: Int, val mean: Double)
+
+    /** The mean brightness of a grid's even-parity cells and of its odd-parity ones, light one first. */
+    private fun cellClasses(integral: Integral, grid: Grid): Classes {
+        var evenTotal = 0.0
+        var oddTotal = 0.0
+        for (row in 0..7) {
+            for (column in 0..7) {
+                val mean = cellMean(integral, grid.ox + column * grid.sx, grid.oy + row * grid.sy, grid)
+                if (parity(column, row) > 0) evenTotal += mean else oddTotal += mean
+            }
+        }
+        val even = CellClass(parity = 1, mean = evenTotal / 32.0)
+        val odd = CellClass(parity = -1, mean = oddTotal / 32.0)
+        return if (even.mean >= odd.mean) Classes(light = even, dark = odd) else Classes(light = odd, dark = even)
+    }
+
+    /**
+     * The checker parity of the cell at [column], [row] of a grid: the two colours alternate, so the cell
+     * one column or row beyond an edge has the other one's parity.
+     */
+    private fun parity(column: Int, row: Int): Int = if ((column + row) % 2 == 0) 1 else -1
+
+    /** The mean brightness of the cell that [grid] would have at ([ox], [oy]) if it sat there. */
+    private fun cellMean(integral: Integral, ox: Double, oy: Double, grid: Grid): Double {
+        val left = numpyRound(ox).coerceIn(0, integral.width - 1)
+        val right = numpyRound(ox + grid.sx).coerceIn(0, integral.width - 1)
+        val top = numpyRound(oy).coerceIn(0, integral.height - 1)
+        val bottom = numpyRound(oy + grid.sy).coerceIn(0, integral.height - 1)
+        val area = maxOf(1, (right - left) * (bottom - top))
+        return (
+            integral.at(bottom, right) - integral.at(top, right) -
+                integral.at(bottom, left) + integral.at(top, left)
+            ) / area
+    }
+
+    /** |∂/∂x| + |∂/∂y| of the warped board: where the photo has an edge, in 8-bit levels. */
+    private fun gradientOf(gx: Mat, gy: Mat): Mat {
+        val gxAbs = Mat()
+        val gyAbs = Mat()
+        try {
+            Core.convertScaleAbs(gx, gxAbs)
+            Core.convertScaleAbs(gy, gyAbs)
+            return Mat().also { Core.add(gxAbs, gyAbs, it) }
         } finally {
-            warp.release()
+            gxAbs.release()
+            gyAbs.release()
         }
     }
 
@@ -427,28 +702,26 @@ internal object BoardGeometry {
      */
     private fun mapBackToPhoto(
         quad: PixelQuad,
-        ox: Double,
-        oy: Double,
-        sx: Double,
-        sy: Double,
+        grid: Grid,
         size: Int,
+        margin: Int = 0,
     ): PixelQuad? {
         val canvas = MatOfPoint2f(
-            Point(0.0, 0.0),
-            Point(size - 1.0, 0.0),
-            Point(size - 1.0, size - 1.0),
-            Point(0.0, size - 1.0),
+            Point(margin.toDouble(), margin.toDouble()),
+            Point((margin + size - 1).toDouble(), margin.toDouble()),
+            Point((margin + size - 1).toDouble(), (margin + size - 1).toDouble()),
+            Point(margin.toDouble(), (margin + size - 1).toDouble()),
         )
         val photo = quad.toMatOfPoint2f()
         val canvasToPhoto = Imgproc.getPerspectiveTransform(canvas, photo)
-        val grid = Mat(4, 1, CvType.CV_32FC2)
+        val corners = Mat(4, 1, CvType.CV_32FC2)
         val back = Mat(4, 1, CvType.CV_32FC2)
         try {
-            grid.put(0, 0, floatArrayOf(ox.toFloat(), oy.toFloat()))
-            grid.put(1, 0, floatArrayOf((ox + 8 * sx).toFloat(), oy.toFloat()))
-            grid.put(2, 0, floatArrayOf((ox + 8 * sx).toFloat(), (oy + 8 * sy).toFloat()))
-            grid.put(3, 0, floatArrayOf(ox.toFloat(), (oy + 8 * sy).toFloat()))
-            Core.perspectiveTransform(grid, back, canvasToPhoto)
+            corners.put(0, 0, floatArrayOf(grid.ox.toFloat(), grid.oy.toFloat()))
+            corners.put(1, 0, floatArrayOf((grid.ox + 8 * grid.sx).toFloat(), grid.oy.toFloat()))
+            corners.put(2, 0, floatArrayOf((grid.ox + 8 * grid.sx).toFloat(), (grid.oy + 8 * grid.sy).toFloat()))
+            corners.put(3, 0, floatArrayOf(grid.ox.toFloat(), (grid.oy + 8 * grid.sy).toFloat()))
+            Core.perspectiveTransform(corners, back, canvasToPhoto)
             val coordinates = FloatArray(8)
             back.get(0, 0, coordinates)
             val points = (0 until 4).map { index ->
@@ -460,20 +733,28 @@ internal object BoardGeometry {
             canvas.release()
             photo.release()
             canvasToPhoto.release()
-            grid.release()
+            corners.release()
             back.release()
         }
     }
 
-    /** Fit nine equally spaced lines to a one-dimensional edge profile: (offset, spacing). */
+    /**
+     * Fit nine equally spaced lines to a one-dimensional edge profile: (offset, spacing).
+     *
+     * The spacing is searched from [MIN_LINE_SPACING] rather than from the canvas's own eighth, because a
+     * candidate is often not the board: an outline proposed on the rail around the squares, or on the
+     * photo's frame, is one to three squares bigger all round, which makes its cells that much narrower
+     * on the canvas. The floor is what those narrower cells need; above the canvas's own eighth the
+     * search is unchanged, and the peaks of the profile decide either way.
+     */
     private fun fitLines(profile: DoubleArray, size: Int): Pair<Double, Double> {
         val highest = profile.max()
         val normalised = DoubleArray(profile.size) { profile[it] / (highest + 1e-9) }
         var bestScore = -1.0
         var bestOffset = 0.0
         var bestSpacing = size / 8.0
-        var spacing = 80.0
-        while (spacing < 120.0) {
+        var spacing = MIN_LINE_SPACING
+        while (spacing < MAX_LINE_SPACING) {
             val span = 8 * spacing
             var offset = 0.0
             while (offset < size - span) {
@@ -528,6 +809,49 @@ internal object BoardGeometry {
     }
 
     /**
+     * How much of a grid's own region's edge energy its lines account for, per unit of area they cover.
+     *
+     * The checker contrast cannot tell a fitted grid from one that straddles the squares: both alternate.
+     * Where the edges are can. A grid on the squares has every square boundary under one of its nine lines
+     * each way, so nearly all of the region's edge energy falls within [TILING_BAND] pixels of a line; a
+     * grid half a cell out has those boundaries running through the middle of its cells instead, and the
+     * energy is spread over the region. The measure is the share of the energy on the lines over the share
+     * of the area the lines cover: `1.0` is edge energy spread evenly over the region — a grid that could
+     * be anywhere — and a grid properly on a board's squares sits well above it.
+     */
+    private fun tilingScore(integral: Integral, grid: Grid, canvas: Int): Double {
+        val xs = IntArray(9) { numpyRound(grid.ox + it * grid.sx).coerceIn(0, canvas - 1) }
+        val ys = IntArray(9) { numpyRound(grid.oy + it * grid.sy).coerceIn(0, canvas - 1) }
+        val left = xs.first()
+        val right = xs.last()
+        val top = ys.first()
+        val bottom = ys.last()
+        val width = (right - left).toDouble()
+        val height = (bottom - top).toDouble()
+        if (width <= 0.0 || height <= 0.0) return 0.0
+
+        val band = 2 * TILING_BAND + 1
+        var onLines = 0.0
+        for (x in xs) onLines += bandSum(integral, x - TILING_BAND, x + TILING_BAND + 1, top, bottom + 1)
+        for (y in ys) onLines += bandSum(integral, left, right + 1, y - TILING_BAND, y + TILING_BAND + 1)
+        val total = bandSum(integral, left, right + 1, top, bottom + 1)
+        if (total <= 0.0) return 0.0
+
+        val covered = minOf(1.0, band * (height * 9 + width * 9) / (width * height))
+        return onLines / total / covered
+    }
+
+    /** The sum of an [integral] over a rectangle, clamped to the canvas it holds. */
+    private fun bandSum(integral: Integral, left: Int, right: Int, top: Int, bottom: Int): Double {
+        val l = left.coerceIn(0, integral.width - 1)
+        val r = right.coerceIn(0, integral.width - 1)
+        val t = top.coerceIn(0, integral.height - 1)
+        val b = bottom.coerceIn(0, integral.height - 1)
+        if (r <= l || b <= t) return 0.0
+        return integral.at(b, r) - integral.at(t, r) - integral.at(b, l) + integral.at(t, l)
+    }
+
+    /**
      * How strongly the 64 cells of a grid alternate light and dark, from [integral]'s summed-area
      * table: four lookups per cell, which is what lets the phase search afford thousands of grids.
      */
@@ -575,18 +899,35 @@ internal object BoardGeometry {
         fun at(row: Int, col: Int): Double = values[row * width + col]
     }
 
-    private fun warpGray(gray: Mat, quad: PixelQuad, size: Int): Mat {
+    /**
+     * [quad]'s own square warped to [size] pixels, on a canvas with [margin] of the photo around it.
+     *
+     * The margin is what lets the grid be continued outwards: the candidate still lands on the square
+     * between ([margin], [margin]) and ([margin] + [size], [margin] + [size]), and the photo's own pixels
+     * around it are there for a grid that turns out to be bigger than the candidate.
+     */
+    private fun warpGray(gray: Mat, quad: PixelQuad, size: Int, margin: Int = 0): Mat {
+        val total = size + 2 * margin
         val destination = MatOfPoint2f(
-            Point(0.0, 0.0),
-            Point(size - 1.0, 0.0),
-            Point(size - 1.0, size - 1.0),
-            Point(0.0, size - 1.0),
+            Point(margin.toDouble(), margin.toDouble()),
+            Point((margin + size - 1).toDouble(), margin.toDouble()),
+            Point((margin + size - 1).toDouble(), (margin + size - 1).toDouble()),
+            Point(margin.toDouble(), (margin + size - 1).toDouble()),
         )
         val source = quad.toMatOfPoint2f()
-        val matrix = Imgproc.getPerspectiveTransform(source, destination)
+        // Canvas to photo, used backwards: the canvas is bigger than the square the candidate maps to, and
+        // sampling the photo through the same perspective is what puts the photo, rather than black,
+        // around the candidate — the photo around it is the whole reason the margin is there.
+        val matrix = Imgproc.getPerspectiveTransform(destination, source)
         val warp = Mat()
         try {
-            Imgproc.warpPerspective(gray, warp, matrix, Size(size.toDouble(), size.toDouble()))
+            Imgproc.warpPerspective(
+                gray,
+                warp,
+                matrix,
+                Size(total.toDouble(), total.toDouble()),
+                Imgproc.WARP_INVERSE_MAP,
+            )
             return warp
         } finally {
             destination.release()
@@ -604,9 +945,6 @@ internal object BoardGeometry {
         }
     }
 
-    private fun spacingWindow(spacing: Double): DoubleArray =
-        doubleArrayOf(spacing - 3.0, spacing - 1.5, spacing, spacing + 1.5, spacing + 3.0)
-
     private fun distance(a: Point, b: Point): Double = hypot(a.x - b.x, a.y - b.y)
 
     /** `np.allclose(a, b, atol = 10)`: the same corners, to within ten pixels. */
@@ -622,7 +960,56 @@ internal object BoardGeometry {
     private val ADAPTIVE_BLOCK_SIZES = listOf(21, 31, 51, 81, 121)
     private val CANNY_PAIRS = listOf(30.0 to 90.0, 60.0 to 180.0)
     private val APPROX_EPSILONS = listOf(0.01, 0.02, 0.03, 0.05, 0.08, 0.12)
-    private val PHASE_OFFSETS = doubleArrayOf(-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0)
+
+    /**
+     * The passes of the grid search, each starting from the last one's winner.
+     *
+     * The first pass covers where the line fit can be wrong: a whole half-cell either way in eighths of a
+     * cell, and a tenth either way of the fitted spacing in twentieths, which is the reach a candidate
+     * that is a rail's width bigger than the board needs. The second narrows onto the winner at a
+     * sixteenth of a cell and a fiftieth. The last pass holds the spacing and places the grid alone, six
+     * hundredths of a cell either way in steps of a hundredth — on a [REFINE_SIZE] canvas with a hundred
+     * pixels to a cell, that is a grid placed to a pixel.
+     */
+    private val COARSE_STEPS = Steps(
+        offsets = 4,
+        offsetsEachWay = 0.5,
+        spacings = doubleArrayOf(0.90, 0.925, 0.95, 0.975, 1.0, 1.025, 1.05, 1.075, 1.1),
+    )
+    private val FINE_STEPS = Steps(
+        offsets = 4,
+        offsetsEachWay = 0.25,
+        spacings = doubleArrayOf(0.96, 0.98, 1.0, 1.02, 1.04),
+    )
+    private val PLACING_STEPS = Steps(
+        offsets = 6,
+        offsetsEachWay = 0.06,
+        spacings = doubleArrayOf(1.0),
+    )
+
+    /**
+     * How many cells a fit that is short of the board is allowed to grow, on any one side.
+     *
+     * A rail around the squares is about a square wide, so one or two cells covers what a grid that had
+     * stopped inside the board needs; more than that is not a board's own squares any more.
+     */
+    private const val EXPANSION_CELLS = 2
+
+    /** How many of a ring's eight cells have to continue the checkerboard before the ring is taken. */
+    private const val RING_AGREEMENTS = 7
+
+    /** Half the width of the band a grid line is allowed to account for, in canvas pixels. */
+    private const val TILING_BAND = 3
+
+    /**
+     * The spacings the nine grid lines are fitted at, in canvas pixels.
+     *
+     * Measured from the canvas rather than from the board: eight squares of a [REFINE_SIZE] canvas are a
+     * hundred pixels each, and a candidate two squares bigger than the board on every side puts its cells
+     * at sixty — so the range covers a candidate up to two squares out either way and change.
+     */
+    private const val MIN_LINE_SPACING = 60.0
+    private const val MAX_LINE_SPACING = 130.0
 
     /** A proposal has to cover this much of the photo to be worth refining: 5%. */
     private const val MIN_BOARD_AREA = 0.05
@@ -682,8 +1069,14 @@ internal sealed interface BoardSearch {
     /** There is no chessboard in this photo. */
     data object NoBoardFound : BoardSearch
 
-    /** There is a board-shaped outline but no grid on it: another photo might read it. */
-    data class GridNotEstablished(val contrast: Double) : BoardSearch
+    /**
+     * There is a board-shaped outline but no grid on it the app believes: another photo might read it.
+     *
+     * Both measures of the best fit are reported, so a caller can say which one it failed on: [contrast]
+     * under [MIN_CHECKER_CONTRAST] is a picture with no checkerboard the grid could land on, and [tiling]
+     * under [MIN_LINE_TILING] is a checkerboard whose lines no grid followed.
+     */
+    data class GridNotEstablished(val contrast: Double, val tiling: Double) : BoardSearch
 
     /** The playing surface, in the photo's pixels, and the perspective its grid was refined at. */
     data class Found(val quad: PixelQuad, val tilt: Double, val contrast: Double) : BoardSearch

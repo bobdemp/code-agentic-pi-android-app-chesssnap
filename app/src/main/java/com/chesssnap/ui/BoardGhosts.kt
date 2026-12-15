@@ -75,7 +75,8 @@ private fun centreOf(cell: List<Offset>): Offset = Offset(
  * fractions the quad is given in, going round the cell from its top left.
  *
  * A cell is the part of the board between four drawn grid lines, so its corners are where those lines
- * meet: the same interpolation along the quad's edges that [boardGridLines] uses.
+ * meet: the same division of the board through its perspective that [boardGridLines] uses, which is the one
+ * the Recogniser read the square from.
  */
 private fun cellCorners(quad: BoardQuad, row: Int, column: Int): List<PhotoPoint> {
     val left = column.toFloat() / SQUARES_PER_SIDE

@@ -5,17 +5,20 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
  * The photograph Issue #29 named: `example_pics/ChessBoard1.jpeg`.
  *
- * The automatic geometry reads a board there, but the wrong one — the board's white surround merges
- * with the table, the whole-photo frame wins, and the grid compresses by about a rank. The Issue asked
- * for a way to adjust it, so the acceptance is that the same Scan read inside the playing surface's
- * four corners reads the position the photo holds. The floor is below the measured 18 of 26 pieces and
- * above the automatic read's 14, so it says adjustment works without pinning the classifier exactly;
+ * The board's white surround merges with the table, so nothing in the photo proposes the playing surface
+ * and the best grid the checkerboard offers is fitted to the photo's frame instead — inset from the
+ * squares by most of a rank. That is the fit Issue #40 is about: the app can now tell a doubtful outline
+ * from a confident one, so this Scan is an Unreadable Board rather than a Board Read of 64 squares at the
+ * wrong places, and Adjust is offered where a wrong read used to be handed on.
+ *
+ * Adjust is what reads the photo, so the acceptance is that the same Scan read inside the playing
+ * surface's four corners is a Board Read of that outline which names the position's pieces. The floor is
+ * below the measured 18 of 26 pieces, so it says adjustment works without pinning the classifier exactly;
  * the weights are committed, as the other real-pipeline tests expect (ADR-0010).
  */
 class ExamplePhotoTest {
@@ -26,14 +29,20 @@ class ExamplePhotoTest {
     )
 
     @Test
-    fun `the Issue's example photo is read inside the playing surface's corners`() {
+    fun `the Issue's example photo is unreadable automatically and read inside the playing surface`() {
         DesktopOpenCv.load()
         val reader = RealBoardRecogniser(SpikeModels.require())
         try {
             val scan = Scan(photo.readBytes())
 
-            val automatic = assertIs<RecognitionResult.BoardRead>(reader.recognise(scan))
-            assertNotEquals(PLAYING_SURFACE, automatic.quad, "the automatic outline is the one that reads it wrongly")
+            // The outline the geometry can fit here is not the playing surface, and a grid that is most of
+            // a rank out reads every square of the board it thinks it is on: the third outcome, which is
+            // what sends its owner to Adjust, rather than a board the app did not believe.
+            assertEquals(
+                RecognitionResult.UnreadableBoard,
+                reader.recognise(scan),
+                "the automatic fit on this photo is the doubtful one",
+            )
 
             val adjusted = assertIs<RecognitionResult.BoardRead>(reader.recognise(scan, PLAYING_SURFACE))
             assertEquals(PLAYING_SURFACE, adjusted.quad)
