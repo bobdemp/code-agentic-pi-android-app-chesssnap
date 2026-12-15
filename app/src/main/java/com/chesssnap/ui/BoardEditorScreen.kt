@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,9 +75,9 @@ import kotlin.math.roundToInt
  * Export will read (ADR-0011). Tap a square then a palette piece to place it, or choose the piece first
  * and tap every square it goes on — the brush is sticky. A long press, and the Clear brush, clear one
  * square without disturbing the rest. A drag moves a piece to another square, and a drag off the board
- * deletes it. Flip looks at the same Position from the other side, and the Turn with White or Black
- * button declares the side to move. Clear board empties the placement without touching the declared
- * fields.
+ * deletes it. Flip looks at the same Position from the other side, and the side-to-move control —
+ * Who's Turn on screen — declares the side to move. Clear board empties the placement without touching
+ * the declared fields.
  *
  * **Every gesture has a non-gesture equivalent**, because a screen reader cannot drag or long-press.
  * Placing a piece is the palette brush and a tap; moving one is the same brush on the destination
@@ -366,7 +368,10 @@ private fun SquareCell(
  *
  * The count and the square Next unclear moved to are a live region, so a screen reader hears the move
  * rather than silently watching the highlight. Nothing is said when every square is settled: the line
- * simply carries the Turn with White or Black button.
+ * simply carries the Who's Turn control.
+ *
+ * The side-to-move control comes first and Next unclear last, so the colour the owner is declaring
+ * reads as the board's own status and the affordance that walks the read's guesses sits at the far end.
  */
 @Composable
 private fun BoardStatus(state: BoardEditorState, onStateChange: (BoardEditorState) -> Unit) {
@@ -374,10 +379,15 @@ private fun BoardStatus(state: BoardEditorState, onStateChange: (BoardEditorStat
     val selected = state.selected
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        // A FlowRow, not a Row: with a large system font the two controls wrap onto a second line
+        // rather than pushing Next unclear off the edge.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            SideToMoveControl(state = state, onStateChange = onStateChange)
+
             if (unclear.isNotEmpty()) {
                 DescribedAction(
                     label = R.string.editor_next_unclear_label,
@@ -386,10 +396,6 @@ private fun BoardStatus(state: BoardEditorState, onStateChange: (BoardEditorStat
                     outlined = true,
                 )
             }
-
-            Spacer(Modifier.weight(1f))
-
-            SideToMoveAction(state = state, onStateChange = onStateChange)
         }
 
         // A live region, so the square Next unclear moved to is announced rather than silently highlighted.
@@ -413,24 +419,77 @@ private fun BoardStatus(state: BoardEditorState, onStateChange: (BoardEditorStat
     }
 }
 
-/** The side to move the owner declares, named by the colour that moves next and toggled from there. */
+/**
+ * The side to move the owner declares, labelled Who's Turn on screen: one choice per colour rather
+ * than a single button that turns with the other one. Naming both colours says what the alternatives
+ * are instead of making the owner infer the other one from the label, and the chosen colour wears the
+ * board's own selection blue so the declaration is visible at a glance (ADR-0014).
+ */
 @Composable
-private fun SideToMoveAction(state: BoardEditorState, onStateChange: (BoardEditorState) -> Unit) {
-    val white = state.position.sideToMove == PieceColor.WHITE
-    DescribedAction(
-        label = if (white) R.string.editor_turn_with_white_label else R.string.editor_turn_with_black_label,
-        description = if (white) {
-            R.string.editor_turn_with_white_description
-        } else {
-            R.string.editor_turn_with_black_description
-        },
-        onClick = {
-            onStateChange(
-                state.declareSideToMove(if (white) PieceColor.BLACK else PieceColor.WHITE),
+private fun SideToMoveControl(state: BoardEditorState, onStateChange: (BoardEditorState) -> Unit) {
+    // A FlowRow like the status line that holds it: a large system font wraps the label and the two
+    // choices inside the group rather than pushing a choice off the edge.
+    FlowRow(
+        modifier = Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.editor_side_to_move_label),
+            style = MaterialTheme.typography.labelMedium,
+        )
+
+        for (color in PieceColor.entries) {
+            SideToMoveChoice(
+                color = color,
+                selected = state.position.sideToMove == color,
+                onClick = { onStateChange(state.declareSideToMove(color)) },
             )
-        },
-        outlined = true,
-    )
+        }
+    }
+}
+
+/** One colour of the side-to-move choice: a radio button the selected colour is outlined in blue. */
+@Composable
+private fun SideToMoveChoice(color: PieceColor, selected: Boolean, onClick: () -> Unit) {
+    val (label, description) = when (color) {
+        PieceColor.WHITE -> R.string.editor_side_to_move_white_label to
+            R.string.editor_side_to_move_white_description
+        PieceColor.BLACK -> R.string.editor_side_to_move_black_label to
+            R.string.editor_side_to_move_black_description
+    }
+    val shape = RoundedCornerShape(10.dp)
+    val described = stringResource(description)
+
+    Box(
+        modifier = Modifier
+            .heightIn(min = SideToMoveChoiceHeight)
+            .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            )
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) BoardSelectionOnDark else MaterialTheme.colorScheme.outline,
+                shape = shape,
+            )
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = described }
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            fontWeight = if (selected) FontWeight.Bold else null,
+        )
+    }
 }
 
 /**
@@ -546,3 +605,6 @@ private val CoordinateSize = 20.dp
 
 /** A comfortable touch target, and short enough to leave the board the room it needs. */
 private val PaletteEntryHeight = 48.dp
+
+/** The same comfortable touch target the palette entries have. */
+private val SideToMoveChoiceHeight = 48.dp

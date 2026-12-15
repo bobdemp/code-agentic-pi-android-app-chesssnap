@@ -1,19 +1,24 @@
 package com.chesssnap.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.chesssnap.R
@@ -63,17 +68,21 @@ class BoardEditorScreenTest {
         board: RecognitionResult.BoardRead = read,
         onBack: () -> Unit = {},
         onShowExport: () -> Unit = {},
+        fontScale: Float = 1f,
     ) {
         compose.setContent {
             editor = remember { mutableStateOf(BoardEditorState.of(board)) }
-            ChessSnapTheme {
-                BoardEditorScreen(
-                    state = editor.value,
-                    onStateChange = { editor.value = it },
-                    onBack = onBack,
-                    onShowExport = onShowExport,
-                    modifier = Modifier,
-                )
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                ChessSnapTheme {
+                    BoardEditorScreen(
+                        state = editor.value,
+                        onStateChange = { editor.value = it },
+                        onBack = onBack,
+                        onShowExport = onShowExport,
+                        modifier = Modifier,
+                    )
+                }
             }
         }
     }
@@ -359,22 +368,73 @@ class BoardEditorScreenTest {
     }
 
     @Test
-    fun theTurnWithButtonChoosesWhiteOrBlackAndNothingElse() {
+    fun theSideToMoveControlNamesBothColoursAndShowsWhichOneIsSelected() {
         show()
         val before = state().position.pieces
 
-        compose.onNodeWithContentDescription(string(R.string.editor_turn_with_white_description))
+        // The owner asked for this label in these words (Issue #52), not for a Turn label.
+        assertEquals("Who's Turn", string(R.string.editor_side_to_move_label))
+        compose.onNodeWithText(string(R.string.editor_side_to_move_label)).assertIsDisplayed()
+        compose.onNodeWithText("White").assertIsDisplayed()
+        compose.onNodeWithText("Black").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.editor_side_to_move_white_description))
             .assertIsDisplayed()
-        tap(string(R.string.editor_turn_with_white_description))
+            .assertIsSelected()
+        compose.onNodeWithContentDescription(string(R.string.editor_side_to_move_black_description))
+            .assertIsDisplayed()
+            .assertIsNotSelected()
 
+        tap(string(R.string.editor_side_to_move_black_description))
+
+        // Choosing a colour declares only the side to move: nothing else about the Position moves.
         assertEquals(Color.BLACK, state().position.sideToMove)
         assertEquals(before, state().position.pieces)
-        compose.onNodeWithContentDescription(string(R.string.editor_turn_with_black_description))
-            .assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.editor_side_to_move_black_description)).assertIsSelected()
+        compose.onNodeWithContentDescription(string(R.string.editor_side_to_move_white_description)).assertIsNotSelected()
 
-        tap(string(R.string.editor_turn_with_black_description))
+        tap(string(R.string.editor_side_to_move_white_description))
 
         assertEquals(Color.WHITE, state().position.sideToMove)
         assertEquals(before, state().position.pieces)
+        compose.onNodeWithContentDescription(string(R.string.editor_side_to_move_white_description)).assertIsSelected()
+    }
+
+    @Test
+    fun theSideToMoveControlSitsBeforeNextUnclearOnTheSameLine() {
+        show(readWithUnclear(Square.of("a8")))
+
+        val turn = compose.onNodeWithContentDescription(string(R.string.editor_side_to_move_white_description))
+            .fetchSemanticsNode().boundsInRoot
+        val next = compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description))
+            .fetchSemanticsNode().boundsInRoot
+
+        // The issue swaps the two controls around: who moves next is on the left, Next unclear on the right.
+        assertTrue("the side-to-move control should start left of Next unclear, was $turn and $next", turn.left < next.left)
+        assertTrue(
+            "the two controls should share the row, was $turn and $next",
+            turn.top < next.bottom && next.top < turn.bottom,
+        )
+    }
+
+    @Test
+    fun theSideToMoveControlAndNextUnclearStayOnScreenAtTheLargestFont() {
+        show(readWithUnclear(Square.of("a8")), fontScale = 2f)
+
+        // With the largest system font the controls wrap inside the screen instead of one being pushed
+        // off its edge, which is why the status line is a FlowRow rather than a Row.
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        for (description in listOf(
+            string(R.string.editor_side_to_move_white_description),
+            string(R.string.editor_side_to_move_black_description),
+            string(R.string.editor_next_unclear_description),
+        )) {
+            val bounds = compose.onNodeWithContentDescription(description)
+                .assertIsDisplayed()
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "$description should stay inside the screen, was $bounds in $screen",
+                bounds.left >= screen.left && bounds.right <= screen.right,
+            )
+        }
     }
 }

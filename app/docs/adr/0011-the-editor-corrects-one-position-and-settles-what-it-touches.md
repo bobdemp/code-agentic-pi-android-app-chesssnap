@@ -92,3 +92,21 @@ shown only while there are some, and the line under the board carries the Turn w
 either way. The empty brush is still the domain's **empty brush**, but its palette label is now **Clear**,
 which is the word the owner reaches for; a square's long press and the Clear brush remain the two ways to
 empty one square.
+
+## Amendment (2026-12-15): Who's Turn is two choices, and it comes before Next unclear
+
+Issue #52 changed the side to move from one button that turned with the other colour into **Who's
+Turn**: a label followed by a **White** and a **Black** choice. Naming both colours says what the
+alternatives are instead of leaving the owner to infer the other one from the current label, and the
+chosen colour wears the board's selection ink — the brighter cyan, outlined around a blue-tinted chip
+(ADR-0014) — so the declaration is seen rather than read. The two choices are radio buttons in one
+`selectableGroup`, so a screen reader hears each one as selected or not instead of a button whose label
+changes underneath it. `declareSideToMove` is unchanged: the declaration still touches nothing but the
+Position's side to move, and it is still the only declared field the editor offers.
+
+The status line is reordered as the issue also asked: **Who's Turn** comes first and **Next unclear**
+sits at the far end. The count of unclear squares still sits under them, Next unclear is still absent
+when every square is settled, and the square it moves to is still announced. The line is a `FlowRow`, so
+the largest system font wraps a control onto a second line instead of pushing Next unclear off the edge.
+**Who's Turn** is the owner's label on the screen for the declared **Side to move** (`app/CONTEXT.md`),
+not a new name for the domain field.

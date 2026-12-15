@@ -76,3 +76,9 @@ exported unchanged, because validation was never a gate. The Position details te
 helpers that existed only for its controls (`EnPassantTargets` and `MoveCounters`) went with the screen;
 the FEN codec still reads and writes any castling field, en passant square or counter that arrives from
 another tool.
+
+## Amendment (2026-12-15): the side to move is declared with Who's Turn
+
+Issue #52 replaced the one **White to move / Black to move** button with the **Who's Turn** two-choice
+control on the same state (ADR-0011 amendment). The declared field, and everything this ADR says about
+it, is unchanged.

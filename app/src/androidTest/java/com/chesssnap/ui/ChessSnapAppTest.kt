@@ -347,10 +347,10 @@ class ChessSnapAppTest {
     private fun click(description: String) = compose.onNodeWithContentDescription(description).performClick()
 
     @Test
-    fun theTurnWithButtonDeclaresTheSideToMoveAndExportShowsIt() {
+    fun theSideToMoveControlDeclaresTheSideToMoveAndExportShowsIt() {
         openTheEditor()
 
-        click(string(R.string.editor_turn_with_white_description))
+        click(string(R.string.editor_side_to_move_black_description))
         compose.onNodeWithText(string(R.string.editor_title)).assertIsDisplayed()
 
         click(string(R.string.editor_export_description))
