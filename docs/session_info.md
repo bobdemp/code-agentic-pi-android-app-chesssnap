@@ -585,3 +585,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.074
+
+## #52 — Change the White or Black Turn and move it (issue-52-change-the-white-or-black-turn-and-move-it, 2026-12-15T16-30-51Z)
+
+Session exported to: ignore_files/issue-52-change-the-white-or-black-turn-and-move-it-2026-12-15T16-30-51Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261215T160109Z-58132/issue-52/sessions/2026-12-15T16-01-15-988Z_issue-52-20261215T160109Z-58132.jsonl
+ID: issue-52-20261215T160109Z-58132
+
+Messages
+Total: 200
+User: 1
+Assistant: 88
+Tools: 110 calls, 110 results
+
+Tokens
+Input: 7122553
+  Cached: 6956544 (97.7%)
+  Uncached: 166009
+Output: 54679
+Total: 7177232
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.060
