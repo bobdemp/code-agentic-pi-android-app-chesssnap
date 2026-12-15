@@ -19,9 +19,11 @@ boards recorded here count towards the owner's bar.
 | Owner's piece set | 12 pieces and 2 square tiles | `app/src/main/res/drawable-nodpi/` |
 
 The piece set recorded alongside the boards is the artwork the owner supplied in issue #30 — the pieces
-the app draws a Board with (ADR-0014). It is the one piece set the owner has supplied; the wooden set in
-the photographed board, and the set the owner uses on lichess, are not recorded yet and wait on the
-owner saying which set each board uses.
+the app draws a Board with (ADR-0014). Black's six are White's six with the light and the dark ink swapped
+(issue #51, [ADR-0020](../../app/docs/adr/0020-the-pieces-are-one-set-of-shapes-inked-twice.md)), so the
+set is six shapes in two inkings. It is the one piece set the owner has supplied; the wooden set in the
+photographed board, and the set the owner uses on lichess, are not recorded yet and wait on the owner
+saying which set each board uses.
 
 The owner's photograph is read inside the outline recorded with it, because the Recogniser's automatic
 outline on that photo is **Unreadable Board** ([ADR-0016](../../app/docs/adr/0016-the-outline-is-trusted-or-the-board-is-unreadable.md)).

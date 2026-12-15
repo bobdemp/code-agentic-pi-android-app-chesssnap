@@ -15,6 +15,7 @@ import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.testing.Test
@@ -211,8 +212,14 @@ tasks.withType<Test>().configureEach {
     // BoardGeometryTest reads the photograph issue #29 named, from the repository root. ExamplePhotoTest
     // reads the same board through the owner's fixture set, which names it from the repository root.
     systemProperty("example.pics.dir", rootProject.file("example_pics").absolutePath)
-    // The real-pipeline report renders a flat Digital board from the artwork the app ships.
+    // The real-pipeline report renders a flat Digital board from the artwork the app ships, and
+    // BoardArtTest reads the sprites themselves. They are read as files rather than through the test's
+    // resources, so the task has to name the directory as an input: without it a regenerated sprite
+    // leaves a stale result in place, which is the one way a mismatched set can pass unseen (#51).
     systemProperty("board.art.dir", layout.projectDirectory.dir("src/main/res/drawable-nodpi").asFile.absolutePath)
+    inputs.dir(layout.projectDirectory.dir("src/main/res/drawable-nodpi"))
+        .withPropertyName("boardArtwork")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // The owner's fixture set lives beside the spike's, and its files are named from the repository root
     // so a board the owner supplies can stay where it was committed (example_pics/, or tools/owner-fixtures/).
     systemProperty("owner.fixtures.dir", rootProject.file("tools/owner-fixtures").absolutePath)

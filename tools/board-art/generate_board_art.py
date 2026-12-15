@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
-"""Cut the app's board and piece artwork out of the reference board (ADR-0014).
+"""Cut the app's board and piece artwork out of the reference board (ADR-0014, ADR-0020).
 
 The reference is the 784x781 board attached to issue #30 — a glossy blue-and-silver board with a
 bevelled blue frame and twelve perspective pieces. The tiles come out as two square images (light and
-dark) and each piece comes out as an 82x82 sprite on a transparent canvas, positioned exactly where it
-stood on the reference tile. Drawing those sprites back over those tiles reproduces the reference
-board, and a Position that is not the initial one simply draws different pieces.
+dark) and White's six pieces come out as 82x82 sprites on a transparent canvas, positioned exactly
+where they stood on the reference tile. Drawing those sprites back over those tiles reproduces the
+reference board, and a Position that is not the initial one simply draws different pieces.
+
+Black's six pieces are not cut from the reference at all: they are White's, with the light and the dark
+ink swapped (issue #51). The reference drew Black as its own set of shapes, so Black's knight was not
+White's knight, and the owner asked for one set of shapes drawn two ways.
 
 Usage:
     python3 tools/board-art/generate_board_art.py --source /path/to/issue-30.png \
+        --out app/src/main/res/drawable-nodpi
+
+Without the reference to hand, Black's sprites alone can be rewritten from the White ones already
+committed:
+
+    python3 tools/board-art/generate_board_art.py --recolour \
         --out app/src/main/res/drawable-nodpi
 
 Only Pillow is needed, and only at generation time: the app ships the PNGs, not the script.
@@ -47,21 +57,26 @@ EDGE_GRADIENT = 20
 BOTTOM_BAND = 56
 BLUE_EXCESS = 10
 
-# One representative square for every piece, as (column, row) on the reference. White's pieces come
-# from the bottom two ranks and Black's from the top two, exactly as the reference arranges them.
-PIECES = {
+# One representative square for every piece White has, as (column, row) on the reference. White's
+# pieces come from the bottom two ranks, exactly as the reference arranges them.
+WHITE_PIECES = {
     "piece_white_king": (4, 7),
     "piece_white_queen": (3, 7),
     "piece_white_rook": (0, 7),
     "piece_white_bishop": (2, 7),
     "piece_white_knight": (1, 7),
     "piece_white_pawn": (0, 6),
-    "piece_black_king": (4, 0),
-    "piece_black_queen": (3, 0),
-    "piece_black_rook": (0, 0),
-    "piece_black_bishop": (2, 0),
-    "piece_black_knight": (1, 0),
-    "piece_black_pawn": (0, 1),
+}
+
+# Black's piece of each kind is White's, recoloured: the reference's own Black pieces are a different
+# set of shapes, and one set drawn two ways is what the owner asked for (issue #51).
+BLACK_PIECES = {
+    "piece_black_king": "piece_white_king",
+    "piece_black_queen": "piece_white_queen",
+    "piece_black_rook": "piece_white_rook",
+    "piece_black_bishop": "piece_white_bishop",
+    "piece_black_knight": "piece_white_knight",
+    "piece_black_pawn": "piece_white_pawn",
 }
 
 # An empty square of each colour, taken from a rank that holds no pieces in the reference. The
@@ -180,33 +195,80 @@ def piece_sprite(reference: Image.Image, column: int, row: int) -> Image.Image:
     return canvas
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True, help="the 784x781 issue #30 reference")
-    parser.add_argument("--out", type=Path, required=True, help="the drawable-nodpi directory to write")
-    args = parser.parse_args()
+def recoloured(sprite: Image.Image) -> Image.Image:
+    """[sprite] inked the other way round, with its silhouette kept exactly.
 
-    digest = hashlib.sha256(args.source.read_bytes()).hexdigest()
+    White's pieces are light bodies inside a dark outline, so inverting every colour channel turns one
+    into the dark body inside a light outline the board's Black pieces wear. The alpha channel is left
+    alone, which is what makes the two colours one set of shapes rather than two (issue #51).
+    """
+    red, green, blue, alpha = sprite.convert("RGBA").split()
+    swapped = [channel.point(lambda value: 255 - value) for channel in (red, green, blue)]
+    return Image.merge("RGBA", (*swapped, alpha))
+
+
+def reference_of(source: Path, parser: argparse.ArgumentParser) -> Image.Image:
+    """[source] as the reference picture, refusing one the grid above was not measured for."""
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
     if digest != REFERENCE_SHA256:
         parser.error(
-            f"{args.source} has SHA-256 {digest}; the grid below is measured for the "
+            f"{source} has SHA-256 {digest}; the grid below is measured for the "
             f"{REFERENCE_SIZE[0]}x{REFERENCE_SIZE[1]} attachment on issue #30, whose SHA-256 is "
             f"{REFERENCE_SHA256}",
         )
 
-    reference = Image.open(args.source).convert("RGB")
+    reference = Image.open(source).convert("RGB")
     if reference.size != REFERENCE_SIZE:
         parser.error(
-            f"{args.source} is {reference.size[0]}x{reference.size[1]}; the grid below is measured "
+            f"{source} is {reference.size[0]}x{reference.size[1]}; the grid below is measured "
             f"for the {REFERENCE_SIZE[0]}x{REFERENCE_SIZE[1]} attachment on issue #30",
+        )
+    return reference
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, help="the 784x781 issue #30 reference")
+    parser.add_argument("--out", type=Path, required=True, help="the drawable-nodpi directory to write")
+    parser.add_argument(
+        "--recolour",
+        action="store_true",
+        help="write only Black's pieces, from the White sprites already in --out, and read no reference",
+    )
+    args = parser.parse_args()
+
+    if args.recolour and args.source is not None:
+        parser.error("--recolour derives Black's pieces from White's, so it takes no --source")
+    if not args.recolour and args.source is None:
+        parser.error(
+            "give --source to cut the artwork out of the issue #30 reference, or --recolour to rewrite "
+            "Black's pieces from the White ones already in --out",
         )
 
     args.out.mkdir(parents=True, exist_ok=True)
-    cell(reference, *LIGHT_TILE).save(args.out / "board_tile_light.png")
-    cell(reference, *DARK_TILE).save(args.out / "board_tile_dark.png")
-    for name, (column, row) in PIECES.items():
-        piece_sprite(reference, column, row).save(args.out / f"{name}.png")
-    print(f"wrote 2 tiles and {len(PIECES)} pieces to {args.out}")
+
+    if args.recolour:
+        missing = [name for name in WHITE_PIECES if not (args.out / f"{name}.png").is_file()]
+        if missing:
+            parser.error(
+                f"--recolour derives Black's pieces from White's, and {args.out} holds no "
+                f"{', '.join(f'{name}.png' for name in missing)}",
+            )
+        white = {name: Image.open(args.out / f"{name}.png").convert("RGBA") for name in WHITE_PIECES}
+        described = f"{len(BLACK_PIECES)} recoloured pieces"
+    else:
+        reference = reference_of(args.source, parser)
+        cell(reference, *LIGHT_TILE).save(args.out / "board_tile_light.png")
+        cell(reference, *DARK_TILE).save(args.out / "board_tile_dark.png")
+        white = {name: piece_sprite(reference, column, row) for name, (column, row) in WHITE_PIECES.items()}
+        for name, sprite in white.items():
+            sprite.save(args.out / f"{name}.png")
+        described = f"2 tiles and {len(WHITE_PIECES) + len(BLACK_PIECES)} pieces"
+
+    for name, white_name in BLACK_PIECES.items():
+        recoloured(white[white_name]).save(args.out / f"{name}.png")
+
+    print(f"wrote {described} to {args.out}")
     return 0
 
 

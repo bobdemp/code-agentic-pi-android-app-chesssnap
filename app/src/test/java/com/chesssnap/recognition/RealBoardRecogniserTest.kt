@@ -697,10 +697,13 @@ class RealBoardRecogniserTest {
          * The empty board keeps its perfect floor, as the photographs' empty board does. The starting
          * position's floor is as low as its row is: the two classifiers do not name drawn pieces yet, and
          * the floor is there to catch the path reading less than it does today, not to bless the number.
+         *
+         * Its row moved from 34/2 to 32/0 squares and pieces when Black's sprites became White's shapes
+         * recoloured (#51, ADR-0020), and its floor moved with the row, as ADR-0016 set the convention.
          */
         val DIGITAL_MEASURED = mapOf(
             "app-digital-board-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
-            "app-digital-board-starting-position.jpg" to Measured(squares = 33, pieces = 1, empty = 31),
+            "app-digital-board-starting-position.jpg" to Measured(squares = 31, pieces = 0, empty = 31),
         )
 
         /**
