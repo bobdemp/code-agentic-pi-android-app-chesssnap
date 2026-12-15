@@ -17,7 +17,13 @@ package com.chesssnap.recognition
  */
 interface BoardRecogniser {
 
-    /** Read [scan], and say what was found in it. */
+    /**
+     * Read [scan], and say what was found in it.
+     *
+     * A board the Recogniser finds but cannot fit an outline to — one whose squares no grid the photo
+     * offers follows closely enough to be believed — is [RecognitionResult.UnreadableBoard] rather than a
+     * Board Read on an outline the app doubts (ADR-0016). That is what sends its owner to [Scan]'s Adjust.
+     */
     fun recognise(scan: Scan): RecognitionResult
 
     /**

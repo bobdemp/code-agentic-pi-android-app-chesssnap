@@ -61,3 +61,22 @@ warps.
   stands down when the checkout has no weights, so CI without them would not catch a broken adjusted
   read" no longer holds — the weights are committed, so the test runs and fails rather than standing
   down, and CI's pull-request lane runs it. See ADR-0010's amendment.)*
+
+## Amendment 2026-12-15: Adjust is offered *because* the automatic read is doubted
+
+This ADR's first consequence — "making the contour hunt find a board whose surround is the colour of the
+table is a separate, riskier question, and a wrong automatic read is exactly what Adjust is for" — turned
+out to want the second half of the sentence, not the first. On `example_pics/ChessBoard1.jpeg` the
+automatic outline is inset from the playing surface by most of a rank, and this ADR's acceptance recorded it
+as a **Board Read** that names 14 of the photo's 26 pieces; the editor was then handed 64 squares on a grid
+the recogniser had no business believing.
+
+[ADR-0016](./0016-the-outline-is-trusted-or-the-board-is-unreadable.md) is where that changed: a fit whose
+grid the app cannot trust is **Unreadable Board**, the third outcome, so this photo now arrives as the doubt
+it always was and Adjust — which this ADR built — is what reads it. The rest of this ADR stands unchanged,
+including the outline being the only part of a read the owner sets before it happens, and
+`ExamplePhotoTest`'s floor of 16 of 26 pieces, which the adjusted read still meets at 18.
+
+So the paragraph above is amended twice over: `ExamplePhotoTest` no longer asserts that the automatic
+outline is "not the one the playing surface has" as a Board Read — there is no automatic Board Read to
+compare against any more — and the automatic read names nothing rather than 14 pieces.

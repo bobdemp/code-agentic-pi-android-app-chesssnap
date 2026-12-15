@@ -136,7 +136,10 @@ its name, its piece or emptiness and whether it is unclear, so checking a read d
 Rotate and Flip turn the board, the grid and the ghosts together (and the board "Use board" hands on);
 Retake goes back to Capture. No Board Found and Unreadable Board each say which failure it was and
 offer Retake and Choose another, and an empty board read looks like an empty board. If the photo
-cannot be decoded, Confirm shows the board that was read instead and says so.
+cannot be decoded, Confirm shows the board that was read instead and says so. A board whose outline the
+recogniser cannot fit to its squares — an ordinary photograph whose board merges into the table, say — is
+Unreadable Board rather than a grid placed wrongly (ADR-0016), so what reaches the editor is always a grid
+the app believed; Adjust is the way on from there.
 
 **Adjust board.** Every Confirm body offers it (ADR-0013): the photo with the board's outline and a
 handle on each corner, which the owner drags onto the board. Read board reads the same photo again

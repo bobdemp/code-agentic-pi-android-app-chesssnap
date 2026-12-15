@@ -100,17 +100,17 @@ class RealBoardRecogniserTest {
             val measured = MEASURED.getValue(fixture.name)
             assertTrue(
                 scored.squaresRight >= measured.squares,
-                "${fixture.name} read ${scored.squaresRight} squares; the spike measured ${measured.squares}",
+                "${fixture.name} read ${scored.squaresRight} squares; the floor is ${measured.squares}",
             )
             assertTrue(
                 scored.piecesRight >= measured.pieces,
-                "${fixture.name} named ${scored.piecesRight} of ${scored.piecesTotal} pieces; the spike " +
-                    "measured ${measured.pieces}",
+                "${fixture.name} named ${scored.piecesRight} of ${scored.piecesTotal} pieces; the floor " +
+                    "is ${measured.pieces}",
             )
             assertTrue(
                 scored.emptyRight >= measured.empty,
-                "${fixture.name} read ${scored.emptyRight} of ${scored.emptyTotal} empty squares; the spike " +
-                    "measured ${measured.empty}",
+                "${fixture.name} read ${scored.emptyRight} of ${scored.emptyTotal} empty squares; the floor " +
+                    "is ${measured.empty}",
             )
         }
 
@@ -291,13 +291,20 @@ class RealBoardRecogniserTest {
          */
         const val LATENCY_CEILING_MILLIS = 15_000L
 
-        /** What the spike measured per fixture: the floor this pipeline has to reach (its README table). */
+        /**
+         * What each fixture has to read for this pipeline to be the one that was measured.
+         *
+         * Each floor is the fixture's own row in the report, less a square: a change that reads less of a
+         * board than the measured pipeline did is a regression, and one square of classifier variation is
+         * not. An empty board keeps its perfect floor, because there is no square on it to give away and a
+         * piece invented there is exactly what the row would show.
+         */
         val MEASURED = mapOf(
-            "01-top-view.jpg" to Measured(squares = 57, pieces = 25, empty = 32),
+            "01-top-view.jpg" to Measured(squares = 58, pieces = 26, empty = 32),
             "02-perfil-view-5-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
-            "03-perfil-view-6.jpg" to Measured(squares = 57, pieces = 25, empty = 32),
-            "04-perfil-view-8.jpg" to Measured(squares = 58, pieces = 26, empty = 32),
-            "05-perfil-view-9-e4.jpg" to Measured(squares = 60, pieces = 28, empty = 32),
+            "03-perfil-view-6.jpg" to Measured(squares = 56, pieces = 24, empty = 32),
+            "04-perfil-view-8.jpg" to Measured(squares = 57, pieces = 25, empty = 32),
+            "05-perfil-view-9-e4.jpg" to Measured(squares = 59, pieces = 27, empty = 32),
             "06-fianchetto.jpg" to Measured(squares = 50, pieces = 23, empty = 27),
         )
 

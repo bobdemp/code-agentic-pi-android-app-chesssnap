@@ -37,7 +37,8 @@ class RecogniserWeights(val piece: ByteArray, val occupancy: ByteArray) {
  * It is the pipeline the spike pinned and measured (#6), in the order it pinned it:
  *
  * 1. [BoardGeometry] finds the playing surface and its eight-by-eight grid in the photo, or says which
- *    way it failed: no board at all, or a board whose grid never came out.
+ *    way it failed: no board at all, or a board whose grid never came out — or came out somewhere the
+ *    checkerboard's own lines do not bear out, which is the doubt ADR-0016 answers as Unreadable Board.
  * 2. The surface is warped to a square canvas, and the 64 squares are cropped from it twice: the
  *    occupancy crop asks whether a piece stands there, and the piece crop asks which piece it is.
  * 3. Each square becomes a [ReadSquare]: a piece or an empty square, with a [Confidence] that is the
