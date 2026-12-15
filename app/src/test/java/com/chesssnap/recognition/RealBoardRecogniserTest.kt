@@ -60,27 +60,37 @@ class RealBoardRecogniserTest {
         val boards = mutableListOf<BoardScore>()
         val photographs = mutableListOf<Pair<SpikeFixtures.Fixture, BoardScore>>()
         val digital = mutableListOf<BoardScore>()
+        val owner = mutableListOf<BoardScore>()
         val latencies = mutableListOf<Long>()
-        val report = AccuracyReport(boards)
+        val report = AccuracyReport(
+            boards = boards,
+            ownerSet = OwnerSet(
+                expectedFens = OwnerFixtures.all.size,
+                approvedByOwner = OwnerFixtures.all.count { it.label.approvedByOwner },
+                awaited = OwnerFixtures.stillAwaited,
+                readInsideOwnerOutline = OwnerFixtures.all.filter { it.outline != null }.map { it.id },
+            ),
+        )
 
         try {
             for (fixture in SpikeFixtures.all) {
-                val scan = Scan(fixture.file.readBytes())
-                val started = System.nanoTime()
-                val result = reader.recognise(scan)
-                val millis = (System.nanoTime() - started) / 1_000_000
-                val read = assertIs<RecognitionResult.BoardRead>(result, "${fixture.name} was not read as a board")
-                assertEquals(64, read.squares.size, "${fixture.name} read ${read.squares.size} squares")
-                assertEquals(Orientation.WHITE_AT_BOTTOM, read.orientation)
-                assertQuadInsidePhoto(read.quad, fixture.name)
+                val (read, millis) = readTimed(reader, Scan(fixture.file.readBytes()), fixture.name)
 
                 latencies += millis
-                val scored = BoardScore.of(fixture.name, BoardKind.PHOTOGRAPH, fixture.expected, read, millis)
+                val scored = BoardScore.of(
+                    fixture.name,
+                    BoardKind.PHOTOGRAPH,
+                    BoardSet.SPIKE,
+                    fixture.expected,
+                    read,
+                    millis,
+                )
                 photographs += fixture to scored
                 boards += scored
             }
 
             boards += readDigitalBoards(reader).also { digital += it }
+            boards += readOwnerBoards(reader).also { owner += it }
         } finally {
             // Written even when a board was not read, so a red run hands over every row it got. The floors
             // are asserted after it, and the owner's bar is only a line in the report: neither the table
@@ -103,44 +113,45 @@ class RealBoardRecogniserTest {
             written.contains("**The owner's bar:** at least 94% of squares right"),
             "the report states the owner's bar:\n$written",
         )
-
-        for ((fixture, scored) in photographs) {
-            val measured = MEASURED.getValue(fixture.name)
+        assertTrue(
+            written.contains("## The owner's set"),
+            "the report states the bar measured on the owner's own boards:\n$written",
+        )
+        assertTrue(
+            written.contains("**The owner's set:** ") &&
+                (written.contains("meets the bar") || written.contains("below the bar")),
+            "the owner's set has a standing of its own against the bar:\n$written",
+        )
+        assertTrue(
+            written.contains(
+                "Expected FENs: ${OwnerFixtures.all.size}, labelled by us; approved by the owner: " +
+                    "${OwnerFixtures.all.count { it.label.approvedByOwner }}.",
+            ),
+            "the report states how many of the owner's expected FENs the owner has approved:\n$written",
+        )
+        for (fixture in OwnerFixtures.all) {
             assertTrue(
-                scored.squaresRight >= measured.squares,
-                "${fixture.name} read ${scored.squaresRight} squares; the floor is ${measured.squares}",
+                written.contains("| ${fixture.id} | ${fixture.kind.reportKind.label} |"),
+                "the owner's board ${fixture.id} is a row of the report, by its own kind:\n$written",
             )
-            assertTrue(
-                scored.piecesRight >= measured.pieces,
-                "${fixture.name} named ${scored.piecesRight} of ${scored.piecesTotal} pieces; the floor " +
-                    "is ${measured.pieces}",
-            )
-            assertTrue(
-                scored.emptyRight >= measured.empty,
-                "${fixture.name} read ${scored.emptyRight} of ${scored.emptyTotal} empty squares; the floor " +
-                    "is ${measured.empty}",
-            )
+            val outline = fixture.outline
+            if (outline != null) {
+                assertTrue(
+                    written.contains("**Read inside the owner's outline (Adjust):** `${fixture.id}`."),
+                    "the report says ${fixture.id} was read after Adjust, not automatically:\n$written",
+                )
+            }
         }
+
+        for ((fixture, scored) in photographs) assertAtOrAboveFloor(scored, SPIKE_MEASURED.getValue(fixture.name))
 
         // A Digital board's floor is its own row below the measured one too, low as that row is while the
         // classifiers cannot name drawn pieces: a read that fell further is a regression of the path.
-        for (scored in digital) {
-            val measured = DIGITAL_MEASURED.getValue(scored.board)
-            assertTrue(
-                scored.squaresRight >= measured.squares,
-                "${scored.board} read ${scored.squaresRight} squares; the floor is ${measured.squares}",
-            )
-            assertTrue(
-                scored.piecesRight >= measured.pieces,
-                "${scored.board} named ${scored.piecesRight} of ${scored.piecesTotal} pieces; the floor " +
-                    "is ${measured.pieces}",
-            )
-            assertTrue(
-                scored.emptyRight >= measured.empty,
-                "${scored.board} read ${scored.emptyRight} of ${scored.emptyTotal} empty squares; the floor " +
-                    "is ${measured.empty}",
-            )
-        }
+        for (scored in digital) assertAtOrAboveFloor(scored, DIGITAL_MEASURED.getValue(scored.board))
+
+        // The owner's own boards have their floors too, each its own row in the report less a square: a read
+        // that fell further is a regression of the Recogniser on the boards the bar is quoted for (#42).
+        for (scored in owner) assertAtOrAboveFloor(scored, OWNER_MEASURED.getValue(scored.board))
 
         // The spike accepted a median scan of about three seconds on a CPU (its README's latency table).
         // This runs the same pipeline on this machine's CPU, so it is a regression gate on the same order
@@ -149,15 +160,66 @@ class RealBoardRecogniserTest {
         assertTrue(median < LATENCY_CEILING_MILLIS, "the median scan took $median ms")
     }
 
-    private fun readDigitalBoards(reader: RealBoardRecogniser): List<BoardScore> = DIGITAL_BOARDS.map { fixture ->
+    /**
+     * One Scan read by the Recogniser and timed, as a Board Read of 64 squares in the orientation the
+     * fixture is labelled in, with an outline inside the picture.
+     */
+    private fun readTimed(
+        reader: RealBoardRecogniser,
+        scan: Scan,
+        name: String,
+        outline: BoardQuad? = null,
+        orientation: Orientation = Orientation.WHITE_AT_BOTTOM,
+    ): Pair<RecognitionResult.BoardRead, Long> {
         val started = System.nanoTime()
-        val result = reader.recognise(fixture.scan)
+        val result = if (outline == null) reader.recognise(scan) else reader.recognise(scan, outline)
         val millis = (System.nanoTime() - started) / 1_000_000
-        val read = assertIs<RecognitionResult.BoardRead>(result, "${fixture.board} was not read as a board")
-        assertEquals(64, read.squares.size, "${fixture.board} read ${read.squares.size} squares")
-        assertEquals(Orientation.WHITE_AT_BOTTOM, read.orientation)
-        assertQuadInsidePhoto(read.quad, fixture.board)
-        BoardScore.of(fixture.board, BoardKind.DIGITAL, Fen.parse(fixture.fen), read, millis)
+        val read = assertIs<RecognitionResult.BoardRead>(result, "$name was not read as a board")
+        assertEquals(64, read.squares.size, "$name read ${read.squares.size} squares")
+        assertEquals(orientation, read.orientation, "$name was read in the wrong orientation")
+        assertQuadInsidePhoto(read.quad, name)
+        return read to millis
+    }
+
+    /**
+     * The owner's own boards, read by the same Recogniser and scored by the photographs' own rules.
+     *
+     * A fixture that records the outline its owner set with Adjust is read inside it — that is the read its
+     * owner gets (ADR-0016) — and the read's outline has to be the one the fixture records.
+     */
+    private fun readOwnerBoards(reader: RealBoardRecogniser): List<BoardScore> = OwnerFixtures.all.map { fixture ->
+        val (read, millis) = readTimed(
+            reader = reader,
+            scan = Scan(fixture.file.readBytes()),
+            name = fixture.id,
+            outline = fixture.outline,
+            orientation = OwnerFixtures.orientation,
+        )
+        fixture.outline?.let { assertEquals(it, read.quad, "${fixture.id} was not read inside its recorded outline") }
+        BoardScore.of(fixture.id, fixture.kind.reportKind, BoardSet.OWNER, fixture.expected, read, millis)
+    }
+
+    private fun readDigitalBoards(reader: RealBoardRecogniser): List<BoardScore> = DIGITAL_BOARDS.map { fixture ->
+        val (read, millis) = readTimed(reader, fixture.scan, fixture.board)
+        BoardScore.of(fixture.board, BoardKind.DIGITAL, BoardSet.DRAWN, Fen.parse(fixture.fen), read, millis)
+    }
+
+    /** A floor is a regression gate, not the bar: a read below it says the Recogniser reads less than it did. */
+    private fun assertAtOrAboveFloor(scored: BoardScore, measured: Measured) {
+        assertTrue(
+            scored.squaresRight >= measured.squares,
+            "${scored.board} read ${scored.squaresRight} squares; the floor is ${measured.squares}",
+        )
+        assertTrue(
+            scored.piecesRight >= measured.pieces,
+            "${scored.board} named ${scored.piecesRight} of ${scored.piecesTotal} pieces; the floor " +
+                "is ${measured.pieces}",
+        )
+        assertTrue(
+            scored.emptyRight >= measured.empty,
+            "${scored.board} read ${scored.emptyRight} of ${scored.emptyTotal} empty squares; the floor " +
+                "is ${measured.empty}",
+        )
     }
 
     /**
@@ -178,7 +240,14 @@ class RealBoardRecogniserTest {
                 "a flat upright board is a Board Read with no Adjust",
             )
 
-            val score = BoardScore.of("app-digital-board-empty.jpg", BoardKind.DIGITAL, expected, read, millis = 0)
+            val score = BoardScore.of(
+                "app-digital-board-empty.jpg",
+                BoardKind.DIGITAL,
+                BoardSet.DRAWN,
+                expected,
+                read,
+                millis = 0,
+            )
             assertEquals(64, score.squaresRight, "the read of the flat upright board")
             assertTrue(score.exactlyRight, "a flat upright board is read exactly")
             assertEquals(expected.pieces, read.pieces)
@@ -367,7 +436,7 @@ class RealBoardRecogniserTest {
          * board's exact-cell path (ADR-0017): its row moved from 59/27 to 57/25 when the crops lost the
          * warped canvas's padding, and its floor moved with the row, as ADR-0016 set the convention.
          */
-        val MEASURED = mapOf(
+        val SPIKE_MEASURED = mapOf(
             "01-top-view.jpg" to Measured(squares = 56, pieces = 24, empty = 32),
             "02-perfil-view-5-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
             "03-perfil-view-6.jpg" to Measured(squares = 56, pieces = 24, empty = 32),
@@ -388,6 +457,17 @@ class RealBoardRecogniserTest {
         val DIGITAL_MEASURED = mapOf(
             "app-digital-board-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
             "app-digital-board-starting-position.jpg" to Measured(squares = 33, pieces = 1, empty = 31),
+        )
+
+        /**
+         * What the owner's own boards have to read: each floor is its own row in the report, less a square.
+         *
+         * The floors are the regression gate on the boards the owner's bar is quoted for (#42); the bar itself
+         * stays a reported line. The owner's photograph is measured inside the outline the fixture records, so
+         * its floor is the read its owner gets, not the doubtful automatic fit (ADR-0016).
+         */
+        val OWNER_MEASURED = mapOf(
+            "owner-board-01" to Measured(squares = 51, pieces = 17, empty = 33),
         )
     }
 }

@@ -121,6 +121,14 @@ rules in the same report. Accuracy is reported, and the per-fixture floors sit b
 so a regression fails without ordinary classifier variation doing so; the owner's bar is never a build gate.
 _Avoid_: test image, sample, dataset
 
+**Owner's fixture set**:
+The fixture boards the owner supplied — photographs of their own boards, and screenshots of Digital boards
+from the lichess app — each recorded with who supplied it, what it shows, what permission it was supplied
+under, the expected FEN we labelled and the owner approved, with the owner's piece set recorded alongside
+them. The owner's bar is measured on this set alone; a board in it is measured, and trained on only when
+its provenance records written permission.
+_Avoid_: owner dataset, validation set, customer photos
+
 ### Getting it out
 
 **Export**:
