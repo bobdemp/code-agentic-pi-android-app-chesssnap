@@ -1,0 +1,66 @@
+{
+  "description": "The owner's fixture set: the owner's own boards, measured by the same Recogniser and scored by the same report columns as the spike's photographs (ADR-0018). Every fixture records who supplied it, what it shows, what permission it was supplied under, the expected FEN we labelled and the owner approved, and the piece set the owner uses.",
+  "orientation": "WHITE_AT_BOTTOM",
+  "piece_set": {
+    "name": "the owner's glossy blue-and-silver board and pieces, the app's own artwork",
+    "supplied_by": "the owner",
+    "supplied_via": "the board attached to issue #30 (ADR-0014)",
+    "recorded_in": "app/src/main/res/drawable-nodpi",
+    "note": "The twelve piece sprites and two square tiles the app draws a Board with are the artwork the owner supplied in issue #30, cut by tools/board-art/generate_board_art.py; it is the one piece set the owner has supplied, recorded here with the set. The photographed board in this set shows a wooden set of its own, and the owner's lichess piece set is not recorded yet: both wait on the owner saying which set each board uses.",
+    "files": {
+      "board_tile_dark.png": "e6eeb7b84e24015fc688336cd9b57915ca1b705565c1301af6561aefd156ff31",
+      "board_tile_light.png": "6f2e35a980599370c52512152979ef809f8c30238cdb9076c6af13d714e688f9",
+      "piece_black_bishop.png": "c8fe6e30310a0029b0857c8919b9bd96d00b7d39d29fe6a9246c569bb13de7ce",
+      "piece_black_king.png": "9ac1263f983ffd1272f64f7b7014b9af9ee477b3a71c7d7399e682926f26c4db",
+      "piece_black_knight.png": "8f1a14afd2acfaf870cded2ccb1becbee62c2519f4664d0d20196370a30c115b",
+      "piece_black_pawn.png": "9e0881c944025153a2908cb6b6f0a19170b00819bbfe11029adf2b7a6f0ca5dd",
+      "piece_black_queen.png": "729ada9694fd10ed5ff497b468262dc92540fa2d7e9197da9675bd0e3b86f62a",
+      "piece_black_rook.png": "f36e5026306e6d8aca7a5feb749499c452e37dbc3b73f680666aa4bd8d70611a",
+      "piece_white_bishop.png": "31198e586953d3989820eb539f351d79d1d5ba8da9d58c966cfbed9da1e07710",
+      "piece_white_king.png": "dffcf45d07f12914e74dd4d41638b5b3ee8c99cd50c6cc969498acd4b53ea675",
+      "piece_white_knight.png": "77ff7f6bd2d06f38ad44186c582c4782b834862f724e4c249082180386fdc788",
+      "piece_white_pawn.png": "ad39f7842153e64713227c0c2fb778ca2e6fa28b7ec54dd2926963bfed05eb77",
+      "piece_white_queen.png": "29677019e6528b00065fffdbde64fbfbe49c4986f23dd933915fcd0a1b75ecdb",
+      "piece_white_rook.png": "d5a121b75abae633455a65279f59329d540f2bc2a7da05f2315e09ee146b07ce"
+    }
+  },
+  "training_policy": "A fixture may be trained on only when its provenance.training is 'permitted' and provenance.written_permission records the written permission it was supplied under. Every other fixture is 'measurement-only': it is measured and never trained on, and measurement is recorded as measurement.",
+  "still_awaited": [
+    "10-20 photographs of the owner's own boards",
+    "2-3 screenshots from the lichess app, with the piece set the owner uses on lichess",
+    "the piece set each owner board uses, where it is not the artwork the app draws with",
+    "the owner's approval of every expected FEN we have labelled"
+  ],
+  "fixtures": [
+    {
+      "id": "owner-board-01",
+      "kind": "photograph",
+      "file": "example_pics/ChessBoard1.jpeg",
+      "fen": "3k3r/pp2qpp1/2nr1np1/3p4/4pP2/2P1P1N1/PP1BQ1PP/3R1RK1 w - - 0 1",
+      "shows": "The owner's own board photographed at an angle, 1600x1474, in a position near the end of a game. The white surround merges with the table, so the automatic outline is refused as Unreadable Board (ADR-0016) and the read is taken inside the playing surface's corners the owner sets with Adjust.",
+      "provenance": {
+        "taken_by": "the owner",
+        "supplied_via": "issue #29, committed as example_pics/ChessBoard1.jpeg",
+        "permission": "The owner supplied the photograph to this repository for measurement of the Recogniser.",
+        "training": "measurement-only",
+        "training_note": "Measurement only: no written permission for training is on file."
+      },
+      "label": {
+        "labelled_by": "us",
+        "labelled_on": "2026-12-14",
+        "approved_by_owner": false,
+        "note": "Read by eye from the photo when issue #40 labelled it; the owner has not yet checked it, so the approval is recorded as awaited."
+      },
+      "outline": {
+        "why": "The playing surface's four corners as the owner drags them in Adjust, in photo fractions; the automatic fit is Unreadable Board.",
+        "corners": {
+          "top_left": { "x": 0.133, "y": 0.093 },
+          "top_right": { "x": 0.942, "y": 0.073 },
+          "bottom_right": { "x": 0.961, "y": 0.880 },
+          "bottom_left": { "x": 0.049, "y": 0.897 }
+        }
+      },
+      "sha256": "9a79d03c2f35393f7dd77d459cd8bd6bf7c8020c3cd2d2baab7cf9c4f87c9f62"
+    }
+  ]
+}

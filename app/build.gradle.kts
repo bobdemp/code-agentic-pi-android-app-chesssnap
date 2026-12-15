@@ -208,10 +208,15 @@ tasks.withType<Test>().configureEach {
     // LicenceNoticeTest reads the committed notice this module shows, from the same place the copy
     // into assets takes it.
     systemProperty("licence.notice.dir", layout.projectDirectory.dir("docs").asFile.absolutePath)
-    // ExamplePhotoTest reads the photograph issue #29 named, from the repository root.
+    // BoardGeometryTest reads the photograph issue #29 named, from the repository root. ExamplePhotoTest
+    // reads the same board through the owner's fixture set, which names it from the repository root.
     systemProperty("example.pics.dir", rootProject.file("example_pics").absolutePath)
     // The real-pipeline report renders a flat Digital board from the artwork the app ships.
     systemProperty("board.art.dir", layout.projectDirectory.dir("src/main/res/drawable-nodpi").asFile.absolutePath)
+    // The owner's fixture set lives beside the spike's, and its files are named from the repository root
+    // so a board the owner supplies can stay where it was committed (example_pics/, or tools/owner-fixtures/).
+    systemProperty("owner.fixtures.dir", rootProject.file("tools/owner-fixtures").absolutePath)
+    systemProperty("repository.root", rootProject.projectDir.absolutePath)
 }
 
 /**

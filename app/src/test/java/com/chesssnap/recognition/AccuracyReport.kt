@@ -14,6 +14,15 @@ internal enum class BoardKind(val label: String, val pluralLabel: String) {
 }
 
 /**
+ * Which fixture set a reported board belongs to: the spike's photographs, the Digital boards drawn from
+ * the app's own artwork, or the owner's own boards (#42).
+ *
+ * The owner's bar is measured on [OWNER] alone, so the set is recorded per board rather than read off a
+ * name: a board that was not the owner's cannot move the owner's number.
+ */
+internal enum class BoardSet { SPIKE, DRAWN, OWNER }
+
+/**
  * One board's result in the recogniser's accuracy report.
  *
  * Every number is about the same external thing the report is about: what a [Scan] read, compared with
@@ -26,6 +35,7 @@ internal enum class BoardKind(val label: String, val pluralLabel: String) {
 internal data class BoardScore(
     val board: String,
     val kind: BoardKind,
+    val set: BoardSet,
     val squaresRight: Int,
     val piecesRight: Int,
     val piecesTotal: Int,
@@ -55,6 +65,7 @@ internal data class BoardScore(
         fun of(
             board: String,
             kind: BoardKind,
+            set: BoardSet,
             expected: Position,
             read: RecognitionResult.BoardRead,
             millis: Long,
@@ -82,6 +93,7 @@ internal data class BoardScore(
             return BoardScore(
                 board = board,
                 kind = kind,
+                set = set,
                 squaresRight = squaresRight,
                 piecesRight = piecesRight,
                 piecesTotal = piecesTotal,
@@ -95,6 +107,27 @@ internal data class BoardScore(
 }
 
 /**
+ * The owner's set's standing beyond its rows: how many expected FENs the set holds, how many of them the
+ * owner has approved, and what the set still awaits from the owner.
+ *
+ * The rows themselves are the [BoardScore]s whose set is [BoardSet.OWNER]; this is the provenance the
+ * report states beside them, so the owner can see what the number rests on (#42).
+ */
+internal data class OwnerSet(
+    val expectedFens: Int,
+    val approvedByOwner: Int,
+    val awaited: List<String>,
+    val readInsideOwnerOutline: List<String> = emptyList(),
+) {
+    init {
+        require(expectedFens >= 0) { "the owner's set cannot hold negative FENs, was $expectedFens" }
+        require(approvedByOwner in 0..expectedFens) {
+            "$approvedByOwner of $expectedFens expected FENs approved by the owner is not a count"
+        }
+    }
+}
+
+/**
  * The accuracy report a real-pipeline test run leaves behind.
  *
  * One table and one set of columns hold every board, whichever kind it is, so a photograph and a Digital
@@ -102,8 +135,21 @@ internal data class BoardScore(
  * the bar the owner was given — at least 94% of squares right, no more than two wrong squares on any one
  * board — as reported lines. **The bar gates nothing:** this type computes and writes it, and no test
  * asserts a build fails on it. The per-fixture floors are a separate, deliberately lower assertion.
+ *
+ * When the owner's set is measured ([ownerSet] is given), the report adds a section of its own: the
+ * owner's boards in the same columns, how many of their expected FENs the owner has approved, what the
+ * set still awaits, and the bar measured on the owner's set alone. An owner board is never reported
+ * without that standing, so a number cannot be quoted without saying what it rests on.
  */
-internal class AccuracyReport(private val boards: List<BoardScore>) {
+internal class AccuracyReport(
+    private val boards: List<BoardScore>,
+    private val ownerSet: OwnerSet? = null,
+) {
+    init {
+        require(ownerSet != null || boards.none { it.set == BoardSet.OWNER }) {
+            "an owner board needs the owner's set standing: expected FENs, approvals and what is still awaited"
+        }
+    }
 
     /** The report as the Markdown a reviewer reads and CI uploads. */
     fun text(): String = buildString {
@@ -116,17 +162,7 @@ internal class AccuracyReport(private val boards: List<BoardScore>) {
                 "is reported, never asserted as a build gate.",
         )
         appendLine()
-        appendLine("| Board | Kind | Squares | Pieces | Empty | Unclear | Wrong squares | Exactly right | Read |")
-        appendLine("|---|---|---|---|---|---|---|---|---|")
-        for (board in boards) {
-            appendLine(
-                "| ${board.board} | ${board.kind.label} | " +
-                    "${fraction(board.squaresRight, SQUARES_PER_BOARD)} | " +
-                    "${fraction(board.piecesRight, board.piecesTotal)} | " +
-                    "${fraction(board.emptyRight, board.emptyTotal)} | ${board.unclear} | " +
-                    "${board.wrongSquares} | ${yesNo(board.exactlyRight)} | ${board.millis} ms |",
-            )
-        }
+        appendTable()
 
         appendLine()
         appendLine("## Summary")
@@ -140,14 +176,76 @@ internal class AccuracyReport(private val boards: List<BoardScore>) {
         appendLine(summaryRow("all boards", boards))
 
         appendLine()
-        appendLine(worstLine())
+        appendLine(worstLine(boards) ?: "**Worst board:** no board was read.")
         appendLine()
         appendLine(BAR_LINE)
         for (kind in BoardKind.entries) {
             val rows = boards.filter { it.kind == kind }
-            if (rows.isNotEmpty()) appendLine(barStatusLine(kind, rows))
+            if (rows.isNotEmpty()) appendLine(standingLine(kind.pluralLabel.replaceFirstChar { it.uppercase() }, rows))
         }
         appendLine("Reported, never a build gate.")
+
+        if (ownerSet != null) appendOwnerSet(ownerSet)
+    }
+
+    /** The owner's set, in the same columns, with the bar measured on it and what it still rests on. */
+    private fun StringBuilder.appendOwnerSet(ownerSet: OwnerSet) {
+        val rows = boards.filter { it.set == BoardSet.OWNER }
+        appendLine()
+        appendLine("## The owner's set")
+        appendLine()
+        appendLine(
+            "The owner's own boards, scored by the same rules in the same columns as every other fixture. " +
+                "Expected FENs: ${ownerSet.expectedFens}, labelled by us; approved by the owner: " +
+                "${ownerSet.approvedByOwner}.",
+        )
+        if (ownerSet.awaited.isNotEmpty()) {
+            appendLine("**Still awaited from the owner:** ${ownerSet.awaited.joinToString("; ")}.")
+        }
+        appendLine()
+
+        if (rows.isEmpty()) {
+            appendLine("No board of the owner's set was read, so the bar is not measured on it yet.")
+            appendLine("Reported, never a build gate.")
+            return
+        }
+
+        appendTable(rows)
+        if (ownerSet.readInsideOwnerOutline.isNotEmpty()) {
+            appendLine()
+            appendLine(
+                "**Read inside the owner's outline (Adjust):** " +
+                    ownerSet.readInsideOwnerOutline.joinToString(", ") { "`$it`" } +
+                    ". The Recogniser's own outline is refused on those boards (ADR-0016), so their rows are " +
+                    "the read the owner gets, not the automatic one.",
+            )
+        }
+        appendLine()
+        worstLine(rows)?.let { appendLine(it) }
+        appendLine()
+        appendLine(BAR_LINE)
+        appendLine(standingLine("The owner's set", rows))
+        val kinds = BoardKind.entries.filter { kind -> rows.any { it.kind == kind } }
+        if (kinds.size > 1) {
+            for (kind in kinds) {
+                appendLine(standingLine("The owner's set — ${kind.pluralLabel}", rows.filter { it.kind == kind }))
+            }
+        }
+        appendLine("Reported, never a build gate.")
+    }
+
+    private fun StringBuilder.appendTable(rows: List<BoardScore> = boards) {
+        appendLine(TABLE_HEADER)
+        appendLine(TABLE_DIVIDER)
+        for (board in rows) {
+            appendLine(
+                "| ${board.board} | ${board.kind.label} | " +
+                    "${fraction(board.squaresRight, SQUARES_PER_BOARD)} | " +
+                    "${fraction(board.piecesRight, board.piecesTotal)} | " +
+                    "${fraction(board.emptyRight, board.emptyTotal)} | ${board.unclear} | " +
+                    "${board.wrongSquares} | ${yesNo(board.exactlyRight)} | ${board.millis} ms |",
+            )
+        }
     }
 
     /** Write the report where the test run and the CI artifact expect it. */
@@ -169,19 +267,19 @@ internal class AccuracyReport(private val boards: List<BoardScore>) {
             "${medianMillis(rows)} ms | $worstBoard |"
     }
 
-    private fun worstLine(): String {
-        val worst = worstOf(boards)
-            ?: return "**Worst board:** no board was read."
+    private fun worstLine(rows: List<BoardScore>): String? {
+        val worst = worstOf(rows) ?: return null
         return "**Worst board:** `${worst.board}` — ${worst.wrongSquares} wrong squares."
     }
 
-    private fun barStatusLine(kind: BoardKind, rows: List<BoardScore>): String {
+    /** The bar's standing for [rows]: their own square share and their own worst board, never a wider set's. */
+    private fun standingLine(label: String, rows: List<BoardScore>): String {
         val squaresRight = rows.sumOf { it.squaresRight }
         val squaresTotal = SQUARES_PER_BOARD * rows.size
         val worst = worstOf(rows)?.wrongSquares ?: 0
         val barMet = squaresRight * 100 >= BAR_SQUARE_PERCENT * squaresTotal && worst <= BAR_WRONG_SQUARES
         val standing = if (barMet) "meets the bar" else "below the bar"
-        return "**${kind.pluralLabel.replaceFirstChar { it.uppercase() }}:** " +
+        return "**$label:** ${rows.size} ${plural(rows.size, "board")}; " +
             "${fraction(squaresRight, squaresTotal)} squares right; their worst board has $worst wrong " +
             "${plural(worst, "square")} — $standing."
     }
@@ -220,5 +318,8 @@ internal class AccuracyReport(private val boards: List<BoardScore>) {
         const val BAR_LINE =
             "**The owner's bar:** at least $BAR_SQUARE_PERCENT% of squares right and no more than two " +
                 "wrong squares on any one board."
+        const val TABLE_HEADER =
+            "| Board | Kind | Squares | Pieces | Empty | Unclear | Wrong squares | Exactly right | Read |"
+        const val TABLE_DIVIDER = "|---|---|---|---|---|---|---|---|---|"
     }
 }

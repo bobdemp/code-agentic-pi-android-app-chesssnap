@@ -222,6 +222,18 @@ board's wrong-square count and the owner's bar — at least 94% of squares right
 squares on any one board — as reported lines, never as a build gate. The tests fail rather than standing
 down when a checkout has no weights, because such a checkout is broken rather than merely unarmed.
 
+The owner's own boards live in [`tools/owner-fixtures/manifest.json`](tools/owner-fixtures/manifest.json)
+and are measured in that same report. Each records who supplied it, what it shows, what permission it was
+supplied under, the expected FEN we labelled and whether the owner has approved it, with the owner's piece
+set recorded beside the set; each owner fixture has its own floor, its report row less a square. The
+report's `## The owner's set` section scores them in the same columns as every other board and states the
+bar measured on that set alone, together with the FEN approvals, which owner boards were read after
+Adjust, and what the set still awaits from the owner. A `measurement-only` board is measured and never trained on: written permission is what puts a
+board in `OwnerFixtures.trainable`. Today the set holds one owner photograph and no lichess screenshots,
+and the report says so; [the set's README](tools/owner-fixtures/README.md) lists what is still awaited and
+how a board is added, and
+[ADR-0018](app/docs/adr/0018-the-owners-own-boards-are-a-traceable-fixture-set.md) records why.
+
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
 merges depend on KVM. They run on `main` only, as the next section describes, and they too read with the
 real recogniser now that the debug APK carries its weights.
