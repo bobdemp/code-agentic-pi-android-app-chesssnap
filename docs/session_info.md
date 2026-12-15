@@ -529,3 +529,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.132
+
+## #43 — Corner finding trained, with a classical fallback (issue-43-corner-finding-trained-with-a-classical-fallback, 2026-12-15T13-38-06Z)
+
+Session exported to: ignore_files/issue-43-corner-finding-trained-with-a-classical-fallback-2026-12-15T13-38-06Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261215T104838Z-14279/issue-43/sessions/2026-12-15T11-42-29-997Z_issue-43-20261215T104838Z-14279.jsonl
+ID: issue-43-20261215T104838Z-14279
+
+Messages
+Total: 204
+User: 1
+Assistant: 91
+Tools: 111 calls, 111 results
+
+Tokens
+Input: 15782082
+  Cached: 15495168 (98.2%)
+  Uncached: 286914
+Output: 86748
+Total: 15868830
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.125
