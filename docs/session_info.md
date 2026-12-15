@@ -613,3 +613,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.060
+
+## #53 — The screen should not jump (issue-53-the-screen-should-not-jump, 2026-12-15T16-58-25Z)
+
+Session exported to: ignore_files/issue-53-the-screen-should-not-jump-2026-12-15T16-58-25Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261215T160109Z-58132/issue-53/sessions/2026-12-15T16-30-55-806Z_issue-53-20261215T160109Z-58132.jsonl
+ID: issue-53-20261215T160109Z-58132
+
+Messages
+Total: 153
+User: 1
+Assistant: 67
+Tools: 84 calls, 84 results
+
+Tokens
+Input: 4014302
+  Cached: 3895552 (97.0%)
+  Uncached: 118750
+Output: 42728
+Total: 4057030
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.037
