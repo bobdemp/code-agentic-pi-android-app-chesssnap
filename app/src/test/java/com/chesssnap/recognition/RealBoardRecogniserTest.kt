@@ -5,6 +5,9 @@ import com.chesssnap.core.Fen
 import com.chesssnap.core.Piece
 import com.chesssnap.core.PieceType
 import com.chesssnap.core.Square
+import com.chesssnap.editor.BoardEditorState
+import com.chesssnap.export.Exports
+import com.chesssnap.export.Notation
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +59,7 @@ class RealBoardRecogniserTest {
     private fun readEveryBoard(reader: RealBoardRecogniser) {
         val boards = mutableListOf<BoardScore>()
         val photographs = mutableListOf<Pair<SpikeFixtures.Fixture, BoardScore>>()
+        val digital = mutableListOf<BoardScore>()
         val latencies = mutableListOf<Long>()
         val report = AccuracyReport(boards)
 
@@ -76,7 +80,7 @@ class RealBoardRecogniserTest {
                 boards += scored
             }
 
-            boards += readDigitalBoard(reader)
+            boards += readDigitalBoards(reader).also { digital += it }
         } finally {
             // Written even when a board was not read, so a red run hands over every row it got. The floors
             // are asserted after it, and the owner's bar is only a line in the report: neither the table
@@ -87,8 +91,12 @@ class RealBoardRecogniserTest {
 
         val written = File("build/recogniser/fixtures.md").readText()
         assertTrue(
-            written.contains("| app-digital-board-empty.jpg | digital board |"),
-            "the report must score the Digital board by the photographs' columns:\n$written",
+            written.contains("| app-digital-board-empty.jpg | digital board | 64/64 (100.0%) |"),
+            "the report must score the Digital board by the photographs' columns, and read it exactly:\n$written",
+        )
+        assertTrue(
+            written.contains("| app-digital-board-starting-position.jpg | digital board |"),
+            "a Digital board with pieces on it is scored by the same columns:\n$written",
         )
         assertTrue(written.contains("**Worst board:**"), "the report states the worst board:\n$written")
         assertTrue(
@@ -114,6 +122,26 @@ class RealBoardRecogniserTest {
             )
         }
 
+        // A Digital board's floor is its own row below the measured one too, low as that row is while the
+        // classifiers cannot name drawn pieces: a read that fell further is a regression of the path.
+        for (scored in digital) {
+            val measured = DIGITAL_MEASURED.getValue(scored.board)
+            assertTrue(
+                scored.squaresRight >= measured.squares,
+                "${scored.board} read ${scored.squaresRight} squares; the floor is ${measured.squares}",
+            )
+            assertTrue(
+                scored.piecesRight >= measured.pieces,
+                "${scored.board} named ${scored.piecesRight} of ${scored.piecesTotal} pieces; the floor " +
+                    "is ${measured.pieces}",
+            )
+            assertTrue(
+                scored.emptyRight >= measured.empty,
+                "${scored.board} read ${scored.emptyRight} of ${scored.emptyTotal} empty squares; the floor " +
+                    "is ${measured.empty}",
+            )
+        }
+
         // The spike accepted a median scan of about three seconds on a CPU (its README's latency table).
         // This runs the same pipeline on this machine's CPU, so it is a regression gate on the same order
         // of magnitude, not a phone benchmark: the instrumented test records what a device does.
@@ -121,26 +149,45 @@ class RealBoardRecogniserTest {
         assertTrue(median < LATENCY_CEILING_MILLIS, "the median scan took $median ms")
     }
 
-    private fun readDigitalBoard(reader: RealBoardRecogniser): BoardScore {
-        val scan = DigitalBoards.empty()
+    private fun readDigitalBoards(reader: RealBoardRecogniser): List<BoardScore> = DIGITAL_BOARDS.map { fixture ->
         val started = System.nanoTime()
-        val result = reader.recognise(scan)
+        val result = reader.recognise(fixture.scan)
         val millis = (System.nanoTime() - started) / 1_000_000
-        val read = assertIs<RecognitionResult.BoardRead>(result, "the Digital board was not read as a board")
-        assertEquals(64, read.squares.size, "the Digital board read ${read.squares.size} squares")
+        val read = assertIs<RecognitionResult.BoardRead>(result, "${fixture.board} was not read as a board")
+        assertEquals(64, read.squares.size, "${fixture.board} read ${read.squares.size} squares")
         assertEquals(Orientation.WHITE_AT_BOTTOM, read.orientation)
-        assertQuadInsidePhoto(read.quad, "app-digital-board-empty.jpg")
-        assertTrue(
-            read.squares.values.all { it.piece == null },
-            "an empty Digital board has no pieces, was ${read.pieces}",
-        )
-        return BoardScore.of(
-            board = "app-digital-board-empty.jpg",
-            kind = BoardKind.DIGITAL,
-            expected = Fen.parse(EMPTY_FEN),
-            read = read,
-            millis = millis,
-        )
+        assertQuadInsidePhoto(read.quad, fixture.board)
+        BoardScore.of(fixture.board, BoardKind.DIGITAL, Fen.parse(fixture.fen), read, millis)
+    }
+
+    /**
+     * A flat, upright board is read exactly, in one pass, and its exported FEN is the Position it holds.
+     *
+     * No Adjust: the Scan goes straight to a Board Read with all 64 squares right, and what the editor
+     * and the exporters make of it is that Position — the FEN a screenshot is worth pasting into another
+     * tool (ADR-0017). A screenshot reaches them the way a photograph does, because nothing above the
+     * seam is told which path the Recogniser took.
+     */
+    @Test
+    fun `a flat upright board is read exactly in one pass and its exported FEN is the Position it holds`() {
+        val reader = recogniser()
+        try {
+            val expected = Fen.parse(EMPTY_FEN)
+            val read = assertIs<RecognitionResult.BoardRead>(
+                reader.recognise(DigitalBoards.empty()),
+                "a flat upright board is a Board Read with no Adjust",
+            )
+
+            val score = BoardScore.of("app-digital-board-empty.jpg", BoardKind.DIGITAL, expected, read, millis = 0)
+            assertEquals(64, score.squaresRight, "the read of the flat upright board")
+            assertTrue(score.exactlyRight, "a flat upright board is read exactly")
+            assertEquals(expected.pieces, read.pieces)
+
+            val exported = Exports.of(BoardEditorState.of(read).position).single { it.notation == Notation.FEN }
+            assertEquals(EMPTY_FEN, exported.text, "the FEN the owner pastes into another tool")
+        } finally {
+            reader.close()
+        }
     }
 
     @Test
@@ -279,6 +326,23 @@ class RealBoardRecogniserTest {
         /** The empty board a Digital board's squares are scored against. */
         const val EMPTY_FEN = "8/8/8/8/8/8/8/8 w - - 0 1"
 
+        /** The Position the app's own artwork holds, so the board is a real screenshot of a real game. */
+        const val STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+        /** The Digital boards the report scores, each drawn flat and upright from the app's own artwork. */
+        val DIGITAL_BOARDS: List<DigitalBoardFixture> by lazy {
+            listOf(
+                DigitalBoardFixture("app-digital-board-empty.jpg", EMPTY_FEN, DigitalBoards.empty()),
+                DigitalBoardFixture(
+                    "app-digital-board-starting-position.jpg",
+                    STARTING_FEN,
+                    DigitalBoards.startingPosition(),
+                ),
+            )
+        }
+
+        class DigitalBoardFixture(val board: String, val fen: String, val scan: Scan)
+
         /**
          * How slow the median scan may be before this fails.
          *
@@ -298,9 +362,13 @@ class RealBoardRecogniserTest {
          * board than the measured pipeline did is a regression, and one square of classifier variation is
          * not. An empty board keeps its perfect floor, because there is no square on it to give away and a
          * piece invented there is exactly what the row would show.
+         *
+         * `01-top-view.jpg` is the one photograph the camera saw square-on, so it now takes the Digital
+         * board's exact-cell path (ADR-0017): its row moved from 59/27 to 57/25 when the crops lost the
+         * warped canvas's padding, and its floor moved with the row, as ADR-0016 set the convention.
          */
         val MEASURED = mapOf(
-            "01-top-view.jpg" to Measured(squares = 58, pieces = 26, empty = 32),
+            "01-top-view.jpg" to Measured(squares = 56, pieces = 24, empty = 32),
             "02-perfil-view-5-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
             "03-perfil-view-6.jpg" to Measured(squares = 56, pieces = 24, empty = 32),
             "04-perfil-view-8.jpg" to Measured(squares = 57, pieces = 25, empty = 32),
@@ -309,5 +377,17 @@ class RealBoardRecogniserTest {
         )
 
         class Measured(val squares: Int, val pieces: Int, val empty: Int)
+
+        /**
+         * What each drawn Digital board has to read, its own row less a square.
+         *
+         * The empty board keeps its perfect floor, as the photographs' empty board does. The starting
+         * position's floor is as low as its row is: the two classifiers do not name drawn pieces yet, and
+         * the floor is there to catch the path reading less than it does today, not to bless the number.
+         */
+        val DIGITAL_MEASURED = mapOf(
+            "app-digital-board-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
+            "app-digital-board-starting-position.jpg" to Measured(squares = 33, pieces = 1, empty = 31),
+        )
     }
 }

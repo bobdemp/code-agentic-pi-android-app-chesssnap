@@ -13,6 +13,10 @@ package com.chesssnap.recognition
  * [outline] reads the squares inside four corners the owner has moved (ADR-0013), and is what makes
  * a photo whose board the Recogniser placed wrongly — or never found — readable after all.
  *
+ * Which path a photographed board and a Digital board take through the implementation is the
+ * Recogniser's own business (ADR-0017): both produce a Board Read of the same shape, so nothing above
+ * this interface branches on it.
+ *
  * Reading does CPU-bound work and is called off the main thread.
  */
 interface BoardRecogniser {

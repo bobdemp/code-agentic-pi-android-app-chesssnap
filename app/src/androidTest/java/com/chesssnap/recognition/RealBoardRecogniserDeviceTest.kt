@@ -162,9 +162,15 @@ class RealBoardRecogniserDeviceTest {
     }
 
     private companion object {
-        /** The spike's measured numbers, one per fixture: the floor a phone has to reach too. */
+        /**
+         * The spike's measured numbers, one per fixture: the floor a phone has to reach too.
+         *
+         * `01-top-view.jpg` is the one photograph the camera saw square-on, so it now takes the Digital
+         * board's exact-cell path (ADR-0017): the emulator reads it 57/25 where it read 59/27 before, the
+         * same row the JVM reads, so both floors are the row less a square.
+         */
         val MEASURED = mapOf(
-            "01-top-view.jpg" to Measured(squares = 57, pieces = 25, empty = 32),
+            "01-top-view.jpg" to Measured(squares = 56, pieces = 24, empty = 32),
             "02-perfil-view-5-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
             "03-perfil-view-6.jpg" to Measured(squares = 57, pieces = 25, empty = 32),
             "04-perfil-view-8.jpg" to Measured(squares = 58, pieces = 26, empty = 32),
