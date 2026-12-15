@@ -557,3 +557,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.125
+
+## #51 — Chess Pieces Shapes are different shapes on screen (issue-51-chess-pieces-shapes-are-different-shapes-on-screen, 2026-12-15T15-56-50Z)
+
+Session exported to: ignore_files/issue-51-chess-pieces-shapes-are-different-shapes-on-screen-2026-12-15T15-56-50Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261215T144741Z-42246/issue-51/sessions/2026-12-15T14-47-48-926Z_issue-51-20261215T144741Z-42246.jsonl
+ID: 2026-12-15T14-47-48-926Z_issue-51-20261215T144741Z-42246
+
+Messages
+Total: 238
+User: 1
+Assistant: 108
+Tools: 128 calls, 128 results
+
+Tokens
+Input: 9039649
+  Cached: 8854784 (98.0%)
+  Uncached: 184865
+Output: 60933
+Total: 9100582
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.074
