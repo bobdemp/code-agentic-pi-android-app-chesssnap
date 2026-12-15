@@ -85,3 +85,11 @@ and `assembleRelease`'s refusal to build without them. What is added is the proo
 - The real-pipeline tests no longer stand down when a checkout has no weights: they fail, because a
   checkout without them is broken rather than merely unarmed. CI's pull-request lane runs the app's JVM
   tests, so the accuracy report is written on every run instead of only on a machine that fetched models.
+
+## Amendment (2026-12-15): a third model places the board
+
+[ADR-0019](./0019-corner-finding-is-trained-with-a-classical-fallback.md) adds a third committed ONNX
+file, `corner-model.onnx`, our own trained four-corner model. It is consulted first and the classical
+geometry in this Decision remains the fallback, so the pipeline above the geometry is otherwise unchanged:
+the same two classifiers read the 64 squares, the same Board Read comes out, and the pins, the asset sync
+and the licence record cover all three files.

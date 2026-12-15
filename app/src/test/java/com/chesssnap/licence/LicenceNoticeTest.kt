@@ -52,13 +52,34 @@ class LicenceNoticeTest {
             }
         }
 
-        // What ships: both weight files, committed, so the app's own reading of the notice says so.
-        assertTrue("both are committed" in text, "the notice does not say the weights ship")
+        // What ships: all three models, committed, so the app's own reading of the notice says so.
+        assertTrue("all are committed" in text, "the notice does not say the weights ship")
         assertTrue("zochess-piece-classifier.onnx" in text, "the piece classifier is not recorded")
         assertTrue("occupancy-classifier-int8.onnx" in text, "the occupancy classifier is not recorded")
         assertTrue(
             "https://creativecommons.org/licenses/by/4.0/" in text,
             "the CC BY 4.0 attribution their training data requires is not recorded",
+        )
+        assertTrue("corner-model.onnx" in text, "the trained corner model is not recorded")
+        assertTrue(
+            "1c8074d1fca822dcdd728a930a673f78733109cfacffe838df0779f3dfe5da09" in text,
+            "the corner model's pin is not recorded",
+        )
+        assertTrue(
+            "perspective warps" in text.lowercase(),
+            "the corner model's training data is not recorded as warps of the fixture photographs",
+        )
+        assertTrue(
+            "Wilfredo Rodr" in text && "CC0 1.0" in text,
+            "the CC0 photographs the corner model was trained on are not credited",
+        )
+        assertTrue(
+            "tools/corner-model/train.py" in text,
+            "the corner model's training tool is not recorded",
+        )
+        assertTrue(
+            "no third-party chess artwork" in text,
+            "the corner model's data is not distinguished from third-party chess artwork",
         )
         assertTrue("ADR-0001" in text, "the notice does not carry the ADR-0001 rationale")
         assertTrue("CC BY 4.0" in text, "the training-data licence is not recorded")

@@ -55,6 +55,30 @@ class RealBoardRecogniserDeviceTest {
     }
 
     @Test
+    fun theApkShipsATrainedCornerModelThatIsSureOfABoard() {
+        // The model file is in the APK and ONNX Runtime's Android build can run it: the trained model
+        // really does place a fixture's board on the device, rather than the app reaching the classical
+        // detector by the model failing to load (ADR-0019).
+        val model = CornerModel(
+            appAssets.open("models/${RecogniserWeights.CORNER_FILE}").use { it.readBytes() },
+        )
+        val image = Imgcodecs.imdecode(
+            MatOfByte(*fixtureAssets.open("fixtures/01-top-view.jpg").use { it.readBytes() }),
+            Imgcodecs.IMREAD_COLOR,
+        )
+        try {
+            val prediction = model.find(image)
+            assertTrue(
+                "the corner model is unsure (${prediction.confidence}) of a fixture board on the device",
+                prediction.confidence.value >= CornerModel.SURE_FROM,
+            )
+        } finally {
+            image.release()
+            model.close()
+        }
+    }
+
+    @Test
     fun theAppsOwnRecogniserReadsEveryFixtureBoardAtTheSpikesAccuracy() {
         val manifest = JSONObject(fixtureAssets.open("fixtures/manifest.json").use { it.readBytes().decodeToString() })
         val fixtures = manifest.getJSONArray("fixtures")

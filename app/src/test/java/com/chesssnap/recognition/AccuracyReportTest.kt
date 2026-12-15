@@ -205,6 +205,71 @@ class AccuracyReportTest {
     }
 
     @Test
+    fun `the report states corner finding, its latency, and that the automatic read is never worse`() {
+        val boards = listOf(
+            BoardScore("01-top-view.jpg", BoardKind.PHOTOGRAPH, BoardSet.SPIKE, 58, 26, 32, 32, 32, 13, 300),
+            BoardScore("06-fianchetto.jpg", BoardKind.PHOTOGRAPH, BoardSet.SPIKE, 51, 24, 32, 27, 32, 16, 400),
+        )
+        val corners = listOf(
+            CornerScore("01-top-view.jpg", classicalSquaresRight = 57, automaticSquaresRight = 58, confidence = 0.52f, millis = 24),
+            CornerScore("06-fianchetto.jpg", classicalSquaresRight = 50, automaticSquaresRight = 51, confidence = 0.53f, millis = 28),
+            CornerScore("owner-board-01", classicalSquaresRight = null, automaticSquaresRight = null, confidence = 0.03f, millis = 23),
+        )
+
+        val report = AccuracyReport(boards, cornerScores = corners).text()
+
+        assertTrue(report.contains("## Corner finding"), "the report has a section for corner finding:\n$report")
+        val section = report.substringAfter("## Corner finding")
+        assertTrue(
+            section.contains(
+                "| Board | Corner confidence | Classical | Automatic | Never worse | Corner latency |",
+            ),
+            "corner finding is reported board by board:\n$report",
+        )
+        assertTrue(
+            section.contains("| 01-top-view.jpg | 0.52 | 57/64 | 58/64 | yes | 24 ms |"),
+            "a model-first row names both reads and its own latency:\n$report",
+        )
+        assertTrue(
+            section.contains("| owner-board-01 | 0.03 | not read | not read | yes | 23 ms |"),
+            "both paths failing is stated, not hidden:\n$report",
+        )
+        assertTrue(
+            section.contains("**Corner finding latency:** median 24 ms on this run."),
+            "the report records corner-finding latency:\n$report",
+        )
+        assertTrue(
+            section.contains("**Never worse than the classical detector:** every fixture."),
+            "the report states the model never read a fixture worse:\n$report",
+        )
+    }
+
+    @Test
+    fun `a model-first read worse than the classical detector is stated rather than glossed`() {
+        val score = CornerScore(
+            "01-top-view.jpg",
+            classicalSquaresRight = 58,
+            automaticSquaresRight = 56,
+            confidence = 0.9f,
+            millis = 20,
+        )
+
+        val report = AccuracyReport(
+            boards = listOf(BoardScore("01-top-view.jpg", BoardKind.PHOTOGRAPH, BoardSet.SPIKE, 56, 24, 32, 32, 32, 8, 300)),
+            cornerScores = listOf(score),
+        ).text()
+
+        assertTrue(
+            report.contains("| 01-top-view.jpg | 0.90 | 58/64 | 56/64 | no | 20 ms |"),
+            "a worse model-first read is a no, not an omission:\n$report",
+        )
+        assertTrue(
+            report.contains("**Never worse than the classical detector:** not every fixture."),
+            "the report says when the promise is not met:\n$report",
+        )
+    }
+
+    @Test
     fun `the report states the owner's bar measured on the owner's set, in the same columns, and gates nothing`() {
         val ownerPhoto = BoardScore(
             board = "owner-board-01",

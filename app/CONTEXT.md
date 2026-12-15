@@ -60,7 +60,7 @@ The component that turns a Scan into a Recognition result. Everything about boar
 _Avoid_: detector, model, ML, classifier, engine
 
 **Weights**:
-The files the Recogniser reads squares with, and the only ones the app has: one decides whether a square holds a piece at all, the other names the piece. Both are committed to this repository, so every build carries them into its APK; their provenance, the licence of the data that trained them, their CC BY attribution and their pins are in the Licence notice.
+The files the Recogniser reads a Scan with, and the only ones the app has: one places the board's four corners, one decides whether a square holds a piece at all, and the other names the piece. All are committed to this repository, so every build carries them into its APK; their provenance, the licence of the data that trained them, the attribution that data requires and their pins are in the Licence notice.
 _Avoid_: model, checkpoint, ML files, assets
 
 **Classifier**:

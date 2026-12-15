@@ -172,6 +172,71 @@ internal object BoardGeometry {
         }
     }
 
+    /**
+     * The board inside [outline], a seed another detector proposed: refined to its grid and checked.
+     *
+     * This is the corner model's half of the pipeline (ADR-0019). The model places four corners, and
+     * those corners are not a Board Read on their own: the same grid search [findBoard] runs still has
+     * to land on the squares, and the grid still has to alternate light and dark. A seed that refines to
+     * a checkerboard is [BoardSearch.Found] even when its line tiling is below the floor an automatic
+     * proposal needs, because the model is the evidence that stopped the fit inside the board; a seed
+     * that refines to no checkerboard is [BoardSearch.GridNotEstablished], which is the Recogniser's cue
+     * to fall back to the classical search. Nothing here hunts for a different board: the seed decides
+     * where the search starts.
+     */
+    internal fun refineOutline(image: Mat, outline: PixelQuad): BoardSearch {
+        val gray = Mat()
+        Imgproc.cvtColor(image, gray, Imgproc.COLOR_BGR2GRAY)
+        val height = gray.rows()
+        val width = gray.cols()
+        val scale = DETECT_SIZE.toDouble() / maxOf(height, width)
+        val small = if (scale < 1.0) {
+            Mat().also { downscaled ->
+                Imgproc.resize(
+                    gray,
+                    downscaled,
+                    Size((width * scale).toInt().toDouble(), (height * scale).toInt().toDouble()),
+                    0.0,
+                    0.0,
+                    Imgproc.INTER_AREA,
+                )
+            }
+        } else {
+            gray
+        }
+        try {
+            // The seed is scaled with the photo, so the refinement runs at the resolution the classical
+            // search uses and its grid is mapped back the same way [findBoard] maps it.
+            val seed = if (scale < 1.0) {
+                PixelQuad(
+                    topLeft = Point(outline.topLeft.x * scale, outline.topLeft.y * scale),
+                    topRight = Point(outline.topRight.x * scale, outline.topRight.y * scale),
+                    bottomRight = Point(outline.bottomRight.x * scale, outline.bottomRight.y * scale),
+                    bottomLeft = Point(outline.bottomLeft.x * scale, outline.bottomLeft.y * scale),
+                )
+            } else {
+                outline
+            }
+            val first = refine(small, seed) ?: return BoardSearch.GridNotEstablished(-1.0, -1.0)
+            val settled = settle(small, first)
+            // A seeded outline is believed on the checkerboard alone. The line-tiling measure exists to
+            // tell an automatic fit that stopped inside the board from the board itself; when the corner
+            // model has already said where the board is, that is the evidence tiling stood in for, and a
+            // board whose tiling is low (the owner's pale board, ADR-0016's example) is readable again.
+            // What is still not negotiable is that the grid alternates: no chessboard, no Board Read.
+            if (!settled.trusted && settled.contrast < MIN_CHECKER_CONTRAST) return settled.failure()
+            val quad = if (scale < 1.0) {
+                orderCorners(settled.quad.points.map { Point(it.x / scale, it.y / scale) })
+            } else {
+                settled.quad
+            }
+            return BoardSearch.Found(quad = quad, tilt = tilt(quad), contrast = settled.contrast)
+        } finally {
+            if (small !== gray) small.release()
+            gray.release()
+        }
+    }
+
     /** How the near and far edges of a board differ: `1.0` overhead, lower as the camera tilts. */
     internal fun tilt(quad: PixelQuad): Double {
         val far = distance(quad.topLeft, quad.topRight)
