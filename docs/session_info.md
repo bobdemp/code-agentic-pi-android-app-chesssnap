@@ -501,3 +501,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.252
+
+## #42 — The owner's own boards join the fixture set, and the bar is measured on them (issue-42-the-owner-s-own-boards-join-the-fixture-set-and-the-bar-is-m, 2026-12-15T11-42-26Z)
+
+Session exported to: ignore_files/issue-42-the-owner-s-own-boards-join-the-fixture-set-and-the-bar-is-m-2026-12-15T11-42-26Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261215T104838Z-14279/issue-42/sessions/2026-12-15T11-21-24-542Z_issue-42-20261215T104838Z-14279.jsonl
+ID: issue-42-20261215T104838Z-14279
+
+Messages
+Total: 219
+User: 1
+Assistant: 99
+Tools: 118 calls, 118 results
+
+Tokens
+Input: 11912247
+  Cached: 11520000 (96.7%)
+  Uncached: 392247
+Output: 98135
+Total: 12010382
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.132
