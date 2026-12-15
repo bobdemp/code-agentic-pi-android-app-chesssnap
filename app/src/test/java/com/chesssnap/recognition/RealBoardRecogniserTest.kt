@@ -202,9 +202,16 @@ class RealBoardRecogniserTest {
                     "${corner.classicalSquaresRight}",
             )
         }
-        // A gate that a disabled or always-unsure model could pass is not a gate. The shipped model has
-        // to be sure on every spike fixture, and on at least one of them the model-first read has to be
-        // strictly better than the classical one it is compared with.
+        // A gate that a disabled or always-unsure model could pass is not a gate, so the shipped model
+        // has to be sure on every spike fixture. What it then reads *more* than the classical detector
+        // is a measurement of the model, in the report's own `Classical` and `Automatic` columns, rather
+        // than a gate: its whole margin on the fixtures is the same one square of ordinary classifier
+        // variation the accuracy floors allow (app/CONTEXT.md, `Fixture board`), and a run whose
+        // arithmetic rounds the other way loses the margin without the model going anywhere (#51, where
+        // `01-top-view.jpg` read 57 with each path instead of 58 against 57). That the model places the
+        // board's corners and that a sure outline is the one read are gates of their own, where nothing
+        // a classifier does can hide a model that is not consulted: `CornerModelTest`, and
+        // `a sure corner model is consulted before the classical search` above.
         val spikeFixtures = SpikeFixtures.all.map { it.name }.toSet()
         for (corner in cornerScores.filter { it.board in spikeFixtures }) {
             assertTrue(
@@ -212,14 +219,6 @@ class RealBoardRecogniserTest {
                 "${corner.board}: the shipped corner model was unsure (${corner.confidence})",
             )
         }
-        assertTrue(
-            cornerScores.any { corner ->
-                val automatic = corner.automaticSquaresRight
-                val classical = corner.classicalSquaresRight
-                automatic != null && classical != null && automatic > classical
-            },
-            "no fixture read better with the model, so the model may not be consulted at all: $cornerScores",
-        )
 
         // The spike accepted a median scan of about three seconds on a CPU (its README's latency table).
         // This runs the same pipeline on this machine's CPU, so it is a regression gate on the same order
@@ -381,7 +380,11 @@ class RealBoardRecogniserTest {
             )
             // Twelve outputs, one per piece, in the order `PieceClassifier` lists them: a reordering
             // relabels every square on every board, and these eight squares would all move at once.
-            // They are the ones this fixture reads correctly and stably (see the accuracy table).
+            // They are the ones this fixture reads correctly and stably (see the accuracy table). One of
+            // them is allowed to read differently, because ordinary classifier variation is worth the
+            // same square the accuracy floors allow (app/CONTEXT.md, `Fixture board`): a machine whose
+            // classifier arithmetic rounds the other way moves one label, where a reordering moves every
+            // one of the eight.
             val expected = mapOf(
                 Square(file = 0, rank = 0) to Piece(Color.WHITE, PieceType.ROOK),
                 Square(file = 1, rank = 0) to Piece(Color.WHITE, PieceType.KNIGHT),
@@ -392,9 +395,15 @@ class RealBoardRecogniserTest {
                 Square(file = 7, rank = 7) to Piece(Color.BLACK, PieceType.ROOK),
                 Square(file = 0, rank = 6) to Piece(Color.BLACK, PieceType.PAWN),
             )
-            for ((square, piece) in expected) {
-                assertEquals(piece, read.squares.getValue(square).piece, "the reading of $square")
+            val moved = expected.mapNotNull { (square, piece) ->
+                val reading = read.squares.getValue(square).piece
+                if (reading == piece) null else "$square read $reading, not $piece"
             }
+            assertTrue(
+                moved.size <= 1,
+                "the label order moved ${moved.size} of the eight pinned squares, which is more than " +
+                    "classifier variation: $moved",
+            )
         } finally {
             reader.close()
         }
