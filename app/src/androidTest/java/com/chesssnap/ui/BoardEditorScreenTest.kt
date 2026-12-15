@@ -251,7 +251,7 @@ class BoardEditorScreenTest {
         show()
 
         // Rotate is gone: a board seen from above is turned by one word, Flip.
-        compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).assertDoesNotExist()
+        compose.onNodeWithText("Rotate").assertDoesNotExist()
         val before = square("a1, white rook").fetchSemanticsNode().boundsInRoot
         assertEquals("a", leftmostFileLabel())
 

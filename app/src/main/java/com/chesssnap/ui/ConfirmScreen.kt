@@ -3,12 +3,14 @@ package com.chesssnap.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,11 +29,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chesssnap.R
 import com.chesssnap.recognition.BoardQuad
+import com.chesssnap.recognition.Orientation
 import com.chesssnap.recognition.RecognitionResult
 import com.chesssnap.recognition.Scan
 import com.chesssnap.recognition.UnclearSquares
 import com.chesssnap.recognition.insetOutline
-import com.chesssnap.scan.other
 import com.chesssnap.scan.proposedBoard
 import com.chesssnap.scan.turnedTo
 
@@ -40,8 +42,8 @@ import com.chesssnap.scan.turnedTo
  * owner can do about it.
  *
  * The three Recognition results have three bodies. A Board Read shows the photo with the detected
- * board outlined and the grid drawn over it, the way round it is being read, and how many squares
- * were unclear; Rotate and Flip turn the board, and Use board hands on the board as it is shown.
+ * board outlined and the grid drawn over it, the way round it is being read as a choice between the
+ * two readings, and how many squares were unclear; Use board hands on the board as it is shown.
  * No Board Found and Unreadable Board say plainly which failure this was and offer Retake and Choose
  * another. Every body also offers Adjust board (ADR-0013): the owner moves the outline onto the board
  * and the Scan is read again inside it, which is the way back from a board the Recogniser placed
@@ -178,8 +180,8 @@ private fun FailureBody(
 }
 
 /**
- * A Board Read: the photo with what was read drawn on it, the way round it is being read, how many
- * squares need checking, and the two things to do with it.
+ * A Board Read: the photo with what was read drawn on it, the two readings of the Orientation the owner
+ * chooses between, how many squares need checking, and the things to do with it.
  */
 @Composable
 private fun BoardReadBody(
@@ -191,13 +193,10 @@ private fun BoardReadBody(
     onAdjust: (BoardQuad) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The proposal is made once per read; Rotate and Flip turn it from there, and Use board hands on
-    // whatever is showing rather than the read as it arrived.
+    // The proposal is made once per read; the owner chooses the other reading from there, and Use board
+    // hands on whatever is showing rather than the read as it arrived.
     var shown by remember(board) { mutableStateOf(proposedBoard(board)) }
     val unclear = UnclearSquares.count(shown.squares)
-    // Orientation has two values, and a board seen from the other side is the same board half a turn
-    // round: Rotate and Flip are one correction under the two words owners reach for (ADR-0009).
-    val turnTheBoard: () -> Unit = { shown = shown.turnedTo(shown.orientation.other) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -219,34 +218,12 @@ private fun BoardReadBody(
 
         Spacer(Modifier.height(12.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            DescribedAction(
-                label = R.string.board_rotate_label,
-                description = R.string.board_rotate_description,
-                onClick = turnTheBoard,
-                outlined = true,
-            )
-            DescribedAction(
-                label = R.string.board_flip_label,
-                description = R.string.board_flip_description,
-                onClick = turnTheBoard,
-                outlined = true,
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            text = orientationCaption(
-                shown.orientation,
-                whiteAtBottom = R.string.confirm_orientation_white_at_bottom,
-                whiteAtTop = R.string.confirm_orientation_white_at_top,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
+        OrientationChoice(
+            orientation = shown.orientation,
+            onChoose = { shown = shown.turnedTo(it) },
         )
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = pluralStringResource(R.plurals.confirm_unclear_squares, unclear, unclear),
@@ -282,6 +259,40 @@ private fun BoardReadBody(
         }
 
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+/**
+ * Which way round the board is read, offered as the two readings there are rather than as a word for
+ * turning it. The chosen one wears the board's selection blue and is announced as selected, so what the
+ * screen says the read is, is a state the owner can see and change instead of a sentence beside two
+ * controls that only re-worded it (Issue #54, ADR-0009).
+ */
+@Composable
+private fun OrientationChoice(
+    orientation: Orientation,
+    onChoose: (Orientation) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // A FlowRow, so a large system font wraps the two readings onto a second line rather than pushing
+    // one off the edge of the screen.
+    FlowRow(
+        modifier = modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BoardChoice(
+            label = R.string.confirm_orientation_white_at_bottom_label,
+            description = R.string.confirm_orientation_white_at_bottom_description,
+            selected = orientation == Orientation.WHITE_AT_BOTTOM,
+            onClick = { onChoose(Orientation.WHITE_AT_BOTTOM) },
+        )
+        BoardChoice(
+            label = R.string.confirm_orientation_white_at_top_label,
+            description = R.string.confirm_orientation_white_at_top_description,
+            selected = orientation == Orientation.WHITE_AT_TOP,
+            onClick = { onChoose(Orientation.WHITE_AT_TOP) },
+        )
     }
 }
 

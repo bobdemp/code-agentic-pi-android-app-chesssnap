@@ -8,7 +8,6 @@ import com.chesssnap.core.Color as PieceColor
 import com.chesssnap.core.Piece
 import com.chesssnap.core.PieceType
 import com.chesssnap.core.Square
-import com.chesssnap.recognition.Orientation
 
 /**
  * What a square is, in words a screen reader can say: `e4, white knight`, `e4, empty`, or
@@ -56,21 +55,3 @@ internal fun kindWord(type: PieceType): Int = when (type) {
     PieceType.KNIGHT -> R.string.piece_knight
     PieceType.PAWN -> R.string.piece_pawn
 }
-
-/**
- * Which way round the board is being shown, in the two string resources a screen gives it.
- *
- * Confirm says how the read was read; the editor says how the board is shown; both are the same fact
- * about the same Orientation, so the two words live here rather than in each screen.
- */
-@Composable
-internal fun orientationCaption(
-    orientation: Orientation,
-    @StringRes whiteAtBottom: Int,
-    @StringRes whiteAtTop: Int,
-): String = stringResource(
-    when (orientation) {
-        Orientation.WHITE_AT_BOTTOM -> whiteAtBottom
-        Orientation.WHITE_AT_TOP -> whiteAtTop
-    },
-)

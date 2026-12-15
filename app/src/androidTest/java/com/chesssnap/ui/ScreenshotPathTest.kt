@@ -79,7 +79,7 @@ class ScreenshotPathTest {
         compose.onNodeWithContentDescription(string(R.string.capture_gallery_description)).performClick()
 
         // The same Confirm screen a photograph lands on, with the board it read.
-        awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         assertEquals(1, gallery.picks)
         compose.onNodeWithContentDescription("a1, empty").assertIsDisplayed()
         compose.onNodeWithContentDescription("e8, empty").assertIsDisplayed()

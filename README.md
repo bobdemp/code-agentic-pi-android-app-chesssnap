@@ -135,8 +135,9 @@ it, and the pieces the app read as semi-transparent ghosts, one in each square i
 the read can be judged against the photo at a glance. The squares the recogniser was unsure about
 carry the editor's "?" and agree with the number the screen states, and every square is announced with
 its name, its piece or emptiness and whether it is unclear, so checking a read does not need sight.
-Rotate and Flip turn the board, the grid and the ghosts together (and the board "Use board" hands on);
-Retake goes back to Capture. No Board Found and Unreadable Board each say which failure it was and
+The way round the read is taken is a choice between *White at the bottom* and *White at the top* — Issue
+#54 took the Rotate and Flip buttons out — which renames the squares of the board "Use board" hands on,
+and Retake goes back to Capture. No Board Found and Unreadable Board each say which failure it was and
 offer Retake and Choose another, and an empty board read looks like an empty board. If the photo
 cannot be decoded, Confirm shows the board that was read instead and says so. A board whose outline the
 recogniser cannot fit to its squares — an ordinary photograph whose board merges into the table, say — is

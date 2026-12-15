@@ -50,9 +50,14 @@ States: permission not yet asked · permission denied (with "Open settings") · 
 │   │  read from.  ? = unclear │ │
 │   └──────────────────────────┘ │
 │                                │
-│   [ ⟳ Rotate ]   [ ⇋ Flip ]    │
+│  (White at the bottom) (White  │
+│            at the top)         │
 │                                │
 │   ⚠ 9 squares were unclear     │
+│                                │
+│   ╭──────────────╮             │
+│   │ Adjust board │             │
+│   ╰──────────────╯             │
 │                                │
 │   ╭──────────╮  ╭───────────╮  │
 │   │ Retake   │  │ Use board │  │
@@ -60,14 +65,21 @@ States: permission not yet asked · permission denied (with "Open settings") · 
 └────────────────────────────────┘
 ```
 
+The two readings of the Orientation are offered as the choice above instead of the **Rotate** and
+**Flip** buttons Issue #54 took out (ADR-0009): *White at the bottom* and *White at the top*, the
+chosen one outlined in the board's selection blue, announced as selected. The board is only renamed by
+that choice, so the photo and its ghosts stay where they are; what the screen says the read is, is now a
+state the owner can see and answer rather than a caption beside two words for turning it.
+
 The ghosts are one per square of the read, positioned from the read's own Outline and Orientation and
-drawn through the same fitted rectangle as the grid and the outline, so **Rotate** and **Flip** carry
-the pieces with the board. Each is drawn at half opacity, so the photo's own piece stays visible
-underneath it, because comparing the two is the point. A square the read was unsure about carries the
-editor's **?** badge (wireframe 3) as well as the words, and the badges on the photo are the count the
-line below states. Every square is announced with its name, its piece or emptiness, and whether it is
-unclear, so a read can be checked without sight. A read of an empty board draws no ghost and says so
-square by square, which is a different body from either failure below.
+drawn through the same fitted rectangle as the grid and the outline, so choosing the other reading
+renames every square of the read without moving the ghost in the cell it was read from. Each is drawn at
+half opacity, so the photo's own piece stays visible underneath it, because comparing the two is the
+point. A square the read was unsure about carries the editor's **?** badge (wireframe 3) as well as the
+words, and the badges on the photo are the count the line below states. Every square is announced with
+its name, its piece or emptiness, and whether it is unclear, so a read can be checked without sight. A
+read of an empty board draws no ghost and says so square by square, which is a different body from
+either failure below.
 
 Two other bodies, same frame:
 
@@ -150,18 +162,20 @@ so and leaves only Cancel.
 Gestures: tap a square then a palette piece to place it (sticky — repeated taps place the same piece) · drag a piece to another square · drag a piece off the board to delete it · long-press to clear a square · flip in the top bar.
 
 **Flip** looks at the same Position from the other side: the pieces move on screen and the file and rank
-coordinates change to name the squares the other way round, while the Position itself is untouched. Rotate is not offered here: on a board seen
-from above the two words mean one Correction, and one word is enough. **Who's Turn** declares the side to
-move as two choices, **White** and **Black**; the chosen one is outlined in the board's selection blue, so
-the declaration is the board's own colour rather than a button that turns underneath its label. **Next
-unclear** follows the side-to-move control in the status line, and the count of unclear squares sits under
-them, with the square the walk is on named on the line under the count; with every square settled the
-line carries that control alone. While any square is unclear, that last line keeps its room even when no
-square is named, so the board above it — which takes whatever room the rest of the screen leaves — does
-not jump as Next unclear moves (Issue #53). At a large system font the two controls wrap onto a second
-line rather than leaving the screen. **Clear** is the empty brush, and
-**Clear board** empties every square without touching the side to move or the Orientation. The palette
-is the only other action on the board: there is no Initial position reset and no Position details screen
+coordinates change to name the squares the other way round, while the Position itself is untouched.
+Rotate is not offered here, nor on Confirm: on a board seen from above the two words mean one
+Correction, and one word is enough — and Confirm names the reading itself instead (Issue #54, ADR-0009).
+**Who's Turn** declares the side to move as two choices, **White** and **Black**; the chosen one is
+outlined in the board's selection blue, so the declaration is the board's own colour rather than a
+button that turns underneath its label. **Next unclear** follows the side-to-move control in the status
+line, and the count of unclear squares sits under them, with the square the walk is on named on the line
+under the count; with every square settled the line carries that control alone. While any square is
+unclear, that last line keeps its room even when no square is named, so the board above it — which takes
+whatever room the rest of the screen leaves — does not jump as Next unclear moves (Issue #53). At a large
+system font the two controls wrap onto a second line rather than leaving the screen. **Clear** is the
+empty brush, and **Clear board** empties every square without touching the side to move or the
+Orientation. The palette is the only other action on the board: there is no Initial position reset and no
+Position details screen
 (see [ADR-0011](../adr/0011-the-editor-corrects-one-position-and-settles-what-it-touches.md) and
 [ADR-0012](../adr/0012-declared-fields-are-declared-in-one-form-and-export-shows-what-leaves.md)).
 **Export** carries the Position out as FEN and as PGN, and neither notation is a route to the other.

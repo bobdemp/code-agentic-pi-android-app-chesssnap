@@ -109,7 +109,7 @@ class SmokePathTest {
             .performClick()
 
         // Confirm: the Scan was read off the main thread, and the fixture really went through the seam.
-        awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         assertEquals(listOf(scan), recogniser.scans)
         assertEquals(1, gallery.picks)
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()

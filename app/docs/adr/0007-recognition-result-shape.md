@@ -15,4 +15,4 @@ The **fake** ships in main sources, not test sources, and scripts a Board Read o
 - Every screen and the editor can be built and tested against the fake, and swapping detector, classifier or runtime touches one implementation.
 - A gallery photo currently reads as the initial position. That is a stand-in for the real recogniser, not a claim about the photo.
 - Anything that draws the photo itself needs the Scan, so the Scan→Confirm path keeps the Scan beside the result: `ScanState.Read(scan, result)`.
-- A read of a board seen from the Black side is expressed as `Orientation.WHITE_AT_TOP` with the squares already resolved to algebraic names; the screen shows it the way it was read, and flip/rotate (#5) change what "Use board" hands on.
+- A read of a board seen from the Black side is expressed as `Orientation.WHITE_AT_TOP` with the squares already resolved to algebraic names; the screen shows it the way it was read, and choosing the other reading (#5) changes what "Use board" hands on.

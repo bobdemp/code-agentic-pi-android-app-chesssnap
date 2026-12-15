@@ -1,14 +1,20 @@
 package com.chesssnap.ui
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.chesssnap.R
@@ -28,6 +34,7 @@ import com.chesssnap.recognition.insetOutline
 import com.chesssnap.ui.theme.ChessSnapTheme
 import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,22 +81,26 @@ class ConfirmScreenTest {
         result: RecognitionResult,
         scan: Scan = unreadablePhoto,
         standInBoard: Boolean = false,
+        fontScale: Float = 1f,
         onUseBoard: (RecognitionResult.BoardRead) -> Unit = {},
         onRetake: () -> Unit = {},
         onChooseAnother: () -> Unit = {},
         onAdjust: (BoardQuad) -> Unit = {},
     ) {
         compose.setContent {
-            ChessSnapTheme {
-                ConfirmScreen(
-                    scan = scan,
-                    result = result,
-                    standInBoard = standInBoard,
-                    onUseBoard = onUseBoard,
-                    onRetake = onRetake,
-                    onChooseAnother = onChooseAnother,
-                    onAdjust = onAdjust,
-                )
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                ChessSnapTheme {
+                    ConfirmScreen(
+                        scan = scan,
+                        result = result,
+                        standInBoard = standInBoard,
+                        onUseBoard = onUseBoard,
+                        onRetake = onRetake,
+                        onChooseAnother = onChooseAnother,
+                        onAdjust = onAdjust,
+                    )
+                }
             }
         }
     }
@@ -152,8 +163,8 @@ class ConfirmScreenTest {
         compose.onNodeWithContentDescription(string(R.string.confirm_photo_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_photo_unavailable_description))
             .assertDoesNotExist()
-        compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(string(R.string.board_flip_description)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_bottom_description)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_top_description)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
     }
 
@@ -231,24 +242,80 @@ class ConfirmScreenTest {
     }
 
     @Test
-    fun rotateAndFlipCarryTheGhostPiecesWithTheBoard() {
+    fun theReadingIsAChoiceAndTheRotateAndFlipPairIsGone() {
         showConfirm(recognised(ScriptedBoard.initialPosition), scan = photo)
+
+        // Issue #54 took the pair out: "Rotate" and "Flip" were one Correction under two words, and
+        // between them neither button moved anything on the screen. The reading is a choice instead,
+        // in the two orientations' own words (ADR-0009).
+        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_bottom_label)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_top_label)).assertIsDisplayed()
+        compose.onNodeWithText("Rotate").assertDoesNotExist()
+        compose.onNodeWithText("Flip").assertDoesNotExist()
+    }
+
+    @Test
+    fun choosingTheOtherReadingTurnsTheBoardAndUseBoardHandsOnWhatIsShown() {
+        val read = recognised(ScriptedBoard.initialPosition)
+        var used: RecognitionResult.BoardRead? = null
+        showConfirm(read, scan = photo, onUseBoard = { used = it })
 
         // Read with White at the bottom: the photo's bottom left corner is a1 and its top right h8.
         compose.onNodeWithContentDescription("a1, white rook").assertIsDisplayed()
         compose.onNodeWithContentDescription("h8, black rook").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_bottom_description)).assertIsSelected()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_top_description)).assertIsNotSelected()
 
-        click(R.string.board_rotate_description)
+        click(R.string.confirm_orientation_white_at_top_description)
 
         // The same cells, named the other way round: the ghost in the photo's bottom left is now h8.
         compose.onNodeWithContentDescription("h8, white rook").assertIsDisplayed()
         compose.onNodeWithContentDescription("a1, black rook").assertIsDisplayed()
         compose.onNodeWithTag(ghostPieceTag(Square.of("h8"))).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_top_description)).assertIsSelected()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_bottom_description))
+            .assertIsNotSelected()
 
-        click(R.string.board_flip_description)
+        click(R.string.confirm_orientation_white_at_bottom_description)
 
         compose.onNodeWithContentDescription("a1, white rook").assertIsDisplayed()
-        compose.onNodeWithContentDescription("h8, black rook").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_bottom_description)).assertIsSelected()
+
+        // Choosing the proposed reading again hands on the read exactly as it arrived: turning is a
+        // rename, so a turn and a turn back leave every square, confidence and corner where it was.
+        click(R.string.confirm_use_board_description)
+
+        assertEquals(read, used)
+
+        click(R.string.confirm_orientation_white_at_top_description)
+        click(R.string.confirm_use_board_description)
+
+        assertEquals(Orientation.WHITE_AT_TOP, used?.orientation)
+        // The corners swap: the piece that was in the photo's bottom left corner, a1, is now h8, and
+        // the black rook that was on a8 is now called a1.
+        assertEquals(Piece(Color.WHITE, PieceType.ROOK), used?.squares?.getValue(Square.of("h8"))?.piece)
+        assertEquals(Piece(Color.BLACK, PieceType.ROOK), used?.squares?.getValue(Square.of("a1"))?.piece)
+    }
+
+    @Test
+    fun bothReadingsStayOnScreenAtTheLargestFont() {
+        showConfirm(recognised(ScriptedBoard.initialPosition), scan = photo, fontScale = 2f)
+
+        // Two readings side by side are wider than a small phone at the largest system font, so the row
+        // is a FlowRow: they wrap onto a second line rather than one being pushed off the edge.
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        for (description in listOf(
+            string(R.string.confirm_orientation_white_at_bottom_description),
+            string(R.string.confirm_orientation_white_at_top_description),
+        )) {
+            val bounds = compose.onNodeWithContentDescription(description)
+                .assertIsDisplayed()
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "$description should stay inside the screen, was $bounds in $screen",
+                bounds.left >= screen.left && bounds.right <= screen.right,
+            )
+        }
     }
 
     @Test
@@ -306,7 +373,10 @@ class ConfirmScreenTest {
         var used: RecognitionResult.BoardRead? = null
         showConfirm(read, onUseBoard = { used = it })
 
-        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_bottom)).assertIsDisplayed()
+        // The proposal is the reading that starts chosen, so what the screen states is a state, not a
+        // sentence the owner has to tell apart from the two controls under it.
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_bottom_description)).assertIsSelected()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_top_description)).assertIsNotSelected()
 
         click(R.string.confirm_use_board_description)
 
@@ -320,57 +390,9 @@ class ConfirmScreenTest {
 
         showConfirm(read)
 
-        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_top)).assertIsDisplayed()
-    }
-
-    @Test
-    fun rotateTurnsTheBoardAndUseBoardHandsThatOn() {
-        val read = recognised(ScriptedBoard.initialPosition)
-        var used: RecognitionResult.BoardRead? = null
-        showConfirm(read, onUseBoard = { used = it })
-
-        click(R.string.board_rotate_description)
-
-        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_top)).assertIsDisplayed()
-
-        click(R.string.confirm_use_board_description)
-
-        assertEquals(Orientation.WHITE_AT_TOP, used?.orientation)
-        // The corners swap: the piece that was in the photo's bottom left corner, a1, is now h8, and
-        // the black rook that was on a8 is now called a1.
-        assertEquals(Piece(Color.WHITE, PieceType.ROOK), used?.squares?.getValue(Square.of("h8"))?.piece)
-        assertEquals(Piece(Color.BLACK, PieceType.ROOK), used?.squares?.getValue(Square.of("a1"))?.piece)
-    }
-
-    @Test
-    fun flipTurnsTheBoardTheOtherWayRoundToo() {
-        val read = recognised(ScriptedBoard.initialPosition)
-        var used: RecognitionResult.BoardRead? = null
-        showConfirm(read, onUseBoard = { used = it })
-
-        click(R.string.board_flip_description)
-
-        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_top)).assertIsDisplayed()
-
-        click(R.string.confirm_use_board_description)
-
-        assertEquals(Orientation.WHITE_AT_TOP, used?.orientation)
-    }
-
-    @Test
-    fun rotateThenFlipPutsTheBoardBackTheWayItWasProposed() {
-        val read = recognised(ScriptedBoard.initialPosition)
-        var used: RecognitionResult.BoardRead? = null
-        showConfirm(read, onUseBoard = { used = it })
-
-        click(R.string.board_rotate_description)
-        click(R.string.board_flip_description)
-
-        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_bottom)).assertIsDisplayed()
-
-        click(R.string.confirm_use_board_description)
-
-        assertEquals(read, used)
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_top_description)).assertIsSelected()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_bottom_description))
+            .assertIsNotSelected()
     }
 
     @Test

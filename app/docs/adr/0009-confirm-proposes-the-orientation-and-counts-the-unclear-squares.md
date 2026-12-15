@@ -37,3 +37,29 @@ A read of an empty board draws no ghost and announces every square as empty, whi
 different from **No Board Found** and **Unreadable Board**, whose bodies are unchanged. The fallback
 for a photo that cannot be decoded is unchanged too: the board of pieces still appears and still names
 each of its squares, so a broken photo never leaves a blank screen.
+
+## Amendment (2026-12-15): Rotate and Flip are gone, and the reading is a choice
+
+Issue #54 shows two buttons, **Rotate** and **Flip**, over a photo whose own printed coordinates
+put White's first rank at the bottom while the line under them said the read had it at the top: two
+words for one Correction (above), and **neither of them moved anything the owner could see**. Turning a
+board renames its squares — the piece stays in the cell the photo holds it in — so on a screen that
+draws the photograph, the pair changed only the sentence between them. **Both words are taken out.**
+
+The Correction itself is kept, because a photograph cannot settle the Orientation (ADR-0002) and
+Confirm is the one place the owner may overrule the proposal before "Use board" hands the board on; the
+editor's Flip looks at the same Position from the other side and renames nothing (ADR-0011). What the
+screen now offers is **the two readings, named**: *White at the bottom* and *White at the top*, as two
+radio choices in one `selectableGroup`, the chosen one wearing the board's selection blue and announced
+as selected. That is the Who's Turn pattern Issue #52 asked for in the editor, applied to the Orientation:
+the alternatives are named, and the state is seen rather than read out of a caption that two buttons
+re-word. The caption those buttons sat over is gone with them; the chosen reading says the same thing,
+and a screen reader still hears the Orientation, the count and every control.
+
+**Nothing above the screen changed.** The proposal still decides which reading starts chosen, including
+the silent back-rank-pawn turn; choosing the other one still renames the squares of the Board Read, so
+"Use board" still hands on the board as it is shown. What changes is that the reading is a state the
+owner can see and answer. On the board Issue #54 shows, a misread put a pawn on a back rank, so the
+proposal turned the reading the other way round and the line under the buttons said "at the top" over a
+photo whose printed coordinates put White at the bottom; the two buttons could only re-word that line,
+and nothing on the screen said which of the two answers was the app's.

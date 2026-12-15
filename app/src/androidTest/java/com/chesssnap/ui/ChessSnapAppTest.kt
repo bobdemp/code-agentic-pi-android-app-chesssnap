@@ -118,7 +118,7 @@ class ChessSnapAppTest {
 
         chooseFromGallery()
 
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         compose.onNodeWithContentDescription("a1, white rook").assertIsDisplayed()
         compose.onNodeWithContentDescription("e1, white king").assertIsDisplayed()
         compose.onNodeWithContentDescription("e8, black king").assertIsDisplayed()
@@ -144,7 +144,7 @@ class ChessSnapAppTest {
 
         chooseFromGallery()
 
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         compose.onNodeWithText(string(R.string.confirm_stand_in_board_notice)).assertDoesNotExist()
     }
 
@@ -152,7 +152,7 @@ class ChessSnapAppTest {
     fun useBoardOpensTheEditorOnTheBoardThatWasRead() {
         launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
         chooseFromGallery()
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
 
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
 
@@ -172,7 +172,7 @@ class ChessSnapAppTest {
         )
         launchApp(FakeBoardRecogniser(readFromTheBlackSide))
         chooseFromGallery()
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
 
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
 
@@ -184,9 +184,9 @@ class ChessSnapAppTest {
     fun theEditorOpensTheWayRoundConfirmWasTurned() {
         launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
         chooseFromGallery()
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
 
-        compose.onNodeWithContentDescription(string(R.string.board_rotate_description)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.confirm_orientation_white_at_top_description)).performClick()
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
 
         compose.onNodeWithContentDescription("a1, black rook").assertIsDisplayed()
@@ -196,7 +196,7 @@ class ChessSnapAppTest {
     fun backFromTheEditorReturnsToConfirmWithTheBoardStillOnScreen() {
         launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
         chooseFromGallery()
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
 
         compose.onNodeWithContentDescription(string(R.string.editor_back_description)).performClick()
@@ -213,7 +213,7 @@ class ChessSnapAppTest {
 
         compose.onNodeWithContentDescription(string(R.string.capture_shutter_description)).performClick()
 
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         assertEquals(listOf(photo), recogniser.scans)
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
     }
@@ -259,7 +259,7 @@ class ChessSnapAppTest {
         compose.onNodeWithText(string(R.string.adjust_title)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.adjust_read_description)).performClick()
 
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).assertIsDisplayed()
         assertEquals(1, recogniser.outlines.size)
         assertEquals(insetOutline(0.1f), recogniser.outlines.single().second)
@@ -327,19 +327,19 @@ class ChessSnapAppTest {
     fun theArrowOnConfirmGoesBackToTheCaptureScreen() {
         launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
         chooseFromGallery()
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
 
         compose.onNodeWithContentDescription(string(R.string.confirm_back_description)).performClick()
 
         compose.onNodeWithContentDescription(string(R.string.capture_gallery_description)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_bottom)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.confirm_orientation_white_at_bottom_label)).assertDoesNotExist()
     }
 
     /** The path to the editor: a photo from the gallery, read, and its board accepted. */
     private fun openTheEditor() {
         launchApp(FakeBoardRecogniser(ScriptedBoard.initialPosition))
         chooseFromGallery()
-        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom))
+        compose.awaitText(string(R.string.confirm_orientation_white_at_bottom_label))
         compose.onNodeWithContentDescription(string(R.string.confirm_use_board_description)).performClick()
         compose.onNodeWithText(string(R.string.editor_title)).assertIsDisplayed()
     }

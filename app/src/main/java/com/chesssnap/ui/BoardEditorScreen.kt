@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -477,37 +476,8 @@ private fun SideToMoveChoice(color: PieceColor, selected: Boolean, onClick: () -
         PieceColor.BLACK -> R.string.editor_side_to_move_black_label to
             R.string.editor_side_to_move_black_description
     }
-    val shape = RoundedCornerShape(10.dp)
-    val described = stringResource(description)
 
-    Box(
-        modifier = Modifier
-            .heightIn(min = SideToMoveChoiceHeight)
-            .clip(shape)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) BoardSelectionOnDark else MaterialTheme.colorScheme.outline,
-                shape = shape,
-            )
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = described }
-            .padding(horizontal = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(label),
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            fontWeight = if (selected) FontWeight.Bold else null,
-        )
-    }
+    BoardChoice(label = label, description = description, selected = selected, onClick = onClick)
 }
 
 /**
@@ -623,6 +593,3 @@ private val CoordinateSize = 20.dp
 
 /** A comfortable touch target, and short enough to leave the board the room it needs. */
 private val PaletteEntryHeight = 48.dp
-
-/** The same comfortable touch target the palette entries have. */
-private val SideToMoveChoiceHeight = 48.dp

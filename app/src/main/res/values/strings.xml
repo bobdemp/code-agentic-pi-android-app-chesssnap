@@ -63,11 +63,9 @@
     <string name="adjust_corner_up_description">Move this corner up</string>
     <string name="adjust_corner_down_description">Move this corner down</string>
 
-    <!-- The board, wherever it is shown: Confirm rotates and flips the reading, the editor flips the view -->
+    <!-- The board, wherever it is shown: the editor flips the view it shows, Confirm chooses the reading -->
     <string name="board_square_description_unclear">%1$s, unclear</string>
     <string name="board_unclear_marker">?</string>
-    <string name="board_rotate_label">Rotate</string>
-    <string name="board_rotate_description">Rotate — turn the board half a turn</string>
     <string name="board_flip_label">Flip</string>
     <string name="board_flip_description">Flip — turn the board half a turn, to see it from the other side</string>
 
@@ -117,8 +115,10 @@
     <string name="licence_notice_back_description">Back — return to the previous screen</string>
 
     <!-- The board a Scan was read as -->
-    <string name="confirm_orientation_white_at_bottom">Read with White\'s first rank at the bottom</string>
-    <string name="confirm_orientation_white_at_top">Read with White\'s first rank at the top</string>
+    <string name="confirm_orientation_white_at_bottom_description">Read with White\'s first rank at the bottom</string>
+    <string name="confirm_orientation_white_at_top_description">Read with White\'s first rank at the top</string>
+    <string name="confirm_orientation_white_at_bottom_label">White at the bottom</string>
+    <string name="confirm_orientation_white_at_top_label">White at the top</string>
     <string name="confirm_square_description">%1$s, %2$s %3$s</string>
     <string name="confirm_square_description_empty">%1$s, empty</string>
     <string name="piece_colour_white">white</string>
