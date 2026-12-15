@@ -123,3 +123,13 @@ square is corrected: the board taking the room back at the end of the walk is th
 change of height, and it is the owner's own finishing move rather than a line appearing underneath them.
 The screen tests hold the board, the count and the palette to the same bounds across the walk, at the
 normal and the largest system font.
+
+## Amendment (2026-12-15): the editor's Flip is the app's only one
+
+Issue #54 took **Rotate** and **Flip** out of Confirm (ADR-0009), so the consequence above that "the two
+screens share one pair of labels and descriptions rather than two copies" no longer holds: **Flip** is the
+editor's alone, and it still does here what it did after Issue #32 — it looks at the same Position from the
+other side without renaming a square, because the editor's board is drawn rather than photographed and the
+pieces visibly move. Confirm names the reading it hands on instead. The two screens' controls were moved
+into one shared `BoardChoice`, which is the only thing they still have in common: a named alternative the
+chosen one wears the board's selection blue on.

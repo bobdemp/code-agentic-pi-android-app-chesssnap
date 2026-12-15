@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
  * A ghost is semi-transparent so the photo's own piece stays visible underneath it, which is the whole
  * point of the screen: the owner compares what the app read with what they can see. It is placed from
  * the read's own Outline and Orientation, through the same fitted rectangle the grid and the outline
- * are drawn through, so Rotate and Flip turn the ghost layer with the board instead of leaving it
+ * are drawn through, so choosing the other reading renames every ghost's square without leaving it
  * behind. Each square is announced with its name, its piece or emptiness, and whether it is unclear,
  * so a read can be checked without sight.
  *

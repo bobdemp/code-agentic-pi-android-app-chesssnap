@@ -17,7 +17,8 @@ val Orientation.other: Orientation
  * and only the algebraic names change, because a board seen from the other side has the other
  * colour's first rank at the bottom.
  *
- * This is what rotate and flip do on Confirm, and what makes "Use board" hand on a different board.
+ * This is what choosing the other reading does on Confirm, and what makes "Use board" hand on a
+ * different board.
  */
 fun RecognitionResult.BoardRead.turnedTo(orientation: Orientation): RecognitionResult.BoardRead {
     if (orientation == this.orientation) return this
@@ -34,7 +35,7 @@ fun RecognitionResult.BoardRead.turnedTo(orientation: Orientation): RecognitionR
  *
  * A pawn on a back rank is impossible in a real game (ADR-0002), so a reading that produces one is
  * almost certainly the photo taken from the other side; the owner can always overrule the proposal
- * with rotate and flip, and does not need to be told about a guess that was corrected.
+ * with the choice of reading, and does not need to be told about a guess that was corrected.
  */
 fun proposedBoard(board: RecognitionResult.BoardRead): RecognitionResult.BoardRead {
     val whiteAtBottom = board.turnedTo(Orientation.WHITE_AT_BOTTOM)
