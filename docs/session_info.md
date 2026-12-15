@@ -473,3 +473,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.084
+
+## #41 — Lichess screenshots read exactly, in one tap (issue-41-lichess-screenshots-read-exactly-in-one-tap, 2026-12-15T11-21-20Z)
+
+Session exported to: ignore_files/issue-41-lichess-screenshots-read-exactly-in-one-tap-2026-12-15T11-21-20Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261215T104838Z-14279/issue-41/sessions/2026-12-15T10-48-45-672Z_issue-41-20261215T104838Z-14279.jsonl
+ID: issue-41-20261215T104838Z-14279
+
+Messages
+Total: 329
+User: 1
+Assistant: 152
+Tools: 175 calls, 175 results
+
+Tokens
+Input: 30282436
+  Cached: 29929984 (98.8%)
+  Uncached: 352452
+Output: 157446
+Total: 30439882
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.252
