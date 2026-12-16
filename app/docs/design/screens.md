@@ -144,7 +144,7 @@ so and leaves only Cancel.
 │   └─────────────────────────┘  │
 │    a  b  c  d  e  f  g  h      │
 │                                │
-│   Who's Turn [White][Black]  [ Next unclear › ]│
+│   Who's Turn [White][Black]  [ Next Unknown › ]│
 ├────────────────────────────────┤
 │  Piece palette (sticky)        │
 │  ╭──╮╭──╮╭──╮╭──╮╭──╮╭──╮╭──╮ │
@@ -167,15 +167,15 @@ Rotate is not offered here, nor on Confirm: on a board seen from above the two w
 Correction, and one word is enough — and Confirm names the reading itself instead (Issue #54, ADR-0009).
 **Who's Turn** declares the side to move as two choices, **White** and **Black**; the chosen one is
 outlined in the board's selection blue, so the declaration is the board's own colour rather than a
-button that turns underneath its label. **Next unclear** follows the side-to-move control in the status
-line, and the count of unclear squares sits under them, with the square the walk is on named on the line
-under the count; with every square settled the line carries that control alone. While any square is
-unclear, that last line keeps its room even when no square is named, so the board above it — which takes
-whatever room the rest of the screen leaves — does not jump as Next unclear moves (Issue #53). At a large
-system font the two controls wrap onto a second line rather than leaving the screen. **Clear** is the
-empty brush, and **Clear board** empties every square without touching the side to move or the
-Orientation. The palette is the only other action on the board: there is no Initial position reset and no
-Position details screen
+button that turns underneath its label. **Next Unknown** follows the side-to-move control in the status
+line, and with every square settled the line carries that control alone. The status line says nothing
+about how many squares are unclear or which one the walk is on: the "?" marks and the selection ink on
+the square the walk moved to carry that on the board itself, so the line says nothing that could resize
+the board above it — which takes whatever room the rest of the screen leaves — as the walk moves
+(Issues #53, #59). At a large system font the two controls wrap onto a second line rather than leaving
+the screen. **Clear** is the empty brush, and **Clear board** empties every square without touching the
+side to move or the Orientation. The palette is the only other action on the board: there is no Initial
+position reset and no Position details screen
 (see [ADR-0011](../adr/0011-the-editor-corrects-one-position-and-settles-what-it-touches.md) and
 [ADR-0012](../adr/0012-declared-fields-are-declared-in-one-form-and-export-shows-what-leaves.md)).
 **Export** carries the Position out as FEN and as PGN, and neither notation is a route to the other.

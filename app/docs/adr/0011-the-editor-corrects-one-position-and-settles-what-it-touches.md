@@ -133,3 +133,36 @@ other side without renaming a square, because the editor's board is drawn rather
 pieces visibly move. Confirm names the reading it hands on instead. The two screens' controls were moved
 into one shared `BoardChoice`, which is the only thing they still have in common: a named alternative the
 chosen one wears the board's selection blue on.
+
+## Amendment (2026-12-16): the count and the name are gone, and the control is Next Unknown
+
+Issue #59 shows what Issue #53 left on the screen: a count of unclear squares, and under it the words
+"b8 is still to check". Both told the owner what the board already showed — a "?" on every square the
+read was unsure about, and the selection ink on the square the walk is on — and both took room from the
+board to do it. **Both lines are gone**, and the reserved line that kept the block's height steady is
+gone with them: the status line is now the two controls and nothing else, so its height depends on how
+many rows they need and on nothing the walk says. The change of height Issue #53 accepted at the end of
+the walk — the board taking room back when the last unclear square is settled — is gone at the normal
+type scale, because there is no longer a count and a line to take away. At the largest scale it survives
+in another form: the two controls wrap onto two rows, and the control leaving at the end of the walk
+takes that row with it. Walking the squares themselves still moves nothing at any scale, which is what
+Issue #53 was about; only a control that is no longer offered can resize the board now.
+
+This amendment supersedes the promises above, and the 2026-12-15 amendment's reserved line with them:
+the count no longer sits under the controls, the line under it no longer names the square, and the square
+the walk moves to is no longer announced (see below).
+
+The control is labelled **Next Unknown** (Issue #59), the owner's word for it, exactly as **Who's Turn**
+is the owner's word for the declared Side to move: the domain keeps **Unclear square**, `unclearSquares`
+is still what the state computes, and it is still what decides whether the control is offered at all. The
+string resources keep the domain's name in their keys and carry the owner's words in their values. The
+description repeats the label, because it — not the label — is the button's name to a screen reader.
+
+**The walk is shown, not spoken.** The count and the square's name were live regions, so a screen reader
+heard the walk move; the status line announces nothing now. A screen-reader owner finds the square by the
+description every square already carries ("b8, black rook, unclear") and by the selected state it wears.
+If the move should be heard again it belongs on the control — a `stateDescription` naming the square the
+walk is on — rather than on a line that costs the board room.
+
+Confirm still states the count of unclear squares (ADR-0009): that screen is where a read is judged, while
+the editor is where it is corrected and there the board is what the owner reads.

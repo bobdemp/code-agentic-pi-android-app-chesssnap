@@ -156,13 +156,14 @@ chosen, so the next taps place the same piece — or pick the piece first and ta
 The Clear brush, and a long press, clear one square without disturbing the rest. Drag a piece to another
 square to move it, or off the board to delete it. Flip looks at the same Position from the other side:
 the pieces move on screen and the coordinates change, while the Position stays as it is. Squares the
-recogniser was unsure about carry a "?", and Next unclear steps through them, and only them, until none
-is left; the square the walk is on is named in the status line, on a line kept open whether or not one
-is named, so the board does not jump as the walk moves. **Who's Turn** declares the side to move with a
-White and a Black choice, and the chosen colour is outlined in the board's selection blue; it is the one
-declared field the editor offers, and the others stay at their empty FEN values. Every one of those
-gestures has a tap-based equivalent, and each square, palette entry and control is labelled, so the
-editor works with a screen reader. Everything done here edits the one Position FEN and PGN will carry.
+recogniser was unsure about carry a "?", and Next Unknown steps through them, and only them, until none
+is left; the square the walk is on wears the board's selection ink, and the status line names neither the
+count nor the square, so nothing it says resizes the board as the walk moves. **Who's Turn** declares the
+side to move with a White and a Black choice, and the chosen colour is outlined in the board's selection
+blue; it is the one declared field the editor offers, and the others stay at their empty FEN values.
+Every one of those gestures has a tap-based equivalent, and each square, palette entry and control is
+labelled, so the editor works with a screen reader. Everything done here edits the one Position FEN and
+PGN will carry.
 
 **Export.** The FEN and the PGN are shown in full and the screen scrolls rather than truncating, because
 the owner has to be able to check what is about to leave. The PGN carries the position and no moves —
