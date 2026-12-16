@@ -42,13 +42,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
@@ -81,9 +78,9 @@ import kotlin.math.roundToInt
  * **Every gesture has a non-gesture equivalent**, because a screen reader cannot drag or long-press.
  * Placing a piece is the palette brush and a tap; moving one is the same brush on the destination
  * followed by the Clear brush on the source; deleting one is the Clear brush and a tap, which is what a
- * long press and a drag off the board do too. Every square is announced with its name and its occupant,
- * every palette entry is announced with the piece it places, and Next unclear moves the owner through
- * exactly the squares the read was unsure about.
+ * long press and a drag off the board do too. Every square is announced with its name, its occupant and
+ * whether it is unclear, every palette entry is announced with the piece it places, and Next Unknown
+ * moves the owner through exactly the squares the read was unsure about.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -363,77 +360,40 @@ private fun SquareCell(
 }
 
 /**
- * The board's status line: the squares still worth checking, and the side to move the owner declares.
+ * The board's status line: the side to move the owner declares, and the walk through the squares the
+ * read was unsure about.
  *
- * The count and the square Next unclear moved to are a live region, so a screen reader hears the move
- * rather than silently watching the highlight. Nothing is said when every square is settled: the line
- * simply carries the Who's Turn control, and the board takes back the room the count and the square's
- * name took. While any square is unclear the line under the count is kept open even when no square is
- * named, so naming one never changes the block's height and the board above it never moves (Issue #53).
+ * It says nothing in words about how many squares are unclear or which one the walk is on (Issue #59).
+ * The board carries that itself: a "?" on every square the read was unsure about, and the selection ink
+ * on the square the walk moved to. None of the words in this line change with the walk or with the
+ * count, so nothing here can resize the board above it — which takes whatever room the rest of the
+ * screen leaves — as the owner works through the squares (Issue #53).
  *
- * The side-to-move control comes first and Next unclear last, so the colour the owner is declaring
+ * The side-to-move control comes first and Next Unknown last, so the colour the owner is declaring
  * reads as the board's own status and the affordance that walks the read's guesses sits at the far end.
  */
 @Composable
 private fun BoardStatus(state: BoardEditorState, onStateChange: (BoardEditorState) -> Unit) {
-    val unclear = state.unclearSquares
-    val selected = state.selected
+    // A FlowRow, not a Row: with a large system font the two controls wrap onto a second line rather
+    // than pushing Next Unknown off the edge.
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SideToMoveControl(state = state, onStateChange = onStateChange)
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        // A FlowRow, not a Row: with a large system font the two controls wrap onto a second line
-        // rather than pushing Next unclear off the edge.
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SideToMoveControl(state = state, onStateChange = onStateChange)
-
-            if (unclear.isNotEmpty()) {
-                DescribedAction(
-                    label = R.string.editor_next_unclear_label,
-                    description = R.string.editor_next_unclear_description,
-                    onClick = { onStateChange(state.nextUnclear()) },
-                    outlined = true,
-                )
-            }
-        }
-
-        // A live region, so the square Next unclear moved to is announced rather than silently highlighted.
-        val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-
-        if (unclear.isNotEmpty()) {
-            Text(
-                text = pluralStringResource(R.plurals.editor_unclear_squares, unclear.size, unclear.size),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = live,
+        // Offered only while the read has a square it was unsure about: with every square settled
+        // there is nothing to walk, and the row is the Who's Turn control alone.
+        if (state.unclearSquares.isNotEmpty()) {
+            DescribedAction(
+                label = R.string.editor_next_unclear_label,
+                description = R.string.editor_next_unclear_description,
+                onClick = { onStateChange(state.nextUnclear()) },
+                outlined = true,
             )
-
-            CheckingLine(square = selected?.takeIf { it in unclear }, modifier = live)
         }
     }
-}
-
-/**
- * The line the square Next unclear moved to is named on, under the count of unclear squares.
- *
- * The line keeps its room when there is no square to name, at whatever type scale the owner has set,
- * because a line that appeared and vanished would change the height of the status block. The board
- * above takes whatever room the rest of the screen leaves, so that change would resize the board and
- * jump every control under it (Issue #53). One line is all the room the words need: they are kept
- * short enough to stay on one.
- */
-@Composable
-private fun CheckingLine(square: Square?, modifier: Modifier = Modifier) {
-    val named = square?.let { stringResource(R.string.editor_checking_square, it.name) } ?: ""
-
-    Text(
-        text = named,
-        style = MaterialTheme.typography.bodySmall,
-        // One line of room even with nothing to say: minLines holds the height of the empty line.
-        minLines = 1,
-        modifier = modifier,
-    )
 }
 
 /**

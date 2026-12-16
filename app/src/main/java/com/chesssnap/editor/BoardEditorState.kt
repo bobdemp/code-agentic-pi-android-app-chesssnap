@@ -35,7 +35,7 @@ sealed interface Brush {
  * and the [selected] square.
  *
  * The state is immutable and every Correction is a function of it, so what a tap, a long press, a drag,
- * a reset, a flip or Next unclear does is tested on the JVM without a screen, and the screen is left
+ * a reset, a flip or Next Unknown does is tested on the JVM without a screen, and the screen is left
  * with nothing to decide. The editor starts from what Confirm handed on ([of]) and declares only the
  * side to move: the rest of the declared fields keep their empty FEN values (ADR-0002), so it holds the
  * same Position the owner is about to export, and a Correction here is a Correction everywhere.
@@ -52,14 +52,14 @@ data class BoardEditorState(
     val selected: Square? = null,
 ) {
 
-    /** The squares still worth checking, in algebraic order: what Next unclear steps through. */
+    /** The squares still worth checking, in algebraic order: what Next Unknown steps through. */
     val unclearSquares: List<Square>
         get() = UnclearSquares.ofConfidences(confidence)
 
     /**
      * The brush is now [brush], and the square the owner is pointing at — if there is one — takes it,
      * so "tap a square, then a piece in the palette" needs no second tap. Pointing at a square means
-     * tapping it, long-pressing it or reaching it with Next unclear; a drag does not, because a drag
+     * tapping it, long-pressing it or reaching it with Next Unknown; a drag does not, because a drag
      * has already finished its Correction.
      */
     fun choose(brush: Brush): BoardEditorState {
@@ -112,7 +112,7 @@ data class BoardEditorState(
      */
     fun flip(): BoardEditorState = copy(orientation = orientation.other)
 
-    /** The square Next unclear goes to: the next one still worth checking, round the Board and back. */
+    /** The square Next Unknown goes to: the next one still worth checking, round the Board and back. */
     fun nextUnclear(): BoardEditorState {
         val unclear = unclearSquares
         if (unclear.isEmpty()) return this

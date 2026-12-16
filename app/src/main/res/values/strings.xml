@@ -75,13 +75,8 @@
     <string name="editor_square_select_action">select this square</string>
     <string name="editor_square_place_action">place the brush here</string>
     <string name="editor_square_clear_action">clear this square</string>
-    <string name="editor_next_unclear_label">Next unclear</string>
-    <string name="editor_next_unclear_description">Next unclear — go to the next square the recogniser was unsure about</string>
-    <string name="editor_checking_square">%1$s is still to check</string>
-    <plurals name="editor_unclear_squares">
-        <item quantity="one">%1$d square still to check</item>
-        <item quantity="other">%1$d squares still to check</item>
-    </plurals>
+    <string name="editor_next_unclear_label">Next Unknown</string>
+    <string name="editor_next_unclear_description">Next Unknown — go to the next square the recogniser was unsure about</string>
     <string name="editor_palette_title">Piece palette</string>
     <string name="editor_palette_piece_description">Place a %1$s %2$s — this brush stays chosen, so tap each square it goes on</string>
     <string name="editor_palette_empty_label">Clear</string>

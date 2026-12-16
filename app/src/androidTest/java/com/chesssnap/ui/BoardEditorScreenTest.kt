@@ -63,7 +63,6 @@ class BoardEditorScreenTest {
 
     private fun string(id: Int, vararg args: String): String = context.getString(id, *args)
 
-    private fun quantity(id: Int, count: Int): String = context.resources.getQuantityString(id, count, count)
 
     private fun show(
         board: RecognitionResult.BoardRead = read,
@@ -99,6 +98,10 @@ class BoardEditorScreenTest {
     /** Where the node reading [text] sits, for the same reason. */
     private fun textBounds(text: String): Rect =
         compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+
+    /** Every node whose words contain [words], so a test can say a line is gone from the screen. */
+    private fun nodesSaying(words: String) =
+        compose.onAllNodesWithText(words, substring = true).fetchSemanticsNodes()
 
     /** The file label along the left edge of the board: a is leftmost with White at the bottom. */
     private fun leftmostFileLabel(): String = ('a'..'h')
@@ -284,88 +287,142 @@ class BoardEditorScreenTest {
         square("a8, black rook, unclear").assertIsDisplayed()
         square("d5, empty, unclear").assertIsDisplayed()
         square("e4, empty").assertIsDisplayed()
-        compose.onNodeWithText(quantity(R.plurals.editor_unclear_squares, 2)).assertIsDisplayed()
     }
 
     @Test
-    fun nextUnclearVisitsExactlyTheUnclearSquaresOneAtATimeAndComesBackRound() {
+    fun theCountOfUnclearSquaresAndTheNameOfTheOneToCheckAreNoLongerOnScreen() {
+        show(readWithUnclear(Square.of("b8"), Square.of("d5")))
+
+        // The owner asked for the count and the "b8 is still to check" line to go: the board's "?" and
+        // the highlight on the square the walk is on say which squares the read was unsure about, and
+        // the words were only taking room from the board (Issue #59). Both lines read "still to check",
+        // and either of them would have said "unclear", so two searches say neither is on the screen.
+        assertNoWordsAboutChecking()
+
+        tap(string(R.string.editor_next_unclear_description))
+
+        // Walking the unclear squares writes nothing under them either.
+        assertNoWordsAboutChecking()
+    }
+
+    /** Nobody says how many squares are unclear, or which one the walk is on, in words on the screen. */
+    private fun assertNoWordsAboutChecking() {
+        for (words in listOf("still to check", "unclear")) {
+            assertTrue(
+                "no line should say \"$words\", was ${nodesSaying(words)}",
+                nodesSaying(words).isEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun nextUnknownWalksTheUnclearSquaresOneAtATimeAndComesBackRound() {
         show(readWithUnclear(Square.of("h1"), Square.of("a8"), Square.of("d5")))
 
         val next = string(R.string.editor_next_unclear_description)
 
+        // Without a line naming the square, the board itself has to show which one the walk is on: the
+        // square the walk points at is the selected one, and the editor's brush lands there next.
         tap(next)
-        compose.onNodeWithText(string(R.string.editor_checking_square, "a8")).assertIsDisplayed()
+
+        assertEquals(Square.of("a8"), state().selected)
+        square("a8, black rook, unclear").assertIsSelected()
 
         tap(next)
-        compose.onNodeWithText(string(R.string.editor_checking_square, "d5")).assertIsDisplayed()
+
+        assertEquals(Square.of("d5"), state().selected)
+        square("d5, empty, unclear").assertIsSelected()
 
         tap(next)
-        compose.onNodeWithText(string(R.string.editor_checking_square, "h1")).assertIsDisplayed()
+
+        assertEquals(Square.of("h1"), state().selected)
 
         tap(next)
-        compose.onNodeWithText(string(R.string.editor_checking_square, "a8")).assertIsDisplayed()
+
+        assertEquals(Square.of("a8"), state().selected)
     }
 
     @Test
-    fun namingTheSquareToCheckDoesNotMoveTheBoardOrThePalette() {
+    fun walkingTheUnclearSquaresDoesNotMoveTheBoardOrThePalette() {
         show(readWithUnclear(Square.of("b6"), Square.of("d5")))
 
-        val count = quantity(R.plurals.editor_unclear_squares, 2)
         val palette = string(R.string.editor_palette_empty_description)
-        // Where the board sits, and where the controls under it sit, before any square is named.
+        // Where the board sits, and where the controls under it sit, before the walk takes a step.
         val board = describedBounds("a1, white rook")
-        val countBounds = textBounds(count)
+        val turnBounds = textBounds(string(R.string.editor_side_to_move_label))
         val paletteBounds = describedBounds(palette)
 
         tap(string(R.string.editor_next_unclear_description))
 
-        compose.onNodeWithText(string(R.string.editor_checking_square, "b6")).assertIsDisplayed()
-
-        // Naming b6 fills the second line of the status block. The block keeps that line's room whether
-        // or not a square is named, because the board above takes whatever the rest of the screen
-        // leaves: a line that appeared and vanished would resize the board and jump every control
-        // under it (Issue #53).
+        // The word the walk used to write under the board is gone, so nothing below the board grows or
+        // shrinks as it moves: the board above takes whatever the rest of the screen leaves, and that
+        // does not change (Issue #53).
+        assertEquals("the board should not move as the walk moves", board, describedBounds("a1, white rook"))
         assertEquals(
-            "the board should not move when the square to check is named",
-            board,
-            describedBounds("a1, white rook"),
+            "the status line should not move as the walk moves",
+            turnBounds,
+            textBounds(string(R.string.editor_side_to_move_label)),
         )
-        assertEquals("the count should not move when the square to check is named", countBounds, textBounds(count))
-        assertEquals(
-            "the palette should not move when the square to check is named",
-            paletteBounds,
-            describedBounds(palette),
-        )
+        assertEquals("the palette should not move as the walk moves", paletteBounds, describedBounds(palette))
 
-        // Moving on to the next square changes the words, not the room they take.
         tap(string(R.string.editor_next_unclear_description))
 
-        compose.onNodeWithText(string(R.string.editor_checking_square, "d5")).assertIsDisplayed()
         assertEquals("the board should stay put as the walk moves on", board, describedBounds("a1, white rook"))
         assertEquals("the palette should stay put as the walk moves on", paletteBounds, describedBounds(palette))
     }
 
     @Test
-    fun namingTheSquareToCheckDoesNotMoveTheBoardAtTheLargestFont() {
+    fun walkingTheUnclearSquaresDoesNotMoveTheBoardAtTheLargestFont() {
         show(readWithUnclear(Square.of("b6"), Square.of("d5")), fontScale = 2f)
 
         val board = describedBounds("a1, white rook")
+        val palette = describedBounds(string(R.string.editor_palette_empty_description))
 
         tap(string(R.string.editor_next_unclear_description))
 
-        // The reserved line is one body-small line tall at whatever type scale the owner set, so
-        // naming a square stays free of movement however large the font: the status block under the
-        // board is the only thing that may grow.
-        compose.onNodeWithText(string(R.string.editor_checking_square, "b6")).assertIsDisplayed()
         assertEquals(
-            "the board should not move when the square to check is named, whatever the font scale",
+            "the board should not move as the walk moves, whatever the font scale",
             board,
             describedBounds("a1, white rook"),
+        )
+        assertEquals(
+            "the palette should not move as the walk moves, whatever the font scale",
+            palette,
+            describedBounds(string(R.string.editor_palette_empty_description)),
         )
     }
 
     @Test
-    fun correctingTheOnlyUnclearSquareTakesTheNextUnclearAffordanceAway() {
+    fun settlingTheLastUnclearSquareDoesNotMoveTheBoard() {
+        show(readWithUnclear(Square.of("d5")))
+
+        val board = describedBounds("a1, white rook")
+        val palette = describedBounds(string(R.string.editor_palette_empty_description))
+
+        tap("d5, empty, unclear")
+        palettePiece(Piece(Color.WHITE, PieceType.ROOK))
+
+        square("d5, white rook").assertIsDisplayed()
+
+        // The status block has no count and no line left to take away, so the last correction hands no
+        // room back to the board: the one change of height the editor used to make at the end of the
+        // walk is gone with the words (Issue #53, Issue #59). At the largest system font the two
+        // controls wrap onto two rows, and the control leaving takes that row with it; the walk itself
+        // still moves nothing there (walkingTheUnclearSquaresDoesNotMoveTheBoardAtTheLargestFont).
+        assertEquals(
+            "the board should not move when the last unclear square is settled",
+            board,
+            describedBounds("a1, white rook"),
+        )
+        assertEquals(
+            "the palette should not move when the last unclear square is settled",
+            palette,
+            describedBounds(string(R.string.editor_palette_empty_description)),
+        )
+    }
+
+    @Test
+    fun settlingTheOnlyUnclearSquareTakesTheNextUnknownAffordanceAway() {
         show(readWithUnclear(Square.of("d5")))
 
         tap("d5, empty, unclear")
@@ -373,11 +430,21 @@ class BoardEditorScreenTest {
 
         square("d5, white rook").assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description)).assertDoesNotExist()
-        compose.onNodeWithText("No squares to check").assertDoesNotExist()
     }
 
     @Test
-    fun whenNoSquareIsUnclearNextUnclearIsNotOffered() {
+    fun theControlIsLabelledNextUnknownAsTheOwnerAsked() {
+        show(readWithUnclear(Square.of("a8")))
+
+        // The owner asked for the words Next Unknown rather than Next unclear (Issue #59); a screen
+        // reader hears the same words, because the description is the button's name.
+        assertEquals("Next Unknown", string(R.string.editor_next_unclear_label))
+        compose.onNodeWithText("Next unclear").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next Unknown", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun whenNoSquareIsUnclearNextUnknownIsNotOffered() {
         show()
 
         compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description)).assertDoesNotExist()
@@ -467,7 +534,7 @@ class BoardEditorScreenTest {
     }
 
     @Test
-    fun theSideToMoveControlSitsBeforeNextUnclearOnTheSameLine() {
+    fun theSideToMoveControlSitsBeforeNextUnknownOnTheSameLine() {
         show(readWithUnclear(Square.of("a8")))
 
         val turn = compose.onNodeWithContentDescription(string(R.string.editor_side_to_move_white_description))
@@ -475,8 +542,8 @@ class BoardEditorScreenTest {
         val next = compose.onNodeWithContentDescription(string(R.string.editor_next_unclear_description))
             .fetchSemanticsNode().boundsInRoot
 
-        // The issue swaps the two controls around: who moves next is on the left, Next unclear on the right.
-        assertTrue("the side-to-move control should start left of Next unclear, was $turn and $next", turn.left < next.left)
+        // The issue swaps the two controls around: who moves next is on the left, Next unknown on the right.
+        assertTrue("the side-to-move control should start left of Next unknown, was $turn and $next", turn.left < next.left)
         assertTrue(
             "the two controls should share the row, was $turn and $next",
             turn.top < next.bottom && next.top < turn.bottom,
@@ -484,7 +551,7 @@ class BoardEditorScreenTest {
     }
 
     @Test
-    fun theSideToMoveControlAndNextUnclearStayOnScreenAtTheLargestFont() {
+    fun theSideToMoveControlAndNextUnknownStayOnScreenAtTheLargestFont() {
         show(readWithUnclear(Square.of("a8")), fontScale = 2f)
 
         // With the largest system font the controls wrap inside the screen instead of one being pushed

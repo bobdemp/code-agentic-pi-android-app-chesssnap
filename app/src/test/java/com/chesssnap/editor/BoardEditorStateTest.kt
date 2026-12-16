@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 /**
  * The editor's whole state and every Correction, without a screen: what "Use board" hands over, what a
  * tap, a long press, a drag, Clear board, Flip and declaring the side to move do to it, and which
- * squares Next unclear visits.
+ * squares Next Unknown visits.
  */
 class BoardEditorStateTest {
 
