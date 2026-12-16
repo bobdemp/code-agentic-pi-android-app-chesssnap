@@ -76,6 +76,10 @@ jobs:
       # pull request asks for. `checkLicenceNotice` regenerates the notices from
       # the graph this build resolves (ADR-0001), and `:app:testDebugUnitTest`
       # runs the recogniser's real pipeline on the committed weights.
+      # The corpus tooling's tests are the same ones the pull-request lane runs.
+      - name: Test the detector's corpus tooling
+        run: python3 -m unittest discover -s tools/detector-corpus/tests
+
       - name: Lint, test and assemble
         run: ./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
 

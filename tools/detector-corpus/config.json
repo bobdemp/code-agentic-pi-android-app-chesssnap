@@ -1,0 +1,122 @@
+{
+  "classes": [
+    "white-pawn",
+    "white-knight",
+    "white-bishop",
+    "white-rook",
+    "white-queen",
+    "white-king",
+    "black-pawn",
+    "black-knight",
+    "black-bishop",
+    "black-rook",
+    "black-queen",
+    "black-king"
+  ],
+  "splits": {
+    "valid_fraction": 0.15,
+    "seed": "chesssnap-detector-corpus-2026-12"
+  },
+  "augmentation": {
+    "light": {
+      "transform": "RandomBrightnessContrast",
+      "params": {"brightness_limit": [-0.25, 0.25], "contrast_limit": [0.0, 0.0], "p": 0.5}
+    },
+    "contrast": {
+      "transform": "RandomBrightnessContrast",
+      "params": {"brightness_limit": [0.0, 0.0], "contrast_limit": [-0.25, 0.25], "p": 0.5}
+    },
+    "shadow": {
+      "transform": "RandomShadow",
+      "params": {"shadow_roi": [0.0, 0.5, 1.0, 1.0], "num_shadows_limit": [1, 2], "shadow_dimension": 5, "p": 0.3}
+    },
+    "blur": {
+      "transform": "GaussianBlur",
+      "params": {"blur_limit": [3, 7], "p": 0.2}
+    },
+    "jpeg": {
+      "transform": "ImageCompression",
+      "params": {"compression_type": "jpeg", "quality_range": [35, 95], "p": 0.3}
+    },
+    "perspective": {
+      "transform": "Perspective",
+      "params": {"scale": [0.02, 0.08], "keep_size": true, "p": 0.3}
+    },
+    "scale": {
+      "transform": "RandomScale",
+      "params": {"scale_limit": [-0.2, 0.2], "p": 0.3}
+    }
+  },
+  "measurement_only": {
+    "manifests": [
+      {"path": "tools/recogniser-spike/manifest.json", "base": "tools/recogniser-spike"},
+      {"path": "tools/owner-fixtures/manifest.json", "base": "."}
+    ]
+  },
+  "sources": [
+    {
+      "id": "acapitani",
+      "name": "acapitani/chesspiece-detection-yolo",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/datasets/acapitani/chesspiece-detection-yolo",
+      "role": "training",
+      "format": "yolo-tar-gz",
+      "url": "https://huggingface.co/datasets/acapitani/chesspiece-detection-yolo/resolve/main/dataset.tar.gz",
+      "sha256": "3b9f282f60a4b989329769b955a9cf2bfb9be5e09389281b87b071dfcf673bc6",
+      "archive": "acapitani-chesspiece-detection-yolo.tar.gz",
+      "group": {"by": "prefix"},
+      "classes": {
+        "by": "index",
+        "map": {
+          "0": "white-pawn",
+          "1": "white-rook",
+          "2": "white-knight",
+          "3": "white-bishop",
+          "4": "white-queen",
+          "5": "white-king",
+          "6": "black-pawn",
+          "7": "black-rook",
+          "8": "black-knight",
+          "9": "black-bishop",
+          "10": "black-queen",
+          "11": "black-king",
+          "12": null
+        }
+      }
+    },
+    {
+      "id": "roboflow-chess-pieces",
+      "name": "Roboflow 100: chess-pieces-mjzgj",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "role": "training",
+      "format": "roboflow-coco-zip",
+      "api": "https://api.roboflow.com",
+      "workspace": "roboflow-100",
+      "project": "chess-pieces-mjzgj",
+      "version": 2,
+      "export": "coco",
+      "archive": "roboflow-chess-pieces-mjzgj-coco.zip",
+      "group": {"by": "source"},
+      "classes": {
+        "by": "name",
+        "map": {
+          "chess-pieces": null,
+          "bishop": {"infer_colour_of": "bishop"},
+          "black-bishop": "black-bishop",
+          "black-king": "black-king",
+          "black-knight": "black-knight",
+          "black-pawn": "black-pawn",
+          "black-queen": "black-queen",
+          "black-rook": "black-rook",
+          "white-bishop": "white-bishop",
+          "white-king": "white-king",
+          "white-knight": "white-knight",
+          "white-pawn": "white-pawn",
+          "white-queen": "white-queen",
+          "white-rook": "white-rook"
+        }
+      }
+    }
+  ]
+}
