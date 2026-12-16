@@ -36,6 +36,7 @@ present before it builds, and says so plainly when they are not.
 ./gradlew licenceNotice        # regenerate the Licence notice from the resolved graph
 ./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
 scripts/build-local.test.sh   # the local build script's keystore and signature checks, in seconds
+python3 -m unittest discover -s tools/detector-corpus/tests   # the detector corpus tooling's tests, no network
 ```
 
 The `:app` tests come in two kinds. The instrumented ones (`:app:connectedDebugAndroidTest`) drive real
@@ -214,10 +215,10 @@ the screen itself already takes its place.
 ## Pull-request lane
 
 `.github/workflows/pr.yml` runs lint, the `:chess-core` and `:app` JVM tests, the licence-notice tool's
-tests, the local build script's tests, `assembleDebug` and the Licence notice check, then uploads the
-debug APK as an artefact. Its check — **PR fast lane / Lint, chess-core tests and debug APK** — is the one
-branch protection must require, so a failure blocks the merge; the name is pinned there even though the
-job now runs the app's tests too.
+tests, the local build script's tests, the detector corpus tooling's tests, `assembleDebug` and the
+Licence notice check, then uploads the debug APK as an artefact. Its check — **PR fast lane / Lint,
+chess-core tests and debug APK** — is the one branch protection must require, so a failure blocks the
+merge; the name is pinned there even though the job now runs the app's tests too.
 
 `:app:testDebugUnitTest` is what makes the recogniser's accuracy report a per-pull-request fact: the
 weights are committed, so the real pipeline reads every fixture board and the pinned example photo on

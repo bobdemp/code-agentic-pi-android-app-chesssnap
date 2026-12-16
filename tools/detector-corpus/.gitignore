@@ -1,0 +1,4 @@
+# The tooling's own bytecode. The corpus itself is staged under build/, which the root .gitignore
+# already keeps out of the repository: the archives and the images are never committed.
+__pycache__/
+*.pyc

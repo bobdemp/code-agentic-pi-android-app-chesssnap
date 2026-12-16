@@ -68,6 +68,11 @@ jobs:
       - name: Test the local build script
         run: scripts/build-local.test.sh
 
+      # The detector's corpus tooling (#64): the twelve classes, the ambiguous bishop, the splits
+      # grouped by board and the hand-off refusal. Standard library only, no network, and seconds.
+      - name: Test the detector's corpus tooling
+        run: python3 -m unittest discover -s tools/detector-corpus/tests
+
       # `android.builder.sdkDownload=false` in gradle.properties keeps it that way during the build.
       # checkLicenceNotice regenerates the notices from the graph this build resolves and fails when
       # the committed app/docs/THIRD-PARTY-NOTICES.md no longer matches it (ADR-0001).
