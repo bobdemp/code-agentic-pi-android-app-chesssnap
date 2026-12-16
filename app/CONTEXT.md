@@ -129,6 +129,19 @@ them. The owner's bar is measured on this set alone; a board in it is measured, 
 its provenance records written permission.
 _Avoid_: owner dataset, validation set, customer photos
 
+**Held-out draft**:
+The twenty photographs of the owner's own boards that issue #65 keeps out of training as the measurement,
+staged in the fixture set's tooling while the expected FENs and their labels do not exist yet. Each records
+the piece set it uses, what a labeller must know about it, and the facts still missing; the photographs not
+among the twenty are the **reserve**, each with the reason it is not measured on written beside it. The
+owner's written permission for the twenty-eight photographs is recorded beside them in
+`tools/owner-fixtures/permission.md`, measurement-only: these twenty are measured, and never trained on. A board leaves the draft by **promotion** into the owner's fixture set, which is the record the
+accuracy report scores and the corpus builder keeps out of training. The twelve-class boxes are planned to
+be staged with the corpus's measurement split — a split the build does not write yet — because they are the
+whole-board detector's ([#62](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/62))
+annotation rather than the report's FEN.
+_Avoid_: test set, pending set, temporary fixtures
+
 ### Getting it out
 
 **Export**:

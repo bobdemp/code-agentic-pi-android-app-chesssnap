@@ -80,6 +80,11 @@ jobs:
       - name: Test the detector's corpus tooling
         run: python3 -m unittest discover -s tools/detector-corpus/tests
 
+      # The same draft check the pull-request lane runs: the owner's twenty held-out photographs
+      # (#65), their bytes, and the folder they are in, accounted for.
+      - name: Test the owner's held-out photographs' draft
+        run: python3 -m unittest discover -s tools/owner-fixtures/tests
+
       - name: Lint, test and assemble
         run: ./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice --stacktrace
 

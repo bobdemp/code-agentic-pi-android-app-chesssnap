@@ -141,7 +141,10 @@ class OwnerFixturesTest {
     fun `the set records what it still awaits from the owner`() {
         val awaited = OwnerFixtures.stillAwaited.joinToString(" ")
 
-        assertTrue(awaited.contains("photograph", ignoreCase = true), "the set no longer says it awaits photographs")
+        assertTrue(
+            awaited.contains("piece set", ignoreCase = true),
+            "the set no longer says it awaits the owner's confirmation of the piece set each board uses",
+        )
         assertTrue(awaited.contains("lichess", ignoreCase = true), "the set no longer says it awaits lichess screenshots")
         assertTrue(awaited.contains("approval", ignoreCase = true), "the set no longer says it awaits the owner's approval")
     }

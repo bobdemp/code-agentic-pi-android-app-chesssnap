@@ -15,15 +15,20 @@ boards recorded here count towards the owner's bar.
 | What | How many | Where |
 |---|---|---|
 | Owner photographs | **1** (`owner-board-01`) | `example_pics/ChessBoard1.jpeg` |
+| Owner photographs held out for issue #65 | **20** drafted, **8** held back | `my_example_pics/` |
 | Lichess screenshots | **0** | — |
 | Owner's piece set | 12 pieces and 2 square tiles | `app/src/main/res/drawable-nodpi/` |
+
+The twenty held-out photographs are a [draft](#the-twenty-held-out-photographs-65), not fixtures: they are
+not in the manifest until the owner's written permission and the labels arrive, so the report does not
+score them yet and nothing can train on them.
 
 The piece set recorded alongside the boards is the artwork the owner supplied in issue #30 — the pieces
 the app draws a Board with (ADR-0014). Black's six are White's six with the light and the dark ink swapped
 (issue #51, [ADR-0020](../../app/docs/adr/0020-the-pieces-are-one-set-of-shapes-inked-twice.md)), so the
-set is six shapes in two inkings. It is the one piece set the owner has supplied; the wooden set in the
-photographed board, and the set the owner uses on lichess, are not recorded yet and wait on the owner
-saying which set each board uses.
+set is six shapes in two inkings. It is the one piece set the app draws with. The wooden set in the
+photographed boards is recorded by name in the draft, which waits on the owner confirming it, and the set
+the owner uses on lichess is not recorded yet.
 
 The owner's photograph is read inside the outline recorded with it, because the Recogniser's automatic
 outline on that photo is **Unreadable Board** ([ADR-0016](../../app/docs/adr/0016-the-outline-is-trusted-or-the-board-is-unreadable.md)).
@@ -31,12 +36,12 @@ The report says so beside the owner's rows, so an adjusted read is not mistaken 
 expected FEN was labelled by us and has **not yet been approved by the owner**: the report states the
 approval as awaited rather than claiming it.
 
-**Still awaited from the owner** (`still_awaited` in the manifest):
+**Still awaited from the owner** (`still_awaited`, the same list in the manifest and in the draft — the
+check refuses the two disagreeing):
 
-- 10–20 photographs of the owner's own boards.
+- The owner's confirmation that these boards use the wooden set the draft records.
+- The owner's approval of every expected FEN we label for them.
 - 2–3 screenshots from the lichess app, with the piece set the owner uses on lichess.
-- The piece set each owner board uses, where it is not the artwork the app draws with.
-- The owner's approval of every expected FEN we have labelled.
 
 A drawn board is not a lichess screenshot and is not put in this set to make a count: the app's own
 drawn Digital boards stay in the report as drawn boards, and lichess's artwork is not ours to commit
@@ -81,6 +86,135 @@ file, so the boards and the pieces the app draws them with are one record.
 `OwnerFixtures.trainable` is the one list a training tool may read: it holds only fixtures whose training
 permission is `Permitted` with its written permission recorded, so a measurement-only board cannot become
 training data by accident. Nothing in the repository trains on fixtures today.
+
+## The twenty held-out photographs (#65)
+
+Issue #65 asks for twenty photographs of the owner's own boards in the corpus as a held-out measurement
+split, never trained on, annotated across the twelve piece classes, with the owner's written permission
+recorded beside them. Twenty-eight photographs were supplied in `my_example_pics/`; twenty are held out
+and eight are held back. Both halves are staged in [`held-out.json`](held-out.json), which is a **draft**:
+the manifest is what the report scores and what the corpus builder reads to keep measurement boards out of
+training, and a board without permission or a FEN must not reach it.
+
+| Field | What it states |
+|---|---|
+| `ids` | The twenty by name, `owner-board-02` … `owner-board-21`: what makes a promoted board one of the twenty wherever its photograph ends up, and what stops a different photograph being promoted in its place. |
+| `id` | On a board: one of those names. |
+| `kind` | `photograph`: all twenty are photographs of a Physical board. |
+| `file` | The photograph where it was committed, in `my_example_pics/`. |
+| `sha256`, `pixels` | The bytes and the size the draft pins, checked against the file. |
+| `piece_set` | The set the board uses, by name, pointing at `piece_sets`. |
+| `shows` | What the board is: the angle, the piece count, and every trap a labeller has to know — the fold seam, an off-board piece, glare, a piece tipped over. |
+| `pending` | `fen` and `label`: what promotion still supplies, the permission having been written. `provenance.permission` is awaited only until `permission` records it. |
+| `held_back_because` | On a `reserve` entry only: why that photograph is not being measured on. |
+
+A top-level `permission` block records the owner's written permission — who granted it, how it reached the
+record, the date, what it covers, its training permission, and the statement quoted word for word from the
+file that holds it. Its presence is what takes `provenance.permission` off every board's `pending`; a
+board that still awaits a permission already on file is refused.
+
+Nothing in the draft may carry `provenance`, `fen`, `label` or `outline`: the check refuses it, so a draft
+can never stand for a permission nobody wrote down or a position nobody labelled.
+
+**The boxes are not the manifest's.** Issue #65 also asks for a box around every piece across the twelve
+classes, and that is a different measurement from the FEN the report scores: the FEN says which square a
+piece is on, the boxes say where the piece is in the picture, in the format the whole-board detector
+([#62](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/62)) is trained in. So the
+draft records them in an `annotation` block — the twelve classes in the corpus's order, what one box is,
+whose work it is, where they will go, and why they are not a manifest field — with `state` `not started`
+and no `evidence` file.
+
+Where they will go is **planned, not placed**: a twelve-class COCO file committed beside the corpus tooling
+in `tools/detector-corpus`, and staged with these photographs when the corpus is built. The build writes
+`train/` and `valid/` only today; the measurement split that reads this file is the tooling #65 still
+needs. The fixture contract has no `boxes` field and this record does not invent one — the boxes belong
+with the corpus that reads them, not in the app's fixture set. A finished annotation cannot be claimed
+without naming the file: `state` `done` requires `evidence`, and the check refuses `done` when that file is
+not there.
+
+[`held_out.py`](held_out.py) holds the draft to every promise a machine can keep, and its
+[tests](tests/test_held_out.py) run in the CI lane:
+
+- the twenty by name, and the twenty counted as the draft's boards plus the manifest's promoted ones;
+- each draft board a photograph inside `my_example_pics/`, the bytes its SHA-256 pins, the size it
+  records, one of the piece sets the draft names, and exactly the facts still pending;
+- each promoted fixture held by the manifest under one of the twenty names, and `measurement-only`: a
+  board the draft holds out as the measurement is refused if it is promoted with permission to train;
+- no board twice, whether as a board, as a reserve, or as a fixture the manifest already measures, and no
+  board in both records at once;
+- every photograph in `my_example_pics/` accounted for — held out, held back with the reason written, or
+  promoted — so a photograph cannot be silently nobody's, and a file that is not a readable photograph is
+  refused rather than skipped;
+- the owner's permission, when it is recorded, quoting the file it was written to word for word, and
+  `measurement-only` — a permission to train the twenty is refused, because #65 holds them out;
+- `still_awaited` the same list as the manifest's, because the owner owes one list of facts, not two;
+- the annotation naming exactly the corpus's twelve classes (the test holds that list to the corpus's own
+  `config.json`), with a finished annotation naming the file that holds the boxes.
+
+One fact it cannot check, and the reason the draft is not the set: the owner's approval of each expected
+FEN. The permission itself no longer waits on anyone — it is written down beside them, below.
+
+### The owner's permission
+
+Written down in [`permission.md`](permission.md), quoted word for word by the draft: the owner took these
+photographs of their own board, they may be kept here and measured as the bar, the twenty held out are
+never trained on, and training is permitted for one set only — the further forty photographs supplied if
+the bar is missed (issue #65's last criterion). The copyright is the owner's; this is not a third party's
+licence, and nothing else is covered by it.
+
+The owner's instruction was that the line be written in their name and cited to issue #65, so the file
+records that too: who supplied the photographs, how they reached the repository, the date, and that we
+wrote the line at the owner's instruction and nothing beyond it. `training` is `measurement-only`, and the
+check refuses a permission that says otherwise — the twenty are the measurement, and a permission to train
+them is not the one #65 asks for.
+
+### What the twenty cover, and what they do not
+
+Between them the boards show pawns, knights, rooks and the tall turned pieces of both colours, from
+directly above and from steep oblique angles, with three pieces on the sparsest board and about
+twenty-nine on the fullest. Two gaps are recorded in the draft's `coverage`:
+
+- **Bishop, queen and king are one silhouette** in this wooden set, so which of the three a piece is has to
+  be settled from the position. Those three classes rest on the FEN being right, and on the owner checking
+  it.
+- **The eight sparse endgames carry no knight**, so knights are measured on the twelve fuller boards only.
+  No board is a Digital board either: a lichess screenshot is still awaited.
+
+### Promotion: a board becomes a fixture
+
+The permission is on file; the approval of each FEN is still the owner's to give. A board is promoted into
+`manifest.json` once its FEN is labelled — the FEN and the boxes are ours to label, the outline is the
+owner's to set — and [Adding a board](#adding-a-board)'s steps hold from there. Promotion is by name, so
+the photograph may stay where the owner's handover put it or move with the rest of the set:
+
+1. Record the permission in `provenance.permission`, in the owner's words from
+   [`permission.md`](permission.md); `training` stays `measurement-only`, because #65 holds these twenty
+   out as the measurement, not as training data. Only a miss of the owner's bar puts further permitted
+   photographs into the training split.
+2. Label the expected FEN; record who labelled it and when, and leave `label.approved_by_owner` false
+   until the owner has checked. The twelve-class boxes are drawn in the same pass and staged with the
+   corpus's measurement split, which is the record that reads them.
+3. Record the outline the owner sets with Adjust under `outline.corners` where the automatic fit is
+   refused — on a pale carpet most of these boards will be.
+4. Delete the board from `held-out.json` and add the manifest entry in the same change. The check counts
+   the two records together — twenty boards between them — so a board cannot be in neither place, and a
+   board left in both is refused by name.
+5. Add the fixture's floor to `OWNER_MEASURED` in `RealBoardRecogniserTest`, and run
+   `./gradlew :app:testDebugUnitTest --tests 'com.chesssnap.recognition.*'` to read
+   `app/build/recogniser/fixtures.md`.
+
+A board may be promoted on its own, and the check holds while the two records add up. When the last board
+moves, the draft has served its purpose: delete `held-out.json`, `held_out.py`, `tests/test_held_out.py`
+and this tool's `.gitignore`, drop the two CI steps that run them, and let the manifest alone carry the
+set. `annotation.state` `done` with the boxes staged is the other fact that retires the draft.
+
+Promotion is also what makes the twenty held out of the corpus's training splits: the builder reads this
+manifest and drops every board that is not `permitted` with its written permission recorded, by its bytes.
+Until they are promoted, the twenty are held out of the manifest, not out of the corpus.
+
+The twenty-eight photographs are about 35 MB of the clone, and they are committed on purpose: a measurement
+board is only traceable while its bytes are the bytes the record pins. They are stored as the owner's camera
+produced them — no re-encode, no crop — so the boxes are drawn in the pixels the reader actually sees.
 
 ## Adding a board
 

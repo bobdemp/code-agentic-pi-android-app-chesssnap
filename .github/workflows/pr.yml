@@ -73,6 +73,13 @@ jobs:
       - name: Test the detector's corpus tooling
         run: python3 -m unittest discover -s tools/detector-corpus/tests
 
+      # The owner's twenty held-out photographs (#65) are staged as a draft until the owner's written
+      # permission and the labels arrive: these hold the draft to its twenty boards and their bytes,
+      # to every photograph in the folder being accounted for, and to nothing in a draft standing for
+      # a permission or a FEN. Standard library only, no network, and seconds.
+      - name: Test the owner's held-out photographs' draft
+        run: python3 -m unittest discover -s tools/owner-fixtures/tests
+
       # `android.builder.sdkDownload=false` in gradle.properties keeps it that way during the build.
       # checkLicenceNotice regenerates the notices from the graph this build resolves and fails when
       # the committed app/docs/THIRD-PARTY-NOTICES.md no longer matches it (ADR-0001).

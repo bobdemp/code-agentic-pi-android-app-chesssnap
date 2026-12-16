@@ -224,6 +224,17 @@ tasks.withType<Test>().configureEach {
     // so a board the owner supplies can stay where it was committed (example_pics/, or tools/owner-fixtures/).
     systemProperty("owner.fixtures.dir", rootProject.file("tools/owner-fixtures").absolutePath)
     systemProperty("repository.root", rootProject.projectDir.absolutePath)
+    // The manifest is what names the boards, their permission and what the set still awaits, and it is
+    // read at run time rather than through the classpath. Named as an input for the same reason the
+    // artwork is: without it a board added, or a permission written, leaves the last report in place —
+    // claiming what the set no longer says, which is the one way a stale record passes unseen.
+    inputs.file(rootProject.file("tools/owner-fixtures/manifest.json"))
+        .withPropertyName("ownerFixturesManifest")
+    // The boards themselves: a board's bytes are what the manifest pins, so a re-cropped photograph has
+    // to fail the pin rather than be measured as if it were the one recorded.
+    inputs.dir(rootProject.file("example_pics"))
+        .withPropertyName("ownerPhotographs")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 /**

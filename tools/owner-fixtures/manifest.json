@@ -26,10 +26,9 @@
   },
   "training_policy": "A fixture may be trained on only when its provenance.training is 'permitted' and provenance.written_permission records the written permission it was supplied under. Every other fixture is 'measurement-only': it is measured and never trained on, and measurement is recorded as measurement.",
   "still_awaited": [
-    "10-20 photographs of the owner's own boards",
-    "2-3 screenshots from the lichess app, with the piece set the owner uses on lichess",
-    "the piece set each owner board uses, where it is not the artwork the app draws with",
-    "the owner's approval of every expected FEN we have labelled"
+    "the owner's confirmation of the piece set each of their own boards uses",
+    "the owner's approval of every expected FEN we label for them",
+    "2-3 screenshots from the lichess app, with the piece set the owner uses on lichess"
   ],
   "fixtures": [
     {

@@ -1,0 +1,484 @@
+{
+  "description": "The twenty held-out photographs issue #65 adds: the owner's own boards, never trained on, to be measured as the bar. This is a draft, not a fixture set: the owner's written permission is recorded in permission.md, and what is still absent is the expected FEN and its label, which is why no board here carries provenance, a FEN or a label. Promotion into manifest.json, beside the rest of the owner's set, is the step that makes them fixtures; the detector corpus's builder already reads that manifest and keeps every board in it out of training. The twelve-class boxes #65 asks for are the one fact that is not the manifest's: the annotation block records them, and says nobody has drawn them yet.",
+  "issue": 65,
+  "state": "draft: awaiting the expected FENs and the owner's approval of them",
+  "photographs_in": "my_example_pics",
+  "ids": [
+    "owner-board-02",
+    "owner-board-03",
+    "owner-board-04",
+    "owner-board-05",
+    "owner-board-06",
+    "owner-board-07",
+    "owner-board-08",
+    "owner-board-09",
+    "owner-board-10",
+    "owner-board-11",
+    "owner-board-12",
+    "owner-board-13",
+    "owner-board-14",
+    "owner-board-15",
+    "owner-board-16",
+    "owner-board-17",
+    "owner-board-18",
+    "owner-board-19",
+    "owner-board-20",
+    "owner-board-21"
+  ],
+  "permission": {
+    "granted_by": "the owner",
+    "supplied_via": "issue #65, in the Session that staged the twenty",
+    "on": "2026-12-16",
+    "covers": "the twenty-eight photographs committed in my_example_pics/",
+    "training": "measurement-only",
+    "statement": "The owner took these twenty-eight photographs of their own board, and supplied them to this repository in issue #65. They may be kept here and measured as the bar. The twenty held out are never trained on; and only if the bar is missed, training on the further forty photographs the owner supplies for that purpose.",
+    "recorded_in": "tools/owner-fixtures/permission.md"
+  },
+  "piece_sets": {
+    "owner-wooden-set": {
+      "name": "the owner's folding wooden board and its turned wooden pieces, dark brown and pale boxwood",
+      "supplied_by": "the owner",
+      "supplied_via": "the photographs committed in my_example_pics/ (issue #65)",
+      "recorded_in": "the photographs themselves: this set has no sprite files, so no bytes are pinned",
+      "confirmed_by_owner": false,
+      "note": "Bishop, queen and king are one turned silhouette in this set, so which of the three a piece is comes from the position rather than from its shape. The owner has not yet said in words which set these boards use, so this records what the photographs show and waits on their confirmation."
+    }
+  },
+  "annotation": {
+    "classes": [
+      "white-pawn",
+      "white-knight",
+      "white-bishop",
+      "white-rook",
+      "white-queen",
+      "white-king",
+      "black-pawn",
+      "black-knight",
+      "black-bishop",
+      "black-rook",
+      "black-queen",
+      "black-king"
+    ],
+    "per_board": "a box around every piece on the board, each box one of the twelve classes, in the pixels the photograph is stored in",
+    "state": "not started",
+    "by": "us",
+    "goes_to": "a twelve-class COCO annotation file for these twenty photographs, committed beside the corpus tooling in tools/detector-corpus and staged with them when the corpus is built. The build writes train and valid only today: the measurement split that reads this file is the tooling issue #65 still needs, so the file is planned, not placed.",
+    "why_not_the_manifest": "the manifest records the board and the Position the report scores, and the app's Recogniser reads squares from a photograph; the boxes are the whole-board detector's twelve-class annotation (issue #62), a different measurement in a different format, so they live with the corpus that reads them"
+  },
+  "coverage": {
+    "observed": "Between them the twenty boards show pawns, knights, rooks and the tall turned pieces of both colours. The eight sparse endgames show no knight at all; knights are measured on the twelve fuller boards.",
+    "gaps": [
+      "bishop, queen and king are one silhouette in this wooden set: which of the three a piece is has to be settled from the position, so those three classes rest on the FEN being right and the owner checking it",
+      "no board in this set is a Digital board: a lichess screenshot is still awaited, so the Digital board's columns are not measured by these twenty"
+    ]
+  },
+  "still_awaited": [
+    "the owner's confirmation of the piece set each of their own boards uses",
+    "the owner's approval of every expected FEN we label for them",
+    "2-3 screenshots from the lichess app, with the piece set the owner uses on lichess"
+  ],
+  "boards": [
+    {
+      "id": "owner-board-02",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image1.jpg",
+      "sha256": "6a347b62b31f1380e2bde64c831fbbb6434fd23cb5f49554aafda3abe729b306",
+      "pixels": {
+        "width": 2111,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "The owner's folding wooden board photographed from almost directly above, in a sparse endgame of three pieces (two dark, one light) on the right half. The fold seam runs down the middle between the d- and e-files, and the light maple surround sits on a pale carpet, so the automatic outline is expected to be refused (ADR-0016).",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-03",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image2.jpg",
+      "sha256": "ff14f4453f3f1c9184e5f616dad1a34949a05f23eb2be698e18035fc70375c00",
+      "pixels": {
+        "width": 2929,
+        "height": 1741
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "The same three-piece endgame as owner-board-02, shot low at the board's near edge: strong convergence, the near edge's thickness in view, and the pieces' bases close to the square lines behind them.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-04",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image4.jpg",
+      "sha256": "5e6a87cb885e96776f526cb7dfad4f347087ec810b6c2a001ec05e2074345916",
+      "pixels": {
+        "width": 2676,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "A three-piece endgame (two dark, one light) from a steep oblique angle: in this projection the two dark pieces stack visually, so the Recogniser may merge them or count one twice.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-05",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image6.jpg",
+      "sha256": "b569f5a92ea66826c51b0c71cb42b55413d189f860478d72ded3801d45fb392a",
+      "pixels": {
+        "width": 2042,
+        "height": 1616
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "Five pieces (three dark, two light) from a steep oblique angle; two dark pieces overlap heavily and the tall light piece carries a specular highlight.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-06",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image7.jpg",
+      "sha256": "961a30a36f3bc5a82d22bd14211973ce93fe3ba2d9223265e68122da53ad222a",
+      "pixels": {
+        "width": 1668,
+        "height": 1640
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "Eight pieces (four dark, four light) confined to the e-h files, with one dark piece alone on the empty left half, from a slightly oblique angle; the board's top surround is close to the frame's top edge.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-07",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image9.jpg",
+      "sha256": "ecd7577e3a47a1d4ebee2c8dcbe5aa0ae466d54d86a384faf4b23c38cdcefdac",
+      "pixels": {
+        "width": 1807,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "Eleven pieces (five dark, six light) from almost directly above; the tall dark piece's base sits on the fold seam, and two pairs of pieces on adjacent squares nearly touch.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-08",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image11.jpg",
+      "sha256": "7c627439722708a49b8d7f16224fb203952e4d08bdb5a76e8e3cd8668438ab2f",
+      "pixels": {
+        "width": 1930,
+        "height": 1750
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "Thirteen pieces (six dark, seven light) from a slightly oblique angle, including a light piece with a squared block top that is not a pawn.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-09",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image13.jpg",
+      "sha256": "81801d66cb73212b063e500615a1e48e2f43f37e43b49c2e83458d46ee8453fc",
+      "pixels": {
+        "width": 2184,
+        "height": 1687
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "Thirteen pieces from a slightly oblique angle, one of them - a tall dark piece - standing beyond the board's far edge, off the 8x8, so a labeller must not bin it to the back rank.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-10",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image15.jpg",
+      "sha256": "cb46db3bccf15bc0c62892cea531b85ed93b29cab57e3765ea2328aa51d96d53",
+      "pixels": {
+        "width": 1973,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "A fuller board, about fifteen pieces (eight light, seven dark), from almost directly above; a dark shape lies on the carpet just beyond the back edge, and the pale surround is low-contrast against the carpet at the top-left.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-11",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image17.jpg",
+      "sha256": "f2f8909f5a307f8776434059a38d4bef262a340073fe28a4d19277cb7736e84f",
+      "pixels": {
+        "width": 2025,
+        "height": 1620
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-three pieces from a slightly oblique angle, with a light knight beside the fold seam and two light rooks on the bottom-left; the left-file pieces crowd the border.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-12",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image18.jpg",
+      "sha256": "cca6b9abf86a75ea37adea0f6bc15000439bb904b6af5518f3a006e43aea9039",
+      "pixels": {
+        "width": 2234,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-five pieces from a slightly oblique angle with the near edge's thickness in view; two dark pawns in the a-file stand over the border line, and the tall dark back piece overlaps the top border.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-13",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image19.jpg",
+      "sha256": "2101b39917de265ea64af6f2a0dd71dd5b30c30b979ecf02eb91104a7ee6c348",
+      "pixels": {
+        "width": 2397,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-seven pieces from a steep oblique angle, viewed nearly along a diagonal; specular highlights on the dark pieces' tops and deep shadows beneath them.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-14",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image20.jpg",
+      "sha256": "701ebdb4d8deb513aaa2b2ce41021be27985b379e6a0bc6ec79087f857a2fff8",
+      "pixels": {
+        "width": 2041,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-six pieces from almost directly above, with a crack across the light squares and a dark piece directly behind the tall light piece at the right edge.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-15",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image21.jpg",
+      "sha256": "b97630d89e493e289e423b4659b963d4fbc10a4688f200e172c3cd6907ba4c55",
+      "pixels": {
+        "width": 2267,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-seven pieces from a slightly oblique angle; the light pieces in the bottom-right cluster overlap each other and the back rank touches the border.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-16",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image23.jpg",
+      "sha256": "188fa7d561e3778f144360fbc1ae968ad48f4892add123218184e217df704b9f",
+      "pixels": {
+        "width": 2221,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-seven pieces from a slightly oblique angle where the pale surround nearly merges with the pale carpet along the top-left: the weakest board-to-background contrast in the set.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-17",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image24.jpg",
+      "sha256": "5d187bc8b21afcebe6f25ae3f24c49c47b7f45c0309353cc5f98794b9eb4fbc6",
+      "pixels": {
+        "width": 2715,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-six pieces from a steep oblique angle under a warm colour cast; pieces in the bottom-right cluster lean and crowd together near the fold seam.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-18",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image25.jpg",
+      "sha256": "73bfe6ae19b207866798c99cdd7b6a43019bbdd45f39a2e1d65e95d023192181",
+      "pixels": {
+        "width": 1969,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-seven pieces from almost directly above, with a dark knight knocked over at an angle beside a light pawn, crossing a square boundary.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-19",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image26.jpg",
+      "sha256": "8ce767e8d2143f1f66f64b29a20881eb6a3325d61fad49eb5ff66020ffe303b2",
+      "pixels": {
+        "width": 2262,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-eight pieces from a slightly oblique angle, with a dark knight tipped over onto neighbouring squares and strong highlights on the dark pieces' tops.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-20",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image27.jpg",
+      "sha256": "528943edbb9e4a85e1d776e2eaf8c6f137ba4374c4ad0b40ad7084b0bdf7d7c2",
+      "pixels": {
+        "width": 2082,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-eight pieces from almost directly above, with two dark knights presenting the horse head at a steep angle and hard shadows cast to the right.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    },
+    {
+      "id": "owner-board-21",
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image28.jpg",
+      "sha256": "71a4aeb98ac9f051bf1cda9e8dd03e060a8bf12b083b895e22c8fdcb82db4b77",
+      "pixels": {
+        "width": 2107,
+        "height": 1848
+      },
+      "piece_set": "owner-wooden-set",
+      "shows": "About twenty-nine pieces from a slightly oblique angle, a full board; a light knight at the right sits on a square boundary and two pieces in the bottom-right cluster overlap.",
+      "pending": [
+        "fen",
+        "label"
+      ]
+    }
+  ],
+  "reserve": [
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image3.jpg",
+      "sha256": "31cd0a60e06dafaf499cb2ac8401f2db2b247a8a4a7240419a1cca3ec63038e4",
+      "pixels": {
+        "width": 2124,
+        "height": 1848
+      },
+      "held_back_because": "the same position as owner-board-04 from a milder angle: no failure mode the held-out set does not already hold"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image5.jpg",
+      "sha256": "d48a9d868b70177bf9c2838a73d7cf418d4768aee4a3b0a9e8cc14a6115b2975",
+      "pixels": {
+        "width": 1909,
+        "height": 1848
+      },
+      "held_back_because": "the same position as owner-board-05"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image8.jpg",
+      "sha256": "62dbaa108b2c522c7eb6f7f8ca0c467139875e627e530b01d24f877317f53809",
+      "pixels": {
+        "width": 2022,
+        "height": 1728
+      },
+      "held_back_because": "the same position as owner-board-06"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image10.jpg",
+      "sha256": "90c35ef386e1d08f75bd93e76fb1367aa3bd4ed7ac9bb36da36b45825570675d",
+      "pixels": {
+        "width": 2185,
+        "height": 1848
+      },
+      "held_back_because": "the same position as owner-board-07"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image12.jpg",
+      "sha256": "4dd6472e60d128864fb282df19ef30a838d3b7dc2a7671336ffd6c9464f0e6d8",
+      "pixels": {
+        "width": 2155,
+        "height": 1672
+      },
+      "held_back_because": "the same position as owner-board-08"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image14.jpg",
+      "sha256": "025616382b2e6243e72312f7953e7a667101623135b40a356383604f7abe1c48",
+      "pixels": {
+        "width": 2251,
+        "height": 1848
+      },
+      "held_back_because": "the same position as owner-board-09, but the off-board piece is cut by the frame edge, so its base cannot be localised: not a board to measure on"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image16.jpg",
+      "sha256": "c90495d825cebc7dd962404336f14ce85d43a6a5baf4ba47c454a3a592b9aec3",
+      "pixels": {
+        "width": 2188,
+        "height": 1848
+      },
+      "held_back_because": "the same position as owner-board-10"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image22.jpg",
+      "sha256": "616bea4ae76e5c3f028ce3dfc7d83966656fbfaddcf8dfdff7e6049362f0b555",
+      "pixels": {
+        "width": 1872,
+        "height": 1848
+      },
+      "held_back_because": "a top-down frame of the same position as owner-board-15 and owner-board-20"
+    }
+  ]
+}

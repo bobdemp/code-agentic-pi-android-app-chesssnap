@@ -1,0 +1,4 @@
+# The draft check's own bytecode. The draft and the photographs it pins are committed, because a
+# held-out board is a board the repository keeps.
+__pycache__/
+*.pyc

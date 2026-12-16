@@ -37,6 +37,7 @@ present before it builds, and says so plainly when they are not.
 ./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
 scripts/build-local.test.sh   # the local build script's keystore and signature checks, in seconds
 python3 -m unittest discover -s tools/detector-corpus/tests   # the detector corpus tooling's tests, no network
+python3 -m unittest discover -s tools/owner-fixtures/tests   # the twenty held-out photographs' draft (#65), no network
 ```
 
 The `:app` tests come in two kinds. The instrumented ones (`:app:connectedDebugAndroidTest`) drive real
@@ -215,10 +216,11 @@ the screen itself already takes its place.
 ## Pull-request lane
 
 `.github/workflows/pr.yml` runs lint, the `:chess-core` and `:app` JVM tests, the licence-notice tool's
-tests, the local build script's tests, the detector corpus tooling's tests, `assembleDebug` and the
-Licence notice check, then uploads the debug APK as an artefact. Its check — **PR fast lane / Lint,
-chess-core tests and debug APK** — is the one branch protection must require, so a failure blocks the
-merge; the name is pinned there even though the job now runs the app's tests too.
+tests, the local build script's tests, the detector corpus tooling's tests, the held-out photographs'
+draft tests, `assembleDebug` and the Licence notice check, then uploads the debug APK as an artefact.
+Its check — **PR fast lane / Lint, chess-core tests and debug APK** — is the one branch protection must
+require, so a failure blocks the merge; the name is pinned there even though the job now runs the app's
+tests too.
 
 `:app:testDebugUnitTest` is what makes the recogniser's accuracy report a per-pull-request fact: the
 weights are committed, so the real pipeline reads every fixture board and the pinned example photo on
@@ -238,10 +240,21 @@ supplied under, the expected FEN we labelled and whether the owner has approved 
 set recorded beside the set; each owner fixture has its own floor, its report row less a square. The
 report's `## The owner's set` section scores them in the same columns as every other board and states the
 bar measured on that set alone, together with the FEN approvals, which owner boards were read after
-Adjust, and what the set still awaits from the owner. A `measurement-only` board is measured and never trained on: written permission is what puts a
-board in `OwnerFixtures.trainable`. Today the set holds one owner photograph and no lichess screenshots,
-and the report says so; [the set's README](tools/owner-fixtures/README.md) lists what is still awaited and
-how a board is added, and
+Adjust, and what the set still awaits from the owner. A `measurement-only` board is measured and never
+trained on: written permission is what puts a board in `OwnerFixtures.trainable`. Today the set holds one
+owner photograph and no lichess screenshots, and the report says so.
+
+The twenty photographs of the owner's own boards that issue #65 holds out are staged beside the manifest
+in [`tools/owner-fixtures/held-out.json`](tools/owner-fixtures/held-out.json) as a draft — twenty of the
+twenty-eight supplied, each with its bytes pinned, its piece set named, the traps a labeller has to know
+about, and the expected FEN still to be labelled. The owner's written permission for the twenty-eight is
+recorded beside them in [`permission.md`](tools/owner-fixtures/permission.md): they are measured as the
+bar and never trained on. The manifest is what the report scores and what the corpus builder keeps out of
+training, so a board without a labelled FEN must not reach it; the twenty's twelve-class boxes will be staged with the corpus once its
+build writes a measurement split, because they are the whole-board detector's annotation rather than the
+report's FEN.
+[The set's README](tools/owner-fixtures/README.md) lists what is still awaited, how a draft board is
+promoted, and how a board is added, and
 [ADR-0018](app/docs/adr/0018-the-owners-own-boards-are-a-traceable-fixture-set.md) records why.
 
 Instrumented tests are not in this lane on purpose: an emulator on every pull request would make
