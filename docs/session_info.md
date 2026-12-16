@@ -669,3 +669,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.243
+
+## #59 — Take out the Square to be checked text as it clutters the screen (issue-59-take-out-the-square-to-be-checked-text-as-it-clutters-the-sc, 2026-12-16T10-27-30Z)
+
+Session exported to: ignore_files/issue-59-take-out-the-square-to-be-checked-text-as-it-clutters-the-sc-2026-12-16T10-27-30Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261216T100341Z-2355/issue-59/sessions/2026-12-16T10-03-45-431Z_issue-59-20261216T100341Z-2355.jsonl
+ID: issue-59-20261216T100341Z-2355
+
+Messages
+Total: 162
+User: 1
+Assistant: 69
+Tools: 91 calls, 91 results
+
+Tokens
+Input: 4748247
+  Cached: 4649984 (97.9%)
+  Uncached: 98263
+Output: 39913
+Total: 4788160
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.055
