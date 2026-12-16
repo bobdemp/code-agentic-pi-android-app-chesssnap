@@ -725,3 +725,31 @@ Status: not recorded (headless run)
 
 Cost
 Total: $0.125
+
+## #64 — The training corpus is ready to train (issue-64-the-training-corpus-is-ready-to-train, 2026-12-16T13-15-37Z)
+
+Session exported to: ignore_files/issue-64-the-training-corpus-is-ready-to-train-2026-12-16T13-15-37Z.html
+
+Session Info
+File: /home/smith/IT/GitHub/code-agentic-pi-android-app-chesssnap/.git/loop-logs/20261216T123229Z-2583/issue-64/sessions/2026-12-16T12-47-33-170Z_issue-64-20261216T123229Z-2583.jsonl
+ID: issue-64-20261216T123229Z-2583
+
+Messages
+Total: 345
+User: 1
+Assistant: 163
+Tools: 180 calls, 180 results
+
+Tokens
+Input: 27882821
+  Cached: 27559168 (98.8%)
+  Uncached: 323653
+Output: 168829
+Total: 28051650
+
+Cache Warming
+Mode: unknown
+Status: not recorded (headless run)
+
+Cost
+Total: $0.208
