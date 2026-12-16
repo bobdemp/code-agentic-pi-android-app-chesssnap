@@ -1,9 +1,5 @@
 package com.chesssnap.recognition
 
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
-import java.nio.FloatBuffer
 import org.opencv.core.Mat
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
@@ -42,14 +38,7 @@ internal fun interface CornerFinder {
  */
 internal class CornerModel(model: ByteArray) : CornerFinder, AutoCloseable {
 
-    private val session: OrtSession = OrtEnvironment.getEnvironment().let { environment ->
-        OrtSession.SessionOptions().use { options ->
-            options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            environment.createSession(model, options)
-        }
-    }
-
-    private val inputName: String = session.inputNames.single()
+    private val graph = OnnxGraph(model)
 
     /** The corners [image] (BGR) shows, and the model's confidence in them. */
     override fun find(image: Mat): CornerPrediction {
@@ -76,46 +65,34 @@ internal class CornerModel(model: ByteArray) : CornerFinder, AutoCloseable {
         try {
             val pixels = ByteArray(INPUT * INPUT * CHANNELS)
             resized.get(0, 0, pixels)
-            val batch = FloatBuffer.allocate(CHANNELS * INPUT * INPUT)
+            val input = FloatArray(CHANNELS * INPUT * INPUT)
             for (channel in 0 until CHANNELS) {
                 for (index in 0 until INPUT * INPUT) {
-                    batch.put((pixels[index * CHANNELS + channel].toInt() and 0xFF) / 255f)
+                    input[channel * INPUT * INPUT + index] =
+                        (pixels[index * CHANNELS + channel].toInt() and 0xFF) / 255f
                 }
             }
-            batch.rewind()
 
-            val input = OnnxTensor.createTensor(
-                OrtEnvironment.getEnvironment(),
-                batch,
-                longArrayOf(1L, CHANNELS.toLong(), INPUT.toLong(), INPUT.toLong()),
-            )
-            try {
-                val result = session.run(mapOf(inputName to input))
-                try {
-                    @Suppress("UNCHECKED_CAST")
-                    val prediction = (result[0].value as Array<FloatArray>).single()
-                    require(prediction.size == COORDS + 1) {
-                        "the corner model answers ${prediction.size} values, not ${COORDS + 1}"
-                    }
-                    fun point(index: Int): PhotoPoint = PhotoPoint(
-                        x = prediction[index * 2].coerceIn(0f, 1f),
-                        y = prediction[index * 2 + 1].coerceIn(0f, 1f),
-                    )
-                    return CornerPrediction(
-                        quad = BoardQuad(
-                            topLeft = point(0),
-                            topRight = point(1),
-                            bottomRight = point(2),
-                            bottomLeft = point(3),
-                        ),
-                        confidence = Confidence(prediction[COORDS].coerceIn(0f, 1f)),
-                    )
-                } finally {
-                    result.close()
-                }
-            } finally {
-                input.close()
+            val prediction = graph.run(input) { result ->
+                @Suppress("UNCHECKED_CAST")
+                (result[0].value as Array<FloatArray>).single()
             }
+            require(prediction.size == COORDS + 1) {
+                "the corner model answers ${prediction.size} values, not ${COORDS + 1}"
+            }
+            fun point(index: Int): PhotoPoint = PhotoPoint(
+                x = prediction[index * 2].coerceIn(0f, 1f),
+                y = prediction[index * 2 + 1].coerceIn(0f, 1f),
+            )
+            return CornerPrediction(
+                quad = BoardQuad(
+                    topLeft = point(0),
+                    topRight = point(1),
+                    bottomRight = point(2),
+                    bottomLeft = point(3),
+                ),
+                confidence = Confidence(prediction[COORDS].coerceIn(0f, 1f)),
+            )
         } finally {
             resized.release()
             rgb.release()
@@ -124,7 +101,7 @@ internal class CornerModel(model: ByteArray) : CornerFinder, AutoCloseable {
     }
 
     override fun close() {
-        session.close()
+        graph.close()
     }
 
     internal companion object {
