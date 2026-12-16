@@ -123,6 +123,7 @@ def check(draft: dict, tools: Path, repo_root: Path) -> None:
             require(str(piece_set.get(field, "")).strip(), f"piece set {key} does not record {field}")
         require(isinstance(piece_set.get("confirmed_by_owner"), bool),
                 f"piece set {key} does not record whether the owner has confirmed it")
+        _check_reference(key, piece_set.get("reference"), repo_root)
 
     _check_annotation(draft["annotation"], repo_root)
     _check_coverage(draft["coverage"])
@@ -253,6 +254,24 @@ def _check_annotation(annotation: dict, repo_root: Path) -> None:
                 "the annotation is done but names no file holding the boxes")
         require((repo_root / str(evidence)).is_file(),
                 f"the annotation's evidence {evidence} is not a file")
+
+
+def _check_reference(key: str, reference: object, repo_root: Path) -> None:
+    """The photographs that fix which shape is which: recorded with the set, pinned by their bytes."""
+    if reference is None:
+        return
+    require(isinstance(reference, list) and reference,
+            f"piece set {key}: the reference photographs are not a list")
+    for index, photograph in enumerate(reference):
+        where = f"piece set {key}, reference {index + 1}"
+        require(isinstance(photograph, dict), f"{where}: not an object")
+        for field in ("what", "file", "sha256"):
+            require(str(photograph.get(field, "")).strip(), f"{where}: does not record {field}")
+        file = repo_root / photograph["file"]
+        require(file.is_file(), f"{where}: {photograph['file']} is not a file")
+        digest = hashlib.sha256(_read(file, where)).hexdigest()
+        require(digest == photograph["sha256"],
+                f"{where}: {photograph['file']} is not the bytes the draft pinned")
 
 
 def _check_permission(permission: dict, repo_root: Path) -> None:

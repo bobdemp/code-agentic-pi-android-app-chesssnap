@@ -289,6 +289,22 @@ class Refusals(unittest.TestCase):
             self.draft.check()
         self.assertIn("awaits ['provenance.permission', 'fen', 'label']", str(raised.exception))
 
+    def test_a_piece_sets_reference_photographs_are_pinned(self) -> None:
+        photograph = self.draft.directory / "shapes.jpg"
+        photograph.write_bytes(jpeg_bytes(64, 48, marker="shapes"))
+        self.draft.draft["piece_sets"]["pics-set"]["reference"] = [{
+            "what": "one of each shape, from above",
+            "file": "shapes.jpg",
+            "sha256": hashlib.sha256(photograph.read_bytes()).hexdigest(),
+        }]
+
+        self.draft.check()
+
+        self.draft.draft["piece_sets"]["pics-set"]["reference"][0]["sha256"] = "0" * 64
+        with self.assertRaises(DraftError) as raised:
+            self.draft.check()
+        self.assertIn("is not the bytes the draft pinned", str(raised.exception))
+
     def test_a_permission_quoting_words_the_file_does_not_hold_is_refused(self) -> None:
         self.draft.give_permission()
         self.draft.draft["permission"]["statement"] = "words nobody wrote"

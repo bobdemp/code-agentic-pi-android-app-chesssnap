@@ -246,13 +246,13 @@ owner photograph and no lichess screenshots, and the report says so.
 
 The twenty photographs of the owner's own boards that issue #65 holds out are staged beside the manifest
 in [`tools/owner-fixtures/held-out.json`](tools/owner-fixtures/held-out.json) as a draft — twenty of the
-twenty-eight supplied, each with its bytes pinned, its piece set named, the traps a labeller has to know
-about, and the expected FEN still to be labelled. The owner's written permission for the twenty-eight is
+thirty-three supplied, each with its bytes pinned, its piece set named, the traps a labeller has to know
+about, and the expected FEN still to be labelled. The owner's written permission for the thirty-three is
 recorded beside them in [`permission.md`](tools/owner-fixtures/permission.md): they are measured as the
 bar and never trained on. The manifest is what the report scores and what the corpus builder keeps out of
-training, so a board without a labelled FEN must not reach it; the twenty's twelve-class boxes will be staged with the corpus once its
-build writes a measurement split, because they are the whole-board detector's annotation rather than the
-report's FEN.
+training, so a board without a labelled FEN must not reach it; the twenty's twelve-class boxes will be
+staged with the corpus once its build writes a measurement split, because they are the whole-board
+detector's annotation rather than the report's FEN.
 [The set's README](tools/owner-fixtures/README.md) lists what is still awaited, how a draft board is
 promoted, and how a board is added, and
 [ADR-0018](app/docs/adr/0018-the-owners-own-boards-are-a-traceable-fixture-set.md) records why.

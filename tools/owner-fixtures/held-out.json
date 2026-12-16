@@ -41,7 +41,27 @@
       "supplied_via": "the photographs committed in my_example_pics/ (issue #65)",
       "recorded_in": "the photographs themselves: this set has no sprite files, so no bytes are pinned",
       "confirmed_by_owner": false,
-      "note": "Bishop, queen and king are one turned silhouette in this set, so which of the three a piece is comes from the position rather than from its shape. The owner has not yet said in words which set these boards use, so this records what the photographs show and waits on their confirmation."
+      "note": "The six shapes, read from the starting position where the queen stands on her own colour (d1 is a light square): pawn is the small ball, rook the squat flat-topped piece, knight the horse head, bishop the slim mitre, queen the wide dished crown and king the taller smooth ball finial. Bishop, queen and king are close in silhouette from above, which is why the reference photographs are recorded with the set. The owner has not yet said in words which set these boards use, so this records what the photographs show and waits on their confirmation.",
+      "reference": [
+        {
+          "what": "one of each shape in both colours, seen from above as the reader sees them",
+          "file": "tools/owner-fixtures/piece-set/pieces-above.jpg",
+          "sha256": "db797e85fa8e839b63616b0d140778e649949783af0997c086973c4427f13b9f",
+          "pixels": {
+            "width": 2033,
+            "height": 1699
+          }
+        },
+        {
+          "what": "the same six shapes from the side, where the finials are told apart",
+          "file": "tools/owner-fixtures/piece-set/pieces-side.jpg",
+          "sha256": "58d38897b919c8207e746cc508e75393a5c52d810572f4b36cd1bbe4b6b92771",
+          "pixels": {
+            "width": 2117,
+            "height": 1801
+          }
+        }
+      ]
     }
   },
   "annotation": {
@@ -66,9 +86,9 @@
     "why_not_the_manifest": "the manifest records the board and the Position the report scores, and the app's Recogniser reads squares from a photograph; the boxes are the whole-board detector's twelve-class annotation (issue #62), a different measurement in a different format, so they live with the corpus that reads them"
   },
   "coverage": {
-    "observed": "Between them the twenty boards show pawns, knights, rooks and the tall turned pieces of both colours. The eight sparse endgames show no knight at all; knights are measured on the twelve fuller boards.",
+    "observed": "Two boards are the starting position, all thirty-two pieces and every one of the twelve classes; the six sparse endgames carry no knight at all, so knights are measured on the fuller boards. Between them the twenty run from three pieces to thirty-two, from directly above to steeply oblique, and from even light to hard side light.",
     "gaps": [
-      "bishop, queen and king are one silhouette in this wooden set: which of the three a piece is has to be settled from the position, so those three classes rest on the FEN being right and the owner checking it",
+      "the wooden set's tall pieces are close in silhouette from above; the piece-set reference photographs fix which is which, and a labeller works from them rather than from the shapes alone",
       "no board in this set is a Digital board: a lichess screenshot is still awaited, so the Digital board's columns are not measured by these twenty"
     ]
   },
@@ -97,14 +117,14 @@
     {
       "id": "owner-board-03",
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image2.jpg",
-      "sha256": "ff14f4453f3f1c9184e5f616dad1a34949a05f23eb2be698e18035fc70375c00",
+      "file": "my_example_pics/board-above-1.jpg",
+      "sha256": "e631216f231b7f7359f44bb222ad3bb52371a40eda21b8437a3349d30b7f55f5",
       "pixels": {
-        "width": 2929,
-        "height": 1741
+        "width": 1802,
+        "height": 1707
       },
       "piece_set": "owner-wooden-set",
-      "shows": "The same three-piece endgame as owner-board-02, shot low at the board's near edge: strong convergence, the near edge's thickness in view, and the pieces' bases close to the square lines behind them.",
+      "shows": "The owner's folding wooden board in the starting position, all thirty-two pieces, every one of the twelve classes on the board, photographed from almost directly above with the light pieces at the far side. The fold seam runs down the middle between the d- and e-files, and the pale maple surround sits on a pale carpet, so the automatic outline is expected to be refused (ADR-0016).",
       "pending": [
         "fen",
         "label"
@@ -113,14 +133,14 @@
     {
       "id": "owner-board-04",
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image4.jpg",
-      "sha256": "5e6a87cb885e96776f526cb7dfad4f347087ec810b6c2a001ec05e2074345916",
+      "file": "my_example_pics/board-45-1.jpg",
+      "sha256": "b5284b9d81c2f248f3ec21f646dd30325bfaf93d7cfb3f882bc66d61c911ef4c",
       "pixels": {
-        "width": 2676,
+        "width": 2953,
         "height": 1848
       },
       "piece_set": "owner-wooden-set",
-      "shows": "A three-piece endgame (two dark, one light) from a steep oblique angle: in this projection the two dark pieces stack visually, so the Recogniser may merge them or count one twice.",
+      "shows": "The same starting position as owner-board-03, shot from a low angle at the near edge with the light pieces closest to the camera: strong convergence, the near edge's thickness in view, and the back rank's pieces overlapping the pawns in front of them.",
       "pending": [
         "fen",
         "label"
@@ -479,6 +499,56 @@
         "height": 1848
       },
       "held_back_because": "a top-down frame of the same position as owner-board-15 and owner-board-20"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image2.jpg",
+      "sha256": "ff14f4453f3f1c9184e5f616dad1a34949a05f23eb2be698e18035fc70375c00",
+      "pixels": {
+        "width": 2929,
+        "height": 1741
+      },
+      "held_back_because": "the same three-piece endgame as owner-board-02 from a lower angle: no failure mode the held-out set does not already hold"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image4.jpg",
+      "sha256": "5e6a87cb885e96776f526cb7dfad4f347087ec810b6c2a001ec05e2074345916",
+      "pixels": {
+        "width": 2676,
+        "height": 1848
+      },
+      "held_back_because": "the same three-piece endgame as owner-board-02 from a steep angle"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/board-above-2.jpg",
+      "sha256": "8aee4a6accff3e9a5cc33bdc8a5b2285df28a0101c009b66d7edecc2287b6057",
+      "pixels": {
+        "width": 1890,
+        "height": 1780
+      },
+      "held_back_because": "the starting position of owner-board-03 from another overhead framing"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/board-above-3.jpg",
+      "sha256": "25b208ad40f1022f947be9f50545cae2bb65c0c225a25e29ff3f92e0f9ee8676",
+      "pixels": {
+        "width": 1975,
+        "height": 1848
+      },
+      "held_back_because": "the starting position of owner-board-03 shot from the other end of the board"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/board-45-2.jpg",
+      "sha256": "23f82ea6cdbfe200226a96d2d5414748927476b8953735d21d11d2275644a408",
+      "pixels": {
+        "width": 2613,
+        "height": 1848
+      },
+      "held_back_because": "the starting position of owner-board-04 shot from the other end of the board"
     }
   ]
 }

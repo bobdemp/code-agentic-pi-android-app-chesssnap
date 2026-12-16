@@ -15,7 +15,7 @@ boards recorded here count towards the owner's bar.
 | What | How many | Where |
 |---|---|---|
 | Owner photographs | **1** (`owner-board-01`) | `example_pics/ChessBoard1.jpeg` |
-| Owner photographs held out for issue #65 | **20** drafted, **8** held back | `my_example_pics/` |
+| Owner photographs held out for issue #65 | **20** drafted, **13** held back | `my_example_pics/` |
 | Lichess screenshots | **0** | — |
 | Owner's piece set | 12 pieces and 2 square tiles | `app/src/main/res/drawable-nodpi/` |
 
@@ -27,7 +27,11 @@ The piece set recorded alongside the boards is the artwork the owner supplied in
 the app draws a Board with (ADR-0014). Black's six are White's six with the light and the dark ink swapped
 (issue #51, [ADR-0020](../../app/docs/adr/0020-the-pieces-are-one-set-of-shapes-inked-twice.md)), so the
 set is six shapes in two inkings. It is the one piece set the app draws with. The wooden set in the
-photographed boards is recorded by name in the draft, which waits on the owner confirming it, and the set
+photographed boards is recorded in the draft with two reference photographs of its own
+([`piece-set/`](piece-set/), one from above and one from the side): pawn is the small ball, rook the squat
+flat-topped piece, knight the horse head, bishop the slim mitre, queen the wide dished crown and king the
+taller smooth ball finial — read from the starting position, where the queen stands on her own colour. The
+draft waits on the owner confirming it, and the set
 the owner uses on lichess is not recorded yet.
 
 The owner's photograph is read inside the outline recorded with it, because the Recogniser's automatic
@@ -91,8 +95,8 @@ training data by accident. Nothing in the repository trains on fixtures today.
 
 Issue #65 asks for twenty photographs of the owner's own boards in the corpus as a held-out measurement
 split, never trained on, annotated across the twelve piece classes, with the owner's written permission
-recorded beside them. Twenty-eight photographs were supplied in `my_example_pics/`; twenty are held out
-and eight are held back. Both halves are staged in [`held-out.json`](held-out.json), which is a **draft**:
+recorded beside them. Thirty-three photographs were supplied in `my_example_pics/`; twenty are held out
+and thirteen are held back. Both halves are staged in [`held-out.json`](held-out.json), which is a **draft**:
 the manifest is what the report scores and what the corpus builder reads to keep measurement boards out of
 training, and a board without permission or a FEN must not reach it.
 
@@ -103,7 +107,7 @@ training, and a board without permission or a FEN must not reach it.
 | `kind` | `photograph`: all twenty are photographs of a Physical board. |
 | `file` | The photograph where it was committed, in `my_example_pics/`. |
 | `sha256`, `pixels` | The bytes and the size the draft pins, checked against the file. |
-| `piece_set` | The set the board uses, by name, pointing at `piece_sets`. |
+| `piece_set` | The set the board uses, by name, pointing at `piece_sets`, which also records the reference photographs that fix which shape is which. |
 | `shows` | What the board is: the angle, the piece count, and every trap a labeller has to know — the fold seam, an off-board piece, glare, a piece tipped over. |
 | `pending` | `fen` and `label`: what promotion still supplies, the permission having been written. `provenance.permission` is awaited only until `permission` records it. |
 | `held_back_because` | On a `reserve` entry only: why that photograph is not being measured on. |
@@ -170,15 +174,14 @@ them is not the one #65 asks for.
 
 ### What the twenty cover, and what they do not
 
-Between them the boards show pawns, knights, rooks and the tall turned pieces of both colours, from
-directly above and from steep oblique angles, with three pieces on the sparsest board and about
-twenty-nine on the fullest. Two gaps are recorded in the draft's `coverage`:
+Two boards are the starting position — all thirty-two pieces, every one of the twelve classes on each —
+and the rest run from three pieces to about twenty-nine, from directly above to steeply oblique, under
+even light and hard side light. Two gaps are recorded in the draft's `coverage`:
 
-- **Bishop, queen and king are one silhouette** in this wooden set, so which of the three a piece is has to
-  be settled from the position. Those three classes rest on the FEN being right, and on the owner checking
-  it.
-- **The eight sparse endgames carry no knight**, so knights are measured on the twelve fuller boards only.
-  No board is a Digital board either: a lichess screenshot is still awaited.
+- **The tall pieces are close in silhouette from above** in this wooden set: the reference photographs fix
+  which is which, and a labeller works from them rather than from the shapes alone.
+- **The six sparse endgames carry no knight**, so knights are measured on the fuller boards. No board is a
+  Digital board either: a lichess screenshot is still awaited.
 
 ### Promotion: a board becomes a fixture
 
