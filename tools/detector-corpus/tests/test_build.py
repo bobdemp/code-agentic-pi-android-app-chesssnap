@@ -43,6 +43,8 @@ class CorpusCase(unittest.TestCase):
         support.write_manifest_boards(self.repo,
                                       boards={"01-top-view.jpg": self.measurement_board},
                                       owner_permitted={"permitted.jpg": self.permitted_board})
+        self.held_out_board = support.jpeg_bytes(80, 60, "a held-out owner board")
+        support.write_held_out(self.repo, {"held-out-1.jpg": self.held_out_board})
 
         self.acapitani_images = {
             **{f"G{index:03d}_IMG001.jpg": support.jpeg_bytes(100, 100, f"G{index:03d}_IMG001")

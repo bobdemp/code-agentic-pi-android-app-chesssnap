@@ -20,38 +20,107 @@
   "augmentation": {
     "light": {
       "transform": "RandomBrightnessContrast",
-      "params": {"brightness_limit": [-0.25, 0.25], "contrast_limit": [0.0, 0.0], "p": 0.5}
+      "params": {
+        "brightness_limit": [
+          -0.25,
+          0.25
+        ],
+        "contrast_limit": [
+          0.0,
+          0.0
+        ],
+        "p": 0.5
+      }
     },
     "contrast": {
       "transform": "RandomBrightnessContrast",
-      "params": {"brightness_limit": [0.0, 0.0], "contrast_limit": [-0.25, 0.25], "p": 0.5}
+      "params": {
+        "brightness_limit": [
+          0.0,
+          0.0
+        ],
+        "contrast_limit": [
+          -0.25,
+          0.25
+        ],
+        "p": 0.5
+      }
     },
     "shadow": {
       "transform": "RandomShadow",
-      "params": {"shadow_roi": [0.0, 0.5, 1.0, 1.0], "num_shadows_limit": [1, 2], "shadow_dimension": 5, "p": 0.3}
+      "params": {
+        "shadow_roi": [
+          0.0,
+          0.5,
+          1.0,
+          1.0
+        ],
+        "num_shadows_limit": [
+          1,
+          2
+        ],
+        "shadow_dimension": 5,
+        "p": 0.3
+      }
     },
     "blur": {
       "transform": "GaussianBlur",
-      "params": {"blur_limit": [3, 7], "p": 0.2}
+      "params": {
+        "blur_limit": [
+          3,
+          7
+        ],
+        "p": 0.2
+      }
     },
     "jpeg": {
       "transform": "ImageCompression",
-      "params": {"compression_type": "jpeg", "quality_range": [35, 95], "p": 0.3}
+      "params": {
+        "compression_type": "jpeg",
+        "quality_range": [
+          35,
+          95
+        ],
+        "p": 0.3
+      }
     },
     "perspective": {
       "transform": "Perspective",
-      "params": {"scale": [0.02, 0.08], "keep_size": true, "p": 0.3}
+      "params": {
+        "scale": [
+          0.02,
+          0.08
+        ],
+        "keep_size": true,
+        "p": 0.3
+      }
     },
     "scale": {
       "transform": "RandomScale",
-      "params": {"scale_limit": [-0.2, 0.2], "p": 0.3}
+      "params": {
+        "scale_limit": [
+          -0.2,
+          0.2
+        ],
+        "p": 0.3
+      }
     }
   },
   "measurement_only": {
     "manifests": [
-      {"path": "tools/recogniser-spike/manifest.json", "base": "tools/recogniser-spike"},
-      {"path": "tools/owner-fixtures/manifest.json", "base": "."}
+      {
+        "path": "tools/recogniser-spike/manifest.json",
+        "base": "tools/recogniser-spike"
+      },
+      {
+        "path": "tools/owner-fixtures/manifest.json",
+        "base": "."
+      }
     ]
+  },
+  "held_out": {
+    "record": "tools/owner-fixtures/held-out.json",
+    "annotation": "tools/detector-corpus/held-out-annotations.json"
   },
   "sources": [
     {
@@ -64,7 +133,9 @@
       "url": "https://huggingface.co/datasets/acapitani/chesspiece-detection-yolo/resolve/main/dataset.tar.gz",
       "sha256": "3b9f282f60a4b989329769b955a9cf2bfb9be5e09389281b87b071dfcf673bc6",
       "archive": "acapitani-chesspiece-detection-yolo.tar.gz",
-      "group": {"by": "prefix"},
+      "group": {
+        "by": "prefix"
+      },
       "classes": {
         "by": "index",
         "map": {
@@ -97,12 +168,16 @@
       "version": 2,
       "export": "coco",
       "archive": "roboflow-chess-pieces-mjzgj-coco.zip",
-      "group": {"by": "source"},
+      "group": {
+        "by": "source"
+      },
       "classes": {
         "by": "name",
         "map": {
           "chess-pieces": null,
-          "bishop": {"infer_colour_of": "bishop"},
+          "bishop": {
+            "infer_colour_of": "bishop"
+          },
           "black-bishop": "black-bishop",
           "black-king": "black-king",
           "black-knight": "black-knight",

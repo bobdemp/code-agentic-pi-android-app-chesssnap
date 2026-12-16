@@ -150,6 +150,9 @@ name, so a corpus that is short is short on the record.
     valid/
       _annotations.coco.json
       <image files>
+    measurement/
+      _annotations.coco.json    the owner's twenty and their boxes (issue #65)
+      owner-board-NN.jpg        each held-out photograph, copied byte for byte
     corpus.json                 what was built, from which archives, what was kept out
 ```
 
@@ -193,12 +196,40 @@ The builder prints where the corpus is, how many photographs and boxes each spli
 many source photographs it kept out as measurement boards. Exit 0 is a corpus; exit 2 is the
 Roboflow hand-off; exit 1 is any other refusal, and it says why.
 
+## The measurement split: the owner's own boards (#65)
+
+The corpus carries a third split that is never trained on and never tuned on: the owner's twenty
+photographs of their own board, staged with the twelve-class boxes drawn for them. It is the number
+the owner is quoted — the detector is judged on photographs it has never seen, from the domain it is
+for.
+
+The config names the two records it is staged from:
+
+```json
+"held_out": {
+  "record": "tools/owner-fixtures/held-out.json",
+  "annotation": "tools/detector-corpus/held-out-annotations.json"
+}
+```
+
+The **record** is the fixture set's own: the twenty by name, each pinned by its bytes and size, the
+reserve beside them, and where the owner's written permission is. The **annotation** is a COCO file
+keyed by those same file names: the twelve categories in the corpus's order, one image per board, and
+a box in pixels for every piece on it. A build refuses when the two disagree — a board with no boxes,
+a box for a board the record does not hold out, an annotation in other classes, a box outside the
+photograph, an image of another size than the record pins, a photograph that is not the bytes the
+record pinned, or a permission that permits training.
+
+The twenty are excluded from `train/` and `valid/` **by their bytes**, and so is the reserve: the
+record is read before the sources are planned, so a public photograph of one of those boards is
+copied, hashed, dropped and named in `corpus.json` like any other measurement board. That exclusion
+does not wait on a board being promoted into the fixture manifest.
+
 ## What this does not do
 
 - It does not train. The recipe, the GPU runbook and the evaluation are issue #66; the run is #67.
-- It does not add the owner's own photographs. Twenty held-out photographs under written permission
-  join as a measurement split in #65, and the builder's split and exclusion rules are already the
-  ones that keep them out of training.
+- It does not draw the boxes. The annotation is committed beside this tooling and staged as it
+  stands; drawing it is the owner's photographs being annotated once, not something a build invents.
 - It does not measure accuracy, tune the threshold or ship a weight. The fixture report measures the
   exported ONNX file in the same columns as today's classifiers (#66, #68).
 - It does not audit provenance. The sources' published licences are taken at their word, and the

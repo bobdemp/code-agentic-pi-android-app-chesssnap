@@ -63,6 +63,8 @@ def build_corpus(config_path: Path, staging: Path, *, out: Path | None = None,
 
     resolved = resolve_archives(config, staging, archives or {}, roboflow_api_key)
     measurement = _measurement_boards(config, repo_root)
+    held_out, held_out_digests = _held_out_boards(config, repo_root)
+    measurement = {**measurement, **held_out_digests}
 
     planned, sources_record = _plan(config, resolved)
     excluded_colour = [name for source in sources_record
@@ -76,7 +78,8 @@ def build_corpus(config_path: Path, staging: Path, *, out: Path | None = None,
         kept, excluded = _decide(planned, partial, measurement)
         excluded["ambiguous_colour"] = excluded_colour
         _require_both_splits(kept, config, out)
-        summary = _write(partial, config, kept, sources_record, excluded)
+        summary = _write(partial, config, kept, sources_record, excluded,
+                         held_out=held_out, repo_root=repo_root)
         _remove(out)
         os.replace(partial, out)
     except BaseException:
@@ -124,6 +127,172 @@ def _measurement_boards(config: Config, repo_root: Path) -> dict[str, str]:
                         f"{path}: cannot read the board {file}: {error}") from error
             boards[digest] = str(fixture.get("id") or fixture.get("file"))
     return boards
+
+
+def _held_out_boards(config: Config, repo_root: Path) -> tuple[dict, dict[str, str]]:
+    """The record of the boards held out as the measurement, and their bytes (issue #65).
+
+    The twenty are the measurement the detector is judged on, and the reserve beside them is the
+    owner's own work too: neither may be trained on, so both are excluded by their bytes whether or
+    not they have been promoted into the fixture manifest yet.
+    """
+    path = repo_root / config.held_out.record
+    record = _json_record(path, "the held-out record")
+    boards = record.get("boards")
+    if not isinstance(boards, list) or not boards:
+        raise CorpusError(f"{path}: the held-out record has no boards")
+    permission = record.get("permission")
+    if not isinstance(permission, dict) or not str(permission.get("recorded_in", "")).strip():
+        raise CorpusError(
+            f"{path}: the held-out record does not say where the owner's written permission is")
+    if permission.get("training") != "measurement-only":
+        raise CorpusError(
+            f"{path}: the held-out record's permission is {permission.get('training')!r}; the "
+            f"boards held out as the measurement are measurement-only")
+
+    digests: dict[str, str] = {}
+    for board in boards + [entry for entry in record.get("reserve", []) if isinstance(entry, dict)]:
+        digest = board.get("sha256")
+        if not isinstance(digest, str) or len(digest) != 64:
+            raise CorpusError(
+                f"{path}: {board.get('id') or board.get('file')} does not pin its bytes")
+        digests[digest] = str(board.get("id") or board.get("file"))
+    return record, digests
+
+
+def _json_record(path: Path, what: str) -> dict:
+    try:
+        record = json.loads(path.read_text())
+    except FileNotFoundError as error:
+        raise CorpusError(
+            f"{path}: {what} is not there. The twenty's twelve-class boxes are the annotation the "
+            f"measurement split is staged from, and the corpus refuses to be built without the "
+            f"measurement it is judged on (issue #65)") from error
+    except OSError as error:
+        raise CorpusError(f"{path}: cannot read {what}: {error}") from error
+    except json.JSONDecodeError as error:
+        raise CorpusError(f"{path}: {what} is not JSON: {error}") from error
+    if not isinstance(record, dict):
+        raise CorpusError(f"{path}: {what} is not an object")
+    return record
+
+
+def _stage_measurement(partial: Path, config: Config, repo_root: Path,
+                       record: dict) -> dict:
+    """Stage the held-out photographs and their boxes as the corpus's measurement split.
+
+    The photographs are copied byte for byte under their board id, beside the annotation the
+    repository committed for them, so the measurement the detector is judged on travels with the
+    corpus it is judged in.
+    """
+    annotation_path = repo_root / config.held_out.annotation
+    annotation = _json_record(annotation_path, "the held-out annotation")
+    boards = {board["id"]: board for board in record["boards"]}
+
+    categories = annotation.get("categories")
+    names = [entry.get("name") for entry in categories] if isinstance(categories, list) else None
+    if names != list(config.classes):
+        raise CorpusError(
+            f"{annotation_path}: the annotation's categories are not the corpus's twelve, in its "
+            f"order: {config.classes}")
+
+    images = annotation.get("images")
+    boxes = annotation.get("annotations")
+    if not isinstance(images, list) or not isinstance(boxes, list):
+        raise CorpusError(f"{annotation_path}: the annotation has no images or no annotations")
+
+    by_file = {}
+    for image in images:
+        file_name = image.get("file_name")
+        if file_name in by_file:
+            raise CorpusError(f"{annotation_path}: {file_name} is annotated twice")
+        by_file[file_name] = image
+    for board in boards.values():
+        if board["file"] not in by_file:
+            raise CorpusError(
+                f"{annotation_path}: {board['id']} ({board['file']}) has no boxes; the held-out "
+                f"board would measure nothing")
+    unknown = sorted(set(by_file) - {board["file"] for board in boards.values()})
+    if unknown:
+        raise CorpusError(
+            f"{annotation_path}: {unknown} is annotated but is not one of the boards the record "
+            f"holds out")
+
+    target = partial / "measurement"
+    target.mkdir(parents=True, exist_ok=True)
+    staged_images = []
+    staged_boxes = []
+    per_class = {name: 0 for name in config.classes}
+    for board_id, board in sorted(boards.items()):
+        image = by_file[board["file"]]
+        width = image.get("width")
+        height = image.get("height")
+        pixels = board.get("pixels") or {}
+        if (width, height) != (pixels.get("width"), pixels.get("height")):
+            raise CorpusError(
+                f"{annotation_path}: {board['file']} is annotated as {width}x{height}, the record "
+                f"says {pixels.get('width')}x{pixels.get('height')}")
+
+        source = repo_root / board["file"]
+        try:
+            data = source.read_bytes()
+        except OSError as error:
+            raise CorpusError(f"{source}: cannot read the held-out board: {error}") from error
+        if sha256_of_bytes(data) != board["sha256"]:
+            raise CorpusError(f"{source}: is not the bytes the held-out record pinned")
+        name = f"{board_id}{source.suffix}"
+        (target / name).write_bytes(data)
+        staged_id = len(staged_images) + 1
+        staged_images.append({"id": staged_id, "file_name": name,
+                              "width": width, "height": height})
+
+        count = 0
+        for box in boxes:
+            if box.get("image_id") != image.get("id"):
+                continue
+            clipped = _coco_box(tuple(box.get("bbox", [])), width, height)
+            if clipped is None:
+                raise CorpusError(
+                    f"{annotation_path}: {board['file']} has a box outside the photograph")
+            category = int(box.get("category_id", -1))
+            if not 0 <= category < len(config.classes):
+                raise CorpusError(
+                    f"{annotation_path}: {board['file']} has a box in category {category}")
+            staged_boxes.append({"id": len(staged_boxes) + 1, "image_id": staged_id,
+                                 "category_id": category, "bbox": clipped,
+                                 "area": round(clipped[2] * clipped[3], 2), "iscrowd": 0,
+                                 "segmentation": []})
+            per_class[config.classes[category]] += 1
+            count += 1
+        if count == 0:
+            raise CorpusError(
+                f"{annotation_path}: {board['id']} ({board['file']}) has no boxes; the held-out "
+                f"board would measure nothing")
+
+    catalogue = {
+        "info": {"description": "The owner's held-out photographs and their twelve-class boxes, "
+                                "the measurement the detector is judged on (issue #65)",
+                 "date_created": datetime.now(timezone.utc).isoformat()},
+        "licenses": [],
+        "categories": [{"id": index, "name": name, "supercategory": "chess-piece"}
+                       for index, name in enumerate(config.classes)],
+        "images": staged_images,
+        "annotations": staged_boxes,
+    }
+    (target / "_annotations.coco.json").write_text(json.dumps(catalogue, indent=1))
+    return {
+        "images": len(staged_images),
+        "boxes": len(staged_boxes),
+        "boxes_per_class": per_class,
+        "record": config.held_out.record,
+        "annotation": config.held_out.annotation,
+        "permission": record["permission"]["recorded_in"],
+    }
+
+
+def sha256_of_bytes(data: bytes) -> str:
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
 
 
 def _plan(config: Config, resolved: Mapping[str, ResolvedArchive]) -> tuple[list[_Planned], list[dict]]:
@@ -228,7 +397,8 @@ def _require_both_splits(kept: list[_Planned], config: Config, out: Path) -> Non
 
 
 def _write(partial: Path, config: Config, kept: list[_Planned],
-           sources: list[dict], excluded: dict[str, object]) -> dict:
+           sources: list[dict], excluded: dict[str, object], *,
+           held_out: dict, repo_root: Path) -> dict:
     licence_ids = {source["id"]: index + 1 for index, source in enumerate(sources)}
     licences = [{"id": licence_ids[source["id"]], "name": source["licence"],
                  "url": source["licence_url"]} for source in sources]
@@ -285,6 +455,15 @@ def _write(partial: Path, config: Config, kept: list[_Planned],
                               if image.image.source.id == source["id"])}
                for source in sources]
 
+    # The measurement the detector is judged on, staged with the corpus it is judged in: the twenty
+    # photographs the owner supplied and the boxes the repository committed for them.
+    measurement = _stage_measurement(partial, config, repo_root, held_out)
+    splits["measurement"] = {
+        "images": measurement["images"],
+        "boxes": measurement["boxes"],
+        "boxes_per_class": measurement["boxes_per_class"],
+    }
+
     excluded["degenerate_boxes"] = degenerate
     summary = {
         "description": "The ChessSnap detector's training corpus: twelve piece classes from "
@@ -295,6 +474,14 @@ def _write(partial: Path, config: Config, kept: list[_Planned],
         "splits": splits,
         "sources": sources,
         "excluded": excluded,
+        "held_out": {
+            "record": measurement["record"],
+            "annotation": measurement["annotation"],
+            "permission": measurement["permission"],
+            "note": "The measurement split is the owner's own boards: never trained on, staged "
+                    "beside the corpus so the number the owner is quoted is measured on the "
+                    "photographs it is measured for.",
+        },
     }
     (partial / "corpus.json").write_text(json.dumps(summary, indent=1))
     return summary

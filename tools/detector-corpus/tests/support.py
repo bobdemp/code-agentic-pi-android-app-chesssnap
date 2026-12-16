@@ -160,6 +160,50 @@ def add_bytes(tar: tarfile.TarFile, name: str, data: bytes) -> None:
     tar.addfile(info, io.BytesIO(data))
 
 
+def write_held_out(repo: Path, boards: dict[str, bytes],
+                   boxes: int = 1, categories: list[str] | None = None) -> None:
+    """The twenty's record and their twelve-class annotation, scaled down to a board or two."""
+    directory = repo / "held-out"
+    (directory / "boards").mkdir(parents=True, exist_ok=True)
+    categories = categories or list(PACKAGES)
+    record_boards = []
+    images = []
+    annotations = []
+    for index, (name, data) in enumerate(sorted(boards.items()), start=1):
+        (directory / "boards" / name).write_bytes(data)
+        width, height = _read_size(data)
+        file_name = f"held-out/boards/{name}"
+        record_boards.append({
+            "id": f"owner-board-{index + 1:02d}",
+            "file": file_name,
+            "sha256": sha256(data),
+            "pixels": {"width": width, "height": height},
+        })
+        images.append({"id": index, "file_name": file_name, "width": width, "height": height})
+        for _ in range(boxes):
+            annotations.append({
+                "id": len(annotations) + 1,
+                "image_id": index,
+                "category_id": 0,
+                "bbox": [1.0, 1.0, width / 4, height / 4],
+                "area": (width / 4) * (height / 4),
+                "iscrowd": 0,
+            })
+    write_json(directory / "record.json", {
+        "boards": record_boards,
+        "reserve": [],
+        "permission": {"recorded_in": "held-out/permission.md",
+                       "training": "measurement-only"},
+    })
+    (directory / "permission.md").write_text("the owner's written permission\n")
+    write_json(directory / "annotations.json", {
+        "categories": [{"id": index, "name": name, "supercategory": "chess-piece"}
+                       for index, name in enumerate(categories)],
+        "images": images,
+        "annotations": annotations,
+    })
+
+
 def write_json(path: Path, value: object) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=1))
@@ -213,6 +257,10 @@ def corpus_config(sources: list[dict] | None = None,
                 {"path": "spike/manifest.json", "base": "spike"},
                 {"path": "owner/manifest.json", "base": "owner"},
             ],
+        },
+        "held_out": {
+            "record": "held-out/record.json",
+            "annotation": "held-out/annotations.json",
         },
         "sources": sources or [acapitani_source(), roboflow_source()],
     }

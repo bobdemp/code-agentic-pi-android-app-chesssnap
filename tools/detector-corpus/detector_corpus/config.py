@@ -71,12 +71,20 @@ class MeasurementManifests:
 
 
 @dataclass(frozen=True)
+class HeldOut:
+    """The owner's held-out photographs and their twelve-class annotation (issue #65)."""
+
+    record: str
+    annotation: str
+
+@dataclass(frozen=True)
 class Config:
     classes: tuple[str, ...]
     valid_fraction: float
     seed: str
     augmentation: Mapping[str, Mapping[str, Any]]
     measurement_manifests: tuple[MeasurementManifests, ...]
+    held_out: HeldOut
     sources: tuple[Source, ...]
 
 
@@ -103,9 +111,11 @@ def load_config(path: Path) -> Config:
         raise ConfigError(f"{where}: splits.seed must be a non-empty string")
     augmentation = _augmentation(raw, where)
     manifests = _manifests(raw, where)
+    held_out = _held_out(raw, where)
     sources = _sources(raw, classes, where)
     return Config(classes=classes, valid_fraction=float(valid_fraction), seed=seed,
-                  augmentation=augmentation, measurement_manifests=manifests, sources=sources)
+                  augmentation=augmentation, measurement_manifests=manifests,
+                  held_out=held_out, sources=sources)
 
 
 def _classes(raw: Mapping[str, Any], where: str) -> tuple[str, ...]:
@@ -162,6 +172,19 @@ def _manifests(raw: Mapping[str, Any], where: str) -> tuple[MeasurementManifests
         raise ConfigError(
             f"{where}: measurement_only.manifests is empty; the measurement boards must stay out")
     return tuple(manifests)
+
+
+def _held_out(raw: Mapping[str, Any], where: str) -> HeldOut:
+    """The twenty and their boxes: a corpus without them cannot say how good the detector is."""
+    held_out = raw.get("held_out")
+    if not isinstance(held_out, dict):
+        raise ConfigError(
+            f"{where}: held_out must be an object naming the record and the annotation of the "
+            f"boards that are measured and never trained on (issue #65)")
+    for key in ("record", "annotation"):
+        if not isinstance(held_out.get(key), str) or not held_out[key]:
+            raise ConfigError(f"{where}: held_out.{key} must be a path")
+    return HeldOut(record=held_out["record"], annotation=held_out["annotation"])
 
 
 def _sources(raw: Mapping[str, Any], classes: tuple[str, ...], where: str) -> tuple[Source, ...]:
