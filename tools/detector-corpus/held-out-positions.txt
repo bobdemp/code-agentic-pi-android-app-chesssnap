@@ -1,0 +1,42 @@
+# The positions on the owner's twenty held-out photographs (issue #65)
+#
+# One line per board, three columns, separated by any run of spaces:
+#
+#   <board id>  <which side of the photo is White>  <the position>
+#
+# 'which side of the photo is White' is white-at-top or white-at-bottom.
+# The position is either a FEN placement field, written in normal chess
+# coordinates with a1 at White's left:
+#
+#   rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR
+#
+# or a piece list, uppercase White and lowercase Black:
+#
+#   W: Pd5 Pe3 Ph3 Bg3   B: pb7 pc7 pf5 kd5
+#
+# 'starting position' is shorthand for the FEN above. Write ? where a board is
+# not read yet; every board needs its line before the annotation can be made.
+#
+# The four corners of the playing surface are not asked for here: the app's own
+# grid supplies them, and the five photos it cannot place are set by hand.
+
+owner-board-02  my_example_pics/my-test-image1.jpg  ?                ?
+owner-board-03  my_example_pics/board-above-1.jpg  white-at-top     rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR
+owner-board-04  my_example_pics/board-45-1.jpg  white-at-bottom  rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR
+owner-board-05  my_example_pics/my-test-image6.jpg  ?                ?
+owner-board-06  my_example_pics/my-test-image7.jpg  ?                ?
+owner-board-07  my_example_pics/my-test-image9.jpg  ?                ?
+owner-board-08  my_example_pics/my-test-image11.jpg  ?                ?
+owner-board-09  my_example_pics/my-test-image13.jpg  ?                ?
+owner-board-10  my_example_pics/my-test-image15.jpg  ?                ?
+owner-board-11  my_example_pics/my-test-image17.jpg  ?                ?
+owner-board-12  my_example_pics/my-test-image18.jpg  ?                ?
+owner-board-13  my_example_pics/my-test-image19.jpg  ?                ?
+owner-board-14  my_example_pics/my-test-image20.jpg  ?                ?
+owner-board-15  my_example_pics/my-test-image21.jpg  ?                ?
+owner-board-16  my_example_pics/my-test-image23.jpg  ?                ?
+owner-board-17  my_example_pics/my-test-image24.jpg  ?                ?
+owner-board-18  my_example_pics/my-test-image25.jpg  ?                ?
+owner-board-19  my_example_pics/my-test-image26.jpg  ?                ?
+owner-board-20  my_example_pics/my-test-image27.jpg  ?                ?
+owner-board-21  my_example_pics/my-test-image28.jpg  ?                ?
