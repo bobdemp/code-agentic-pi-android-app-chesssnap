@@ -10,20 +10,28 @@ that is what trading compute for memory means on 4 GB.
 The first size that fits is the size the training run uses. If batch 1 does not fit at either size,
 the recipe stops: the answer is a larger or cloud GPU for the training run, not a change of approach.
 
+Each attempt records two kinds of number, because the auto-batch search's own peak is not the peak
+the run will need: the search deliberately tries larger micro-batches until one fails, so its peak
+includes a step that does not fit. So after the search settles on a batch, the probe measures that
+batch's own train step — RF-DETR's probe again, capped at the settled batch — and records its peak
+as the attempt's `peak_bytes`; the search's higher peak is kept beside it as `search_peak_bytes`.
+
 Nothing here trains: each attempt builds the model, runs the probe's synthetic train steps and is
 freed. [decide] and the record's shape are pure, so they are tested without a GPU; [run_probe] is the
 one function that touches CUDA.
 """
 from __future__ import annotations
 
-import json
+import datetime as dt
+import importlib.metadata
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Mapping
 from typing import Any
 
 from .config import Recipe
 from .errors import RecipeError
+from .records import read_json_object
 
 #: What a probe attempt asks for, before any GPU is touched.
 AUTO = "auto"
@@ -44,11 +52,13 @@ class Attempt:
 
 @dataclass(frozen=True)
 class AttemptResult:
-    """What one probe attempt did: whether a train step fitted, and at what peak VRAM."""
+    """What one probe attempt measured: whether a train step fitted, and at what peak VRAM."""
 
     attempt: Attempt
     fit: bool
     peak_bytes: int | None
+    peak_reserved_bytes: int | None
+    search_peak_bytes: int | None
     settled_batch: int | None
     note: str
 
@@ -131,6 +141,8 @@ def probe_record(
                 "batch_size": result.attempt.batch_size,
                 "fit": result.fit,
                 "peak_bytes": result.peak_bytes,
+                "peak_reserved_bytes": result.peak_reserved_bytes,
+                "search_peak_bytes": result.search_peak_bytes,
                 "settled_batch": result.settled_batch,
                 "note": result.note,
             }
@@ -149,7 +161,12 @@ def probe_record(
 
 
 def validate_probe_record(recipe: Recipe, record: Mapping[str, Any]) -> None:
-    """Refuse a probe record that does not say what happened, or contradicts the recipe."""
+    """Refuse a probe record that does not say what happened, or that contradicts itself.
+
+    The decision must be the one [decide] makes from the attempts the record states: a record
+    whose attempts say one thing and whose decision says another is not the probe's own answer, and
+    the training run reads the decision.
+    """
     where = "the probe record"
     if not isinstance(record.get("gpu"), str) or not record["gpu"].strip():
         raise RecipeError(f"{where}: the probe names the GPU it ran on")
@@ -159,17 +176,39 @@ def validate_probe_record(recipe: Recipe, record: Mapping[str, Any]) -> None:
     attempts = record.get("attempts")
     if not isinstance(attempts, list) or not attempts:
         raise RecipeError(f"{where}: the probe records what each attempt did")
-    seen = set()
+    results: list[AttemptResult] = []
     for entry in attempts:
         if not isinstance(entry, Mapping):
             raise RecipeError(f"{where}: each attempt is an object")
-        key = (entry.get("size"), entry.get("resolution"), entry.get("batch_size"))
-        seen.add(key)
+        size = entry.get("size")
+        resolution = entry.get("resolution")
+        batch = entry.get("batch_size")
+        if size not in {known.name for known in recipe.sizes}:
+            raise RecipeError(f"{where}: an attempt names an unknown size {size!r}")
+        if not isinstance(resolution, int) or isinstance(resolution, bool):
+            raise RecipeError(f"{where}: an attempt states its resolution in pixels")
+        if batch != AUTO and (not isinstance(batch, int) or isinstance(batch, bool)):
+            raise RecipeError(f"{where}: an attempt's batch is an integer or \"auto\"")
         if not isinstance(entry.get("fit"), bool):
-            raise RecipeError(f"{where}: attempt {key} must say whether it fitted")
-        peak = entry.get("peak_bytes")
-        if peak is not None and (not isinstance(peak, int) or isinstance(peak, bool) or peak < 0):
-            raise RecipeError(f"{where}: attempt {key}'s peak_bytes is a byte count or null")
+            raise RecipeError(f"{where}: attempt {(size, resolution, batch)} must say whether it fitted")
+        for field in ("peak_bytes", "peak_reserved_bytes", "search_peak_bytes"):
+            value = entry.get(field)
+            if value is not None and (
+                    not isinstance(value, int) or isinstance(value, bool) or value < 0):
+                raise RecipeError(f"{where}: attempt {(size, resolution, batch)}'s {field} is a "
+                                  f"byte count or null")
+        settled = entry.get("settled_batch")
+        if settled is not None and (not isinstance(settled, int) or isinstance(settled, bool)):
+            raise RecipeError(f"{where}: an attempt's settled_batch is an integer or null")
+        results.append(AttemptResult(
+            attempt=Attempt(size=size, resolution=resolution, batch_size=batch),
+            fit=entry["fit"],
+            peak_bytes=entry.get("peak_bytes"),
+            peak_reserved_bytes=entry.get("peak_reserved_bytes"),
+            search_peak_bytes=entry.get("search_peak_bytes"),
+            settled_batch=settled,
+            note=str(entry.get("note", "")),
+        ))
     decision = record.get("decision")
     if not isinstance(decision, Mapping) or not isinstance(decision.get("refused"), bool):
         raise RecipeError(f"{where}: the probe states its decision")
@@ -177,11 +216,22 @@ def validate_probe_record(recipe: Recipe, record: Mapping[str, Any]) -> None:
         if not isinstance(decision.get("reason"), str) or not decision["reason"].strip():
             raise RecipeError(f"{where}: a refused probe says why and what the fallback is")
     else:
-        size = decision.get("size")
-        if size not in {entry.name for entry in recipe.sizes}:
-            raise RecipeError(f"{where}: the decision names one of the recipe's sizes, was {size!r}")
         if not isinstance(decision.get("batch_size"), int) or decision["batch_size"] < 1:
             raise RecipeError(f"{where}: the decision states the batch the probe found fits")
+        if not isinstance(decision.get("reason"), str) or not decision["reason"].strip():
+            raise RecipeError(f"{where}: the decision says how it was reached")
+    expected = decide(recipe, results)
+    stated = (
+        bool(decision["refused"]),
+        decision.get("size"),
+        decision.get("resolution"),
+        decision.get("batch_size"),
+    )
+    from_attempts = (expected.refused, expected.size, expected.resolution, expected.batch_size)
+    if stated != from_attempts:
+        raise RecipeError(
+            f"{where}: the decision {stated} is not what the recorded attempts make "
+            f"{from_attempts}; the record contradicts itself")
 
 
 def run_probe(recipe: Recipe) -> dict[str, Any]:
@@ -191,11 +241,9 @@ def run_probe(recipe: Recipe) -> dict[str, Any]:
     RF-DETR's own auto-batch probe, and is freed before the next attempt. No photograph is read and
     no epoch is trained: the probe answers one question, whether a train step fits 4 GB.
     """
-    import datetime as dt
     import gc
-    import importlib.metadata
+
     import torch
-    import rfdetr
 
     if not torch.cuda.is_available():
         raise RecipeError(
@@ -207,7 +255,7 @@ def run_probe(recipe: Recipe) -> dict[str, Any]:
 
     results: list[AttemptResult] = []
     for attempt in ladder(recipe):
-        results.append(_probe_attempt(recipe, attempt, device, torch, rfdetr))
+        results.append(_probe_attempt(recipe, attempt, device, torch))
         gc.collect()
         torch.cuda.empty_cache()
     return probe_record(
@@ -221,26 +269,25 @@ def run_probe(recipe: Recipe) -> dict[str, Any]:
     )
 
 
-def _probe_attempt(recipe: Recipe, attempt: Attempt, device: Any, torch: Any,
-                   rfdetr: Any) -> AttemptResult:
+def _probe_attempt(recipe: Recipe, attempt: Attempt, device: Any, torch: Any) -> AttemptResult:
     """One attempt: build the size, run RF-DETR's own auto-batch probe, free it, report peak VRAM.
 
     The probe is the one `batch_size="auto"` runs in training: the same sizes, the same TrainConfig
     (its precision, its EMA headroom, its target count), on the same GPU. A `batch 1` attempt asks
     the same question with `max_micro_batch=1`, so a failure there is the smallest step there is
-    not fitting.
+    not fitting. An auto-batch attempt whose search finds a batch settles on it and then measures
+    that batch's own train step, so the recorded peak is the step the run will take rather than the
+    larger candidate the search tried and rejected.
     """
     from rfdetr.training.auto_batch import resolve_auto_batch_config
 
-    from .recipe import train_kwargs
+    from .recipe import model_class, train_kwargs
 
+    model = None
+    train_config = None
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
-    classes = {"small": rfdetr.RFDETRSmall, "nano": rfdetr.RFDETRNano}
-    model_class = classes.get(attempt.size)
-    if model_class is None:
-        raise RecipeError(f"the probe has no RF-DETR class for size {attempt.size!r}")
-    model = model_class(
+    model = model_class(recipe, attempt.size)(
         num_classes=len(recipe.classes),
         resolution=attempt.resolution,
         gradient_checkpointing=recipe.probe.gradient_checkpointing,
@@ -252,9 +299,9 @@ def _probe_attempt(recipe: Recipe, attempt: Attempt, device: Any, torch: Any,
                           batch_size=attempt.batch_size)
     kwargs["num_workers"] = 0
     train_config = model.get_train_config(**kwargs)
-    limit = recipe.probe.max_micro_batch if attempt.batch_size == AUTO else 1
-    try:
-        result = resolve_auto_batch_config(
+
+    def resolve(limit: int):
+        return resolve_auto_batch_config(
             model.model,
             model.model_config,
             train_config,
@@ -263,21 +310,41 @@ def _probe_attempt(recipe: Recipe, attempt: Attempt, device: Any, torch: Any,
             devices=1,
             probe_device=device,
         )
-        peak = int(torch.cuda.max_memory_allocated())
+
+    limit = recipe.probe.max_micro_batch if attempt.batch_size == AUTO else 1
+    try:
+        result = resolve(limit)
         settled = int(result.safe_micro_batch)
         accum = int(getattr(result, "recommended_grad_accum_steps", 1))
+        search_peak = int(torch.cuda.max_memory_allocated())
         if attempt.batch_size == AUTO:
-            note = f"a train step fitted; auto-batch settled on {settled} (grad accumulation {accum})"
-            return AttemptResult(attempt, True, peak, settled, note)
-        return AttemptResult(attempt, True, peak, 1, "batch 1 fitted")
+            # Measure the settled batch's own train step: the search above deliberately tried
+            # larger candidates until one failed, and their memory is not what the run will need.
+            torch.cuda.reset_peak_memory_stats()
+            resolve(settled)
+            peak = int(torch.cuda.max_memory_allocated())
+            reserved = int(torch.cuda.max_memory_reserved())
+            note = (
+                f"a train step fitted; auto-batch settled on {settled} (grad accumulation {accum}); "
+                f"peak is that batch's own step, the search reached {search_peak} bytes"
+            )
+            return AttemptResult(attempt, True, peak, reserved, search_peak, settled, note)
+        peak = int(torch.cuda.max_memory_allocated())
+        reserved = int(torch.cuda.max_memory_reserved())
+        return AttemptResult(attempt, True, peak, reserved, None, 1, "batch 1 fitted")
     except (RuntimeError, MemoryError) as error:
         # An out-of-memory step is the probe's answer; any other failure is a real one and re-raised.
         if not _is_out_of_memory(error):
             raise
-        peak = int(torch.cuda.max_memory_reserved())
-        return AttemptResult(attempt, False, peak or None, None, f"out of memory: {error}")
+        allocated = int(torch.cuda.max_memory_allocated())
+        reserved = int(torch.cuda.max_memory_reserved())
+        return AttemptResult(attempt, False, allocated or None, reserved or None, None, None,
+                             f"out of memory: {error}")
     finally:
-        del model, train_config
+        if model is not None:
+            del model
+        if train_config is not None:
+            del train_config
         torch.cuda.empty_cache()
 
 
@@ -290,6 +357,8 @@ def _is_out_of_memory(error: BaseException) -> bool:
 
 def write_probe_record(recipe: Recipe, path: Path) -> dict[str, Any]:
     """Run the probe and write its record to [path]."""
+    import json
+
     record = run_probe(recipe)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n")
@@ -298,14 +367,6 @@ def write_probe_record(recipe: Recipe, path: Path) -> dict[str, Any]:
 
 def load_probe_record(recipe: Recipe, path: Path) -> dict[str, Any]:
     """Read and validate the committed probe record."""
-    path = Path(path)
-    try:
-        raw = json.loads(path.read_text())
-    except OSError as error:
-        raise RecipeError(f"{path}: cannot read the probe record: {error}") from error
-    except json.JSONDecodeError as error:
-        raise RecipeError(f"{path}: the probe record is not JSON: {error}") from error
-    if not isinstance(raw, dict):
-        raise RecipeError(f"{path}: the probe record must be a JSON object")
-    validate_probe_record(recipe, raw)
-    return raw
+    record = read_json_object(path, "probe record")
+    validate_probe_record(recipe, record)
+    return record

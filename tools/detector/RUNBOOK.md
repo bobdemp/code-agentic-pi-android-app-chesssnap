@@ -31,9 +31,11 @@ A probe attempt records the two numbers PyTorch reports for the CUDA allocator, 
 uses them:
 
 | Measure | What it is |
-| `torch.cuda.max_memory_allocated()` | **peak allocated bytes** during the attempt: the model, its gradients, optimizer state (AdamW's two buffers per trainable parameter, allocated on the shadow optimizer's first step), and the activations the step retains |
+|---|---|
+| `torch.cuda.max_memory_allocated()` | **peak allocated bytes** of the measured train step: the model, its gradients, optimizer state (AdamW's two buffers per trainable parameter, allocated on the shadow optimizer's first step), and the activations the step retains |
 | `torch.cuda.max_memory_reserved()` | **peak reserved bytes**: what the caching allocator took from the driver. It is at least the allocated peak, and it is the number that has to stay under the device's usable VRAM |
 | `torch.cuda.get_device_properties(0).total_memory` | the GPU's usable VRAM, the budget an attempt is measured against |
+| `search_peak_bytes` | for an auto-batch attempt, the peak the **search** reached: the exponential search tries larger micro-batches until one fails, so this includes a step that did not fit. It is recorded beside the settled batch's own peak, not in place of it |
 
 The probe is RF-DETR's own (`rfdetr.training.auto_batch.resolve_auto_batch_config`), the same one
 `batch_size="auto"` runs in training, so it measures the precision the run uses (fp16 autocast on
@@ -54,6 +56,7 @@ python tools/detector/run_probe.py          # writes tools/detector/probe-record
 The probe walks this ladder, in order, on the GPU:
 
 | Attempt | Size | Resolution | Batch | Gradient checkpointing |
+|---|---|---|---|---|
 | 1 | RF-DETR Small | 512×512 | `"auto"` — RF-DETR's exponential search for the largest micro-batch that fits a train step | on |
 | 2 | RF-DETR Small | 512×512 | 1 | on |
 | 3 | RF-DETR Nano | 384×384 | `"auto"` | on |
@@ -73,22 +76,25 @@ Measured on 2026-12-17 on the owner's GPU with `run_probe.py`, PyTorch 2.14.1+cu
 1.13.2, gradient checkpointing on. The record is committed in
 [`probe-record.json`](probe-record.json).
 
-| Attempt | Fitted? | Peak allocated | Settled batch | Grad accumulation |
-| Small 512, auto-batch | **yes** | 3,381 MB (3,545,154,048 B) | **4** | 4 |
-| Small 512, batch 1 | yes | 900 MB (943,580,160 B) | 1 | 16 |
-| Nano 384, auto-batch | yes | 3,354 MB (3,517,089,280 B) | 6 | 3 |
-| Nano 384, batch 1 | yes | 760 MB (797,396,480 B) | 1 | 16 |
+| Attempt | Fitted? | Peak allocated (settled step) | Peak reserved | Search reached | Settled batch | Grad accumulation |
+|---|---|---|---|---|---|---|
+| Small 512, auto-batch | **yes** | 1,874 MiB (1,964,795,904 B) | 2,288 MiB | 3,381 MiB | **4** | 4 |
+| Small 512, batch 1 | yes | 900 MiB (943,580,160 B) | 958 MiB | — | 1 | 16 |
+| Nano 384, auto-batch | yes | 1,841 MiB (1,930,930,688 B) | 2,512 MiB | 3,354 MiB | 6 | 3 |
+| Nano 384, batch 1 | yes | 760 MiB (797,396,480 B) | 808 MiB | — | 1 | 16 |
 
 **The decision: RF-DETR Small at 512×512, micro-batch 4, gradient accumulation 4 (effective batch
-16).** Small fits the 4 GB GPU, so the Nano fallback is not taken. Its auto-batch probe peaked at
-3,380 MiB of the 3,732 MiB PyTorch reports usable, leaving room for the run's validation pass and
-the loader's pinned memory.
+16).** Small fits the 4 GB GPU, so the Nano fallback is not taken. Its settled batch's train step
+peaks at 1,874 MiB of the 3,732 MiB PyTorch reports usable, and reserves 2,288 MiB — well inside the
+recipe's 0.9 safety margin (3,358 MiB) and leaving room for the run's validation pass and the
+loader's pinned memory. The auto-batch search's own peak (3,381 MiB) is the larger candidate it
+tried and rejected on the way to batch 4; it is recorded beside the settled step, not as its cost.
 
 Two warnings the probe logged are recorded rather than hidden:
 
 - RF-DETR warns that one of 465 trainable parameters received no gradient from the synthetic probe
-  batch, so its optimizer state is not modelled. It is a single parameter; the probe's result keeps
-  the EMA headroom of 0.7 on top, which is the margin that covers it.
+  batch, so its optimizer state is not modelled. It is a single parameter; the probe keeps the EMA
+  headroom of 0.7 on top, which is the margin that covers it.
 - With `pretrain_weights=None` the backbone is randomly initialised for the probe (no download, and
   the memory footprint is the architecture's). The training run loads RF-DETR's published Apache-2.0
   COCO checkpoint and re-initialises the twelve-class head.
@@ -110,10 +116,11 @@ augmentations and the recipe's hyperparameters. The run's checkpoint is kept out
 `detector.recipe.validate_run_record` if any is missing):
 
 | Metric | Where it comes from |
+|---|---|
 | VRAM | `torch.cuda.max_memory_allocated()` across the run — the peak the run needed |
 | Training time | wall-clock seconds for the fine-tune |
 | mAP | COCO `val/mAP_50_95` and `val/mAP_50` on the corpus's validation split (`model.evaluate(split="val")`) |
-| The fixture report's own columns | the exported ONNX file replayed through `evaluate_detector.py`: `squares_right`, `pieces_right`, `empty_right`, `unclear`, `wrong_squares`, `exactly_right`, `millis` per board |
+| The fixture report's own columns | the exported ONNX file replayed through `evaluate_detector.py`: `squares_right`, `pieces_right`, `empty_right`, `unclear`, `wrong_squares`, `exactly_right`, `millis` per board, with the `pieces_total` and `empty_total` the Pieces and Empty cells are stated over |
 
 ## The export (#67 runs it)
 
@@ -151,9 +158,16 @@ python tools/detector/evaluate_detector.py \
 
 It replays the exported int8 graph over every fixture board — the spike's six photographs, the
 owner's board and the twenty held out — in `AccuracyReport.kt`'s own columns, so its rows are
-comparable with the rows the two classifiers it replaces are measured by:
+comparable with the rows the two classifiers it replaces are measured by. The spike's boards are
+placed through the outline the spike recorded (`predictions.json`'s `detected_quad`), the owner's
+board through the Adjust outline the owner set (`manifest.json`), and the twenty held out through
+`quad` — the grid their annotation was drawn from, not the axis-aligned `recogniser` rectangle that
+sits up to half a cell off the squares on a rotated board (issue #72). No Digital-board row is
+produced by this tooling yet: the drawn boards are measured in the app's own report, and the owner's
+screenshots are still awaited.
 
 | Board | Kind | Squares | Pieces | Empty | Unclear | Wrong squares | Exactly right | Read |
+|---|---|---|---|---|---|---|---|---|
 
 The owner's bar is reported beside the boards and on the owner's set, never a gate:
 

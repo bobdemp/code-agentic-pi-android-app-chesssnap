@@ -165,14 +165,19 @@ def load_recipe(path: Path) -> Recipe:
     """The recipe `path` states, validated, or a [RecipeError] saying what it cannot accept."""
     path = Path(path)
     try:
-        raw = json.loads(path.read_text())
+        text = path.read_text()
     except OSError as error:
         raise RecipeError(f"{path}: cannot read the recipe: {error}") from error
+    where = str(path)
+    # The whole file is scanned, not only the fields the recipe reads: a framework, a tool or a
+    # weight named anywhere in the config is AGPL-3.0 or derived from it, and ADR-0015 rules it out.
+    _refuse_agpl(where, text)
+    try:
+        raw = json.loads(text)
     except json.JSONDecodeError as error:
         raise RecipeError(f"{path}: the recipe is not JSON: {error}") from error
     if not isinstance(raw, dict):
         raise RecipeError(f"{path}: the recipe must be a JSON object")
-    where = str(path)
 
     classes = _classes(raw, where)
     background = raw.get("background_slot")
@@ -191,10 +196,7 @@ def load_recipe(path: Path) -> Recipe:
     source = _text(model, "source", "model", where)
     if licence != "Apache-2.0":
         raise RecipeError(f"{where}: model.licence must be Apache-2.0, was {licence!r}")
-    _refuse_agpl(f"{where}: model", code, source)
     sizes = _sizes(model, where)
-    for size in sizes:
-        _refuse_agpl(f"{where}: model.sizes[{size.name}]", size.python_class)
 
     probe = _probe(raw, where)
     training = _training(raw, where)
@@ -298,8 +300,8 @@ def _probe(raw: Mapping[str, Any], where: str) -> Probe:
 
 def _training(raw: Mapping[str, Any], where: str) -> Training:
     training = _object(raw, "training", where)
-    corpus_config = _path(training, "corpus_config", "training", where)
-    corpus_dir = _path(training, "corpus_dir", "training", where)
+    corpus_config = _text(training, "corpus_config", "training", where)
+    corpus_dir = _text(training, "corpus_dir", "training", where)
     dataset_file = _text(training, "dataset_file", "training", where)
     if dataset_file != "coco":
         raise RecipeError(
@@ -336,7 +338,7 @@ def _training(raw: Mapping[str, Any], where: str) -> Training:
         raise RecipeError(
             f"{where}: training.augmentation_backend must be albumentations, the backend the "
             f"corpus config's transforms are written for, was {backend!r}")
-    output_dir = _path(training, "output_dir", "training", where)
+    output_dir = _text(training, "output_dir", "training", where)
     return Training(
         corpus_config=corpus_config, corpus_dir=corpus_dir, dataset_file=dataset_file,
         epochs=epochs, lr=lr, lr_encoder=lr_encoder, weight_decay=weight_decay,
@@ -387,8 +389,8 @@ def _export(raw: Mapping[str, Any], where: str) -> Export:
         raise RecipeError(
             f"{where}: export.calibration.split must be measurement — the held-out deployment-domain "
             f"photographs the corpus never trains on — was {split!r}")
-    record = _path(calibration, "record", "export.calibration", where)
-    annotation = _path(calibration, "annotation", "export.calibration", where)
+    record = _text(calibration, "record", "export.calibration", where)
+    annotation = _text(calibration, "annotation", "export.calibration", where)
     count = calibration.get("count")
     if not isinstance(count, int) or isinstance(count, bool) or count < 1:
         raise RecipeError(f"{where}: export.calibration.count must be at least 1")
@@ -425,10 +427,6 @@ def _text(raw: Mapping[str, Any], key: str, section: str, where: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise RecipeError(f"{where}: {section}.{key} must be a non-empty string")
     return value
-
-
-def _path(raw: Mapping[str, Any], key: str, section: str, where: str) -> str:
-    return _text(raw, key, section, where)
 
 
 def _positive(raw: Mapping[str, Any], key: str, section: str, where: str) -> float:

@@ -13,13 +13,13 @@ with today's classifier rows.
 """
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from .config import FIXTURE_COLUMNS, RUN_METRICS, Recipe
 from .errors import RecipeError
+from .records import read_json_object
 
 #: The seven augmentations the corpus config must name, and how each reads off its own transform.
 AUGMENTATIONS = ("light", "contrast", "shadow", "blur", "jpeg", "perspective", "scale")
@@ -27,7 +27,7 @@ AUGMENTATIONS = ("light", "contrast", "shadow", "blur", "jpeg", "perspective", "
 
 def corpus_classes(corpus_config: Path) -> tuple[str, ...]:
     """The twelve classes the corpus `corpus_config` was built with, in its own order."""
-    raw = _read_json(corpus_config, "corpus config")
+    raw = read_json_object(corpus_config, "corpus config")
     classes = raw.get("classes")
     if not isinstance(classes, list) or not all(isinstance(name, str) for name in classes):
         raise RecipeError(f"{corpus_config}: classes must be a list of the twelve piece names")
@@ -40,7 +40,7 @@ def corpus_augmentation(corpus_config: Path) -> list[dict[str, dict[str, Any]]]:
     Every entry names the transform and carries the config's own parameters, probability included, so
     the recipe applies exactly what the corpus README records and nothing is invented here.
     """
-    raw = _read_json(corpus_config, "corpus config")
+    raw = read_json_object(corpus_config, "corpus config")
     augmentation = raw.get("augmentation")
     if not isinstance(augmentation, dict):
         raise RecipeError(f"{corpus_config}: augmentation must be an object")
@@ -72,6 +72,19 @@ def model_kwargs(recipe: Recipe, size_name: str) -> dict[str, Any]:
         "resolution": size.resolution,
         "gradient_checkpointing": recipe.training.gradient_checkpointing,
     }
+
+
+def model_class(recipe: Recipe, size_name: str):
+    """The RF-DETR class the recipe names for [size_name], imported only when a model is built."""
+    import rfdetr
+
+    python_class = recipe.size(size_name).python_class
+    model = getattr(rfdetr, python_class, None)
+    if model is None:
+        raise RecipeError(
+            f"the recipe names {python_class} for {size_name}, which rfdetr does not provide; "
+            f"the recipe's size classes and the pinned {recipe.model_code} have drifted apart")
+    return model
 
 
 def train_kwargs(
@@ -287,7 +300,9 @@ def validate_run_record(recipe: Recipe, record: Mapping[str, Any]) -> None:
             raise RecipeError(f"{where}: each fixture row names its board and columns")
         if not isinstance(row.get("board"), str) or not row["board"]:
             raise RecipeError(f"{where}: each fixture row names its board")
-        missing = [column for column in FIXTURE_COLUMNS if column not in row]
+        # The Pieces and Empty cells are `n/m (pct%)`, so a row states both totals the cells need.
+        required = (*FIXTURE_COLUMNS, "pieces_total", "empty_total")
+        missing = [column for column in required if column not in row]
         if missing:
             raise RecipeError(
                 f"{where}: fixture row {row.get('board')!r} is missing the report's own columns "
@@ -313,16 +328,3 @@ def _metric(record: Mapping[str, Any], metric: str) -> float | int | None:
 
 def _is_sha256(value: Any) -> bool:
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
-
-
-def _read_json(path: Path, what: str) -> dict[str, Any]:
-    path = Path(path)
-    try:
-        raw = json.loads(path.read_text())
-    except OSError as error:
-        raise RecipeError(f"{path}: cannot read the {what}: {error}") from error
-    except json.JSONDecodeError as error:
-        raise RecipeError(f"{path}: the {what} is not JSON: {error}") from error
-    if not isinstance(raw, dict):
-        raise RecipeError(f"{path}: the {what} must be a JSON object")
-    return raw

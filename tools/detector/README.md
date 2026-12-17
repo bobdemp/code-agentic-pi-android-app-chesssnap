@@ -28,6 +28,7 @@ whose model code or size class names either. The fine-tune starts from RF-DETR's
 Apache-2.0 COCO checkpoint, and the app ships the int8 ONNX export of our own fine-tune.
 
 | | What the recipe states |
+|---|---|
 | Classes | **exactly the twelve pieces**, slot 0 to slot 11, in the app's own order (`DetectorClasses.PIECES`): `white-pawn`, `white-knight`, `white-bishop`, `white-rook`, `white-queen`, `white-king`, `black-pawn`, `black-knight`, `black-bishop`, `black-rook`, `black-queen`, `black-king` |
 | Background | slot **12**, the one RF-DETR allocates beyond the classes; a detection is never named it |
 | Target size | **RF-DETR Small at 512×512** |
@@ -46,6 +47,7 @@ config and `PieceDetector.kt`'s `DetectorClasses.PIECES` to the same order.
 ## What is in this directory
 
 | Path | What it is |
+|---|---|
 | `config.json` | the recipe, as config |
 | `RUNBOOK.md` | the GPU runbook, including what the probe measured and what it decided |
 | `probe-record.json` | what actually happened when the probe ran on the owner's 4 GB GPU |
@@ -54,6 +56,7 @@ config and `PieceDetector.kt`'s `DetectorClasses.PIECES` to the same order.
 | `export_detector.py` | exports the checkpoint to FP32 + int8 ONNX, calibrated on the held-out photographs, and tunes the score floor on the validation split |
 | `evaluate_detector.py` | replays an exported ONNX file through the fixture report, in its own columns |
 | `detector/config.py` | loads and validates the recipe: the twelve classes, the RF-DETR licence, the sizes, the metrics, the export's guarantees |
+| `detector/records.py` | reads a JSON record with a refusal that names the file |
 | `detector/recipe.py` | the corpus's augmentation as RF-DETR reads it, the train kwargs, and the run and export records' shape |
 | `detector/probe.py` | the probe ladder, its decision, its record, and the one function that touches CUDA |
 | `detector/export.py` | the calibration set (held-out photographs, pinned by bytes) and the export's record |

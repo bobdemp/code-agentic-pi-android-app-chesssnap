@@ -7,6 +7,7 @@ The committed fixture records the evaluation reads are read as they are.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -61,8 +62,6 @@ def tiny_held_out_repo(directory: Path, count: int = 20) -> Path:
         path = directory / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-        import hashlib
-
         boards.append({
             "id": board_id,
             "file": name,
@@ -85,8 +84,3 @@ def tiny_held_out_repo(directory: Path, count: int = 20) -> Path:
 def scripted_outputs(boxes, rows) -> dict:
     """The detector's two answers as ONNX Runtime hands them back: one photo's batch of rows."""
     return {"dets": [boxes], "labels": [rows]}
-
-
-def quiet_row() -> list[float]:
-    """A logit row that scores every class far below any floor."""
-    return [-8.0] * 13

@@ -50,10 +50,11 @@ class TheRunbook(unittest.TestCase):
             size = attempt["size"].capitalize()
             resolution = attempt["resolution"]
             self.assertIn(f"{size} {resolution}", self.runbook)
-            if attempt["peak_bytes"] is not None:
-                mib = round(attempt["peak_bytes"] / 1024 / 1024)
-                self.assertIn(f"{mib:,} MB", self.runbook,
-                              f"the runbook does not quote {mib:,} MB for {size} {resolution}")
+            for field in ("peak_bytes", "search_peak_bytes"):
+                if attempt[field] is not None:
+                    mib = round(attempt[field] / 1024 / 1024)
+                    self.assertIn(f"{mib:,} MiB", self.runbook,
+                                  f"the runbook does not quote {mib:,} MiB for {size} {resolution}")
         decision = self.record["decision"]
         if not decision["refused"]:
             self.assertIn(
@@ -75,6 +76,23 @@ class TheRunbook(unittest.TestCase):
             self.assertIn(phrase, self.runbook)
         self.assertIn(TABLE_HEADER, self.runbook)
         self.assertIn(BAR_LINE, self.runbook)
+
+
+class TheDocumentsAreWellFormed(unittest.TestCase):
+    def test_every_markdown_table_has_a_delimiter_row(self) -> None:
+        for path in (RUNBOOK, README):
+            lines = text_of(path).splitlines()
+            for index, line in enumerate(lines):
+                if not line.startswith("|"):
+                    continue
+                if index > 0 and lines[index - 1].startswith("|"):
+                    continue
+                following = lines[index + 1] if index + 1 < len(lines) else ""
+                self.assertRegex(
+                    following,
+                    r"^\|(---\|)+$",
+                    f"{path.name}:{index + 1}: a table header has no delimiter row: {line!r}",
+                )
 
 
 class TheReadme(unittest.TestCase):
@@ -99,7 +117,7 @@ class TheReadme(unittest.TestCase):
     def test_the_corpus_readme_points_at_this_tooling(self) -> None:
         corpus_readme = text_of(support.REPO / "tools/detector-corpus/README.md")
 
-        self.assertIn("tools/detector", corpus_readme)
+        self.assertIn("[`tools/detector`](../detector/README.md)", corpus_readme)
 
 
 if __name__ == "__main__":

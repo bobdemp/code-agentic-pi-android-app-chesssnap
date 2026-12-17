@@ -24,13 +24,16 @@ from detector.probe import (
 
 
 def result(size: str, resolution: int, batch: int | str, fit: bool,
-           peak: int | None = 1_000_000, settled: int | None = None) -> AttemptResult:
+           peak: int | None = 1_000_000, settled: int | None = None,
+           search_peak: int | None = None) -> AttemptResult:
     attempt = Attempt(size=size, resolution=resolution, batch_size=batch)
     if fit and settled is None:
         settled = 1 if batch == 1 else 5
-    return AttemptResult(attempt=attempt, fit=fit, peak_bytes=peak,
-                         settled_batch=settled if fit else None,
-                         note="scripted")
+    return AttemptResult(
+        attempt=attempt, fit=fit, peak_bytes=peak, peak_reserved_bytes=peak,
+        search_peak_bytes=search_peak, settled_batch=settled if fit else None,
+        note="scripted",
+    )
 
 
 class TheLadder(unittest.TestCase):
@@ -139,6 +142,22 @@ class TheProbeRecord(unittest.TestCase):
             validate_probe_record(recipe, record)
         self.assertIn("fallback", str(raised.exception))
 
+    def test_a_record_whose_decision_contradicts_its_attempts_is_refused(self) -> None:
+        recipe = support.recipe()
+        record = probe_record(
+            recipe, gpu="a GPU", vram_bytes=1, torch_version="t", rfdetr_version="r",
+            ran_at="now", results=[
+                result("small", 512, AUTO, True, settled=4),
+                result("nano", 384, AUTO, True, settled=6),
+            ],
+        )
+        record["decision"].update({"size": "nano", "resolution": 384, "batch_size": 6})
+
+        with self.assertRaises(RecipeError) as raised:
+            validate_probe_record(recipe, record)
+
+        self.assertIn("contradicts itself", str(raised.exception))
+
     def test_the_committed_probe_record_is_what_actually_happened_on_the_owners_gpu(self) -> None:
         recipe = support.recipe()
         record = load_probe_record(recipe, support.PROBE_RECORD)
@@ -148,6 +167,8 @@ class TheProbeRecord(unittest.TestCase):
         for attempt in record["attempts"]:
             if attempt["peak_bytes"] is not None:
                 self.assertLessEqual(attempt["peak_bytes"], record["vram_bytes"])
+            if attempt["search_peak_bytes"] is not None:
+                self.assertGreaterEqual(attempt["search_peak_bytes"], attempt["peak_bytes"])
         if not record["decision"]["refused"]:
             self.assertIn(record["decision"]["size"], {size.name for size in recipe.sizes})
             self.assertGreaterEqual(record["decision"]["batch_size"], 1)

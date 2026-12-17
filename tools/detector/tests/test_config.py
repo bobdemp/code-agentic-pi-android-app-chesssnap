@@ -122,9 +122,14 @@ class TheConfigRefusesWhatTheSpecRulesOut(unittest.TestCase):
                 self.assertIn("AGPL", message)
 
     def test_a_model_that_is_not_rf_detr_is_refused(self) -> None:
-        message = self.refused({"model.family": "YOLOv8"})
+        message = self.refused({"model.family": "DETR-ResNet50"})
 
         self.assertIn("RF-DETR", message)
+
+    def test_ultralytics_named_anywhere_in_the_config_is_refused(self) -> None:
+        message = self.refused({"framework": "ultralytics"})
+
+        self.assertIn("AGPL", message)
 
     def test_a_licence_other_than_apache_2_0_is_refused(self) -> None:
         message = self.refused({"model.licence": "AGPL-3.0"})

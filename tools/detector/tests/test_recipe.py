@@ -204,6 +204,15 @@ class WhatARunRecords(unittest.TestCase):
 
         self.assertIn("unclear", str(raised.exception))
 
+    def test_a_fixture_row_without_the_totals_its_cells_state_is_refused(self) -> None:
+        rows = fixture_rows()
+        del rows[0]["pieces_total"]
+
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(fixture_rows=rows)
+
+        self.assertIn("pieces_total", str(raised.exception))
+
     def test_an_export_without_its_fp32_source_is_refused(self) -> None:
         with self.assertRaises(RecipeError) as raised:
             run_record_of(export=export_record(fp32={"file": "detector-small.onnx"}))

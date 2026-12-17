@@ -24,10 +24,12 @@ from detector.evaluate import (
     Box,
     Detection,
     Quad,
+    OwnerStanding,
     decode_detections,
     fixture_boards,
     homography,
     load_coco_truth,
+    owner_standing,
     place,
     render_report,
     replay,
@@ -289,9 +291,11 @@ class ScoringInTheReportsColumns(unittest.TestCase):
 
         scores = replay(
             [first, second],
-            detect=lambda board: [detection(row=0, col=0, slot=WHITE_PAWN, score=0.9)]
-            if board.board == "a.jpg" else [],
-            width_height=lambda board: (1000, 1000),
+            read=lambda board: (
+                [detection(row=0, col=0, slot=WHITE_PAWN, score=0.9)]
+                if board.board == "a.jpg" else [],
+                (1000, 1000),
+            ),
         )
 
         self.assertEqual([63, 64], [score.squares_right for score in scores])
@@ -372,6 +376,29 @@ class ScoringInTheReportsColumns(unittest.TestCase):
 
         self.assertIn("4 wrong squares — below the bar.", report)
 
+    def test_the_owner_set_states_the_standing_its_numbers_rest_on(self) -> None:
+        owner_photo = BoardScore(
+            board="owner-board-01", kind="photograph", set="owner",
+            squares_right=63, pieces_right=31, pieces_total=32, empty_right=32, empty_total=32,
+            unclear=1, millis=200,
+        )
+
+        report = render_report(
+            [owner_photo],
+            owner_standing=OwnerStanding(
+                expected_fens=21, approved_by_owner=0,
+                awaited=("the owner's approval of every expected FEN we label for them",),
+            ),
+        )
+
+        owner_section = report.split("## The owner's set", 1)[1]
+        self.assertIn("Expected FENs: 21, labelled by us; approved by the owner: 0.", owner_section)
+        self.assertIn(
+            "**Still awaited from the owner:** the owner's approval of every expected FEN we label "
+            "for them.",
+            owner_section,
+        )
+
     def test_the_report_names_the_export_it_replayed(self) -> None:
         record = {
             "int8": {"file": "detector-small_int8.onnx", "sha256": "b" * 64},
@@ -437,6 +464,30 @@ class TheFixtureBoards(unittest.TestCase):
         self.assertEqual("owner", owner_board.set)
         self.assertEqual("photograph", owner_board.kind)
         self.assertTrue(owner_board.photo.is_file())
+
+    def test_a_held_out_board_is_placed_through_the_grid_its_annotation_was_drawn_from(self) -> None:
+        import json
+
+        readings = json.loads(
+            (support.REPO / "tools/detector-corpus/held-out-readings.json").read_text())
+        reading = next(entry for entry in readings["boards"] if entry["id"] == "owner-board-03")
+        board = {b.board: b for b in fixture_boards(support.REPO)}["owner-board-03"]
+
+        quad = reading["quad"]
+        self.assertEqual((quad["tl"][0], quad["tl"][1]), board.outline.corners[0])
+        self.assertEqual((quad["br"][0], quad["br"][1]), board.outline.corners[2])
+        self.assertNotEqual(
+            (reading["recogniser"]["tl"][0], reading["recogniser"]["tl"][1]),
+            board.outline.corners[0],
+            "the axis-aligned recogniser rectangle is not the grid the annotation uses",
+        )
+
+    def test_the_owner_sets_standing_states_its_fens_approvals_and_what_is_awaited(self) -> None:
+        standing = owner_standing(support.REPO)
+
+        self.assertEqual(21, standing.expected_fens)
+        self.assertEqual(0, standing.approved_by_owner)
+        self.assertTrue(standing.awaited)
 
     def test_every_held_out_board_is_one_of_the_owners_and_carries_pieces(self) -> None:
         held_out = [b for b in fixture_boards(support.REPO)

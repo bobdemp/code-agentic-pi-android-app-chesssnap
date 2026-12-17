@@ -24,22 +24,22 @@ from detector.errors import RecipeError  # noqa: E402
 from detector.probe import write_probe_record  # noqa: E402
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--recipe", type=Path, default=TOOL / "config.json")
     parser.add_argument("--out", type=Path, default=TOOL / "probe-record.json")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    recipe = load_recipe(args.recipe)
     try:
+        recipe = load_recipe(args.recipe)
         record = write_probe_record(recipe, args.out)
     except RecipeError as error:
-        print(f"probe refused: {error}", file=sys.stderr)
+        print(f"refused: {error}", file=sys.stderr)
         return 1
 
     for attempt in record["attempts"]:
         peak = attempt["peak_bytes"]
-        peak_text = f"{peak / 1024 / 1024:.0f} MB" if peak is not None else "no reading"
+        peak_text = f"{peak / 1024 / 1024:.0f} MiB" if peak is not None else "no reading"
         outcome = f"fitted, batch {attempt['settled_batch']}" if attempt["fit"] else "did not fit"
         print(
             f"{attempt['size']} at {attempt['resolution']}, batch "

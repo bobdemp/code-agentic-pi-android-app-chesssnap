@@ -16,13 +16,14 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-from pathlib import Path
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
-from .config import CLASSES, Recipe
+from .config import Recipe
 from .errors import RecipeError
 from .recipe import export_record, validate_export_record
+from .records import read_json_object
 
 #: The two output names the graph must answer with: the boxes and the class logits (PieceDetector.kt).
 REQUIRED_OUTPUTS = {"dets", "labels"}
@@ -38,7 +39,7 @@ def calibration_photographs(recipe: Recipe, repo: Path) -> list[dict[str, str]]:
     """
     repo = Path(repo)
     calibration = recipe.export.calibration
-    record = _read_json(repo / calibration.record, "held-out record")
+    record = read_json_object(repo / calibration.record, "held-out record")
     permission = record.get("permission")
     if not isinstance(permission, Mapping) or permission.get("training") != "measurement-only":
         raise RecipeError(
@@ -50,7 +51,7 @@ def calibration_photographs(recipe: Recipe, repo: Path) -> list[dict[str, str]]:
             f"{repo / calibration.record}: the calibration set is the {calibration.count} held-out "
             f"photographs, the record holds "
             f"{len(boards) if isinstance(boards, list) else boards!r}")
-    annotation = _read_json(repo / calibration.annotation, "held-out annotation")
+    annotation = read_json_object(repo / calibration.annotation, "held-out annotation")
     annotated = {entry.get("file_name") for entry in annotation.get("images", [])}
     staged_train = _training_filenames(repo, recipe)
 
@@ -59,7 +60,11 @@ def calibration_photographs(recipe: Recipe, repo: Path) -> list[dict[str, str]]:
     for board in boards:
         board_id = str(board["id"])
         path = repo / board["file"]
-        data = path.read_bytes()
+        try:
+            data = path.read_bytes()
+        except OSError as error:
+            raise RecipeError(
+                f"{path}: cannot read the calibration photograph {board_id}: {error}") from error
         digest = hashlib.sha256(data).hexdigest()
         if digest != board.get("sha256"):
             raise RecipeError(
@@ -101,7 +106,8 @@ def stage_calibration_photographs(
     staging = Path(staging)
     staging.mkdir(parents=True, exist_ok=True)
     for entry in photographs:
-        destination = staging / f"{entry['board']}.jpg"
+        suffix = Path(entry["file"]).suffix or ".jpg"
+        destination = staging / f"{entry['board']}{suffix}"
         shutil.copyfile(Path(repo) / entry["file"], destination)
     return photographs
 
@@ -197,10 +203,33 @@ def write_export_record(
     return record
 
 
+def verify_graph(path: Path, record: Mapping[str, Any]) -> None:
+    """Refuse an exported graph that is not the one [record] pins, by its bytes.
+
+    The evaluation's report names the SHA-256 of the graph it replayed; hashing the file here is
+    what makes that name true rather than the export record's claim about some other file.
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise RecipeError(f"{path}: no exported graph to replay")
+    expected = record.get("int8", {})
+    if path.name != expected.get("file"):
+        raise RecipeError(
+            f"{path}: the export record names {expected.get('file')}, not this file")
+    try:
+        digest = _sha256(path)
+    except OSError as error:
+        raise RecipeError(f"{path}: cannot read the exported graph: {error}") from error
+    if digest != expected.get("sha256"):
+        raise RecipeError(
+            f"{path}: the file is not the graph the export record pinned "
+            f"({digest} != {expected.get('sha256')})")
+
+
 def load_export_record(recipe: Recipe, path: Path) -> dict[str, Any]:
     """The export record the evaluation reads its score floor and layout from."""
     path = Path(path)
-    record = _read_json(path, "export record")
+    record = read_json_object(path, "export record")
     validate_export_record(recipe, record)
     return record
 
@@ -211,21 +240,3 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def _read_json(path: Path, what: str) -> dict[str, Any]:
-    try:
-        raw = json.loads(Path(path).read_text())
-    except OSError as error:
-        raise RecipeError(f"{path}: cannot read the {what}: {error}") from error
-    except json.JSONDecodeError as error:
-        raise RecipeError(f"{path}: the {what} is not JSON: {error}") from error
-    if not isinstance(raw, dict):
-        raise RecipeError(f"{path}: the {what} must be a JSON object")
-    return raw
-
-
-def check_classes(recipe: Recipe) -> None:
-    """The recipe's classes are the twelve the app's detector names, in its own slot order."""
-    if recipe.classes != CLASSES:
-        raise RecipeError("the recipe's classes are not the twelve in the app's slot order")

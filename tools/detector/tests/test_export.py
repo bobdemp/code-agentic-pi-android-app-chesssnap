@@ -13,7 +13,7 @@ from pathlib import Path
 
 import support
 from detector.errors import RecipeError
-from detector.export import calibration_photographs, stage_calibration_photographs
+from detector.export import calibration_photographs, stage_calibration_photographs, verify_graph
 
 
 class TheCalibrationSet(unittest.TestCase):
@@ -102,12 +102,51 @@ class TheCalibrationSet(unittest.TestCase):
 
         self.assertIn("20", str(raised.exception))
 
+    def test_a_missing_calibration_photograph_is_refused_by_name(self) -> None:
+        (self.repo / "photos/board-02.jpg").unlink()
+
+        with self.assertRaises(RecipeError) as raised:
+            calibration_photographs(self.recipe, self.repo)
+
+        self.assertIn("board-02.jpg", str(raised.exception))
+
     def test_the_committed_repository_calibrates_on_the_twenty_held_out_photographs(self) -> None:
         photographs = calibration_photographs(self.recipe, support.REPO)
 
         self.assertEqual(20, len(photographs))
         self.assertTrue(all(entry["board"].startswith("owner-board-") for entry in photographs))
         self.assertEqual(len({entry["sha256"] for entry in photographs}), 20)
+
+
+class VerifyingTheGraphReplayed(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.tmp = Path(self.directory.name)
+        self.graph = self.tmp / "detector-small_int8.onnx"
+        self.graph.write_bytes(b"the exported int8 graph")
+        self.record = {"int8": {"file": self.graph.name,
+                                "sha256": hashlib.sha256(self.graph.read_bytes()).hexdigest()}}
+
+    def test_a_graph_that_is_the_pinned_bytes_passes(self) -> None:
+        verify_graph(self.graph, self.record)
+
+    def test_a_graph_with_another_name_is_refused(self) -> None:
+        other = self.tmp / "other.onnx"
+        other.write_bytes(self.graph.read_bytes())
+
+        with self.assertRaises(RecipeError) as raised:
+            verify_graph(other, self.record)
+
+        self.assertIn("not this file", str(raised.exception))
+
+    def test_a_graph_whose_bytes_differ_from_the_pin_is_refused(self) -> None:
+        self.graph.write_bytes(b"another graph entirely")
+
+        with self.assertRaises(RecipeError) as raised:
+            verify_graph(self.graph, self.record)
+
+        self.assertIn("pinned", str(raised.exception))
 
 
 if __name__ == "__main__":

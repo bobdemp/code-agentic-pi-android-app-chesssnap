@@ -17,14 +17,16 @@ needs onnxruntime and Pillow.
 """
 from __future__ import annotations
 
+import math
 import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 from .config import CLASSES, SLOT_COUNT, Recipe
 from .errors import RecipeError
+from .records import read_json_object
 
 #: The detector's two answers, by the names RF-DETR's ONNX export gives them.
 BOXES_OUTPUT = "dets"
@@ -166,8 +168,9 @@ def _answer(outputs: Mapping[str, Any], name: str) -> Sequence[Sequence[float]]:
 
 
 def _sigmoid(logit: float) -> float:
+    # The ±88 clamp is exp's overflow guard: exp(88) is still a finite float32, exp(-(-88)) is not.
     logit = max(-88.0, min(88.0, logit))
-    return 1.0 / (1.0 + pow(2.718281828459045, -logit))
+    return 1.0 / (1.0 + math.exp(-logit))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -190,10 +193,10 @@ class Quad:
 
     @classmethod
     def of(cls, corners: Iterable[Sequence[float]]) -> "Quad":
-        points = tuple((float(point[0]), float(point[1])) for point in corners)
+        points = [(float(point[0]), float(point[1])) for point in corners]
         if len(points) != 4:
             raise RecipeError(f"an outline is four corners, was {len(points)}")
-        return cls(corners=points)  # type: ignore[arg-type]
+        return cls(corners=(points[0], points[1], points[2], points[3]))
 
     def pixels(self, width: int, height: int) -> list[tuple[float, float]]:
         return [(x * width, y * height) for x, y in self.corners]
@@ -262,7 +265,9 @@ def homography(
 
     Solved from the eight linear equations a projective map states, so the evaluation needs no
     OpenCV: the arithmetic is the app's (`Imgproc.getPerspectiveTransform`), the units are the
-    photo's pixels into the board's eight-by-eight coordinates.
+    photo's pixels into the board's eight-by-eight coordinates. The solve is in double precision
+    where the app's is float32, so a box whose base sits within a millionth of a cell edge can
+    land one cell differently; nothing else about the placement differs.
     """
     if len(source) != 4 or len(destination) != 4:
         raise RecipeError("a homography maps four corners to four corners")
@@ -407,14 +412,15 @@ def _all_cells() -> tuple[tuple[int, int], ...]:
     return tuple((row, col) for row in range(CELLS) for col in range(CELLS))
 
 
-def replay(boards: Sequence[Board], detect: Callable[[Board], list[Detection]],
-           width_height: Callable[[Board], tuple[int, int]]) -> list[BoardScore]:
-    """Read every board through [detect] and score it in the report's columns."""
+def replay(
+    boards: Sequence[Board],
+    read: Callable[[Board], tuple[list[Detection], tuple[int, int]]],
+) -> list[BoardScore]:
+    """Read every board through [read] and score it in the report's columns, timing each read."""
     scores = []
     for board in boards:
         started = time.perf_counter()
-        detections = detect(board)
-        width, height = width_height(board)
+        detections, (width, height) = read(board)
         placed = place(detections, board.outline, width, height)
         millis = round((time.perf_counter() - started) * 1000)
         scores.append(score_board(board, placed, millis))
@@ -450,15 +456,7 @@ def intersection_over_union(
 
 def load_coco_truth(path: Path) -> dict[str, list[tuple[int, tuple[float, float, float, float]]]]:
     """The validation split's boxes by image file: (class slot, xyxy) pairs from a COCO export."""
-    import json
-
-    path = Path(path)
-    try:
-        raw = json.loads(path.read_text())
-    except OSError as error:
-        raise RecipeError(f"{path}: cannot read the COCO annotation: {error}") from error
-    except json.JSONDecodeError as error:
-        raise RecipeError(f"{path}: the COCO annotation is not JSON: {error}") from error
+    raw = read_json_object(path, "COCO annotation")
     images = {entry["id"]: entry["file_name"] for entry in raw.get("images", [])}
     categories = {entry["id"]: index for index, entry in enumerate(raw.get("categories", []))}
     truth: dict[str, list[tuple[int, tuple[float, float, float, float]]]] = {
@@ -523,9 +521,23 @@ def tune_detection_threshold(
     return best_threshold
 
 
+@dataclass(frozen=True)
+class OwnerStanding:
+    """What the owner's set rests on: its expected FENs, the owner's approvals and what is awaited.
+
+    `AccuracyReport.kt` never reports an owner board without this standing beside it, so a number
+    cannot be quoted without saying which FENs the owner has checked.
+    """
+
+    expected_fens: int
+    approved_by_owner: int
+    awaited: tuple[str, ...] = ()
+
+
 def render_report(
     scores: Sequence[BoardScore],
     exported: Mapping[str, Any] | None = None,
+    owner_standing: OwnerStanding | None = None,
 ) -> str:
     """The fixture report as Markdown, in `AccuracyReport.kt`'s own table and columns."""
     lines: list[str] = []
@@ -547,10 +559,7 @@ def render_report(
             f"{len(exported.get('calibrated_on', []))} held-out deployment-domain photographs."
         )
     lines.append("")
-    lines.append(TABLE_HEADER)
-    lines.append(TABLE_DIVIDER)
-    for score in scores:
-        lines.append(_table_row(score))
+    lines.extend(_table(scores))
     lines.append("")
     lines.append("## Summary")
     lines.append("")
@@ -582,11 +591,17 @@ def render_report(
             "The owner's own boards, scored by the same rules in the same columns as every other "
             "fixture, on photographs the detector never trained on and never tuned on."
         )
+        if owner_standing is not None:
+            lines.append(
+                f"Expected FENs: {owner_standing.expected_fens}, labelled by us; approved by the "
+                f"owner: {owner_standing.approved_by_owner}."
+            )
+            if owner_standing.awaited:
+                lines.append(
+                    "**Still awaited from the owner:** " + "; ".join(owner_standing.awaited) + "."
+                )
         lines.append("")
-        lines.append(TABLE_HEADER)
-        lines.append(TABLE_DIVIDER)
-        for score in owner_rows:
-            lines.append(_table_row(score))
+        lines.extend(_table(owner_rows))
         lines.append("")
         owner_worst = _worst(owner_rows)
         if owner_worst is not None:
@@ -596,13 +611,19 @@ def render_report(
             lines.append("")
         lines.append(BAR_LINE)
         lines.append(_standing_line("The owner's set", owner_rows))
-        kinds = [kind for kind in _kinds(owner_rows)]
+        kinds = _kinds(owner_rows)
         if len(kinds) > 1:
             for kind in kinds:
                 rows = [score for score in owner_rows if score.kind == kind]
                 lines.append(_standing_line(f"The owner's set — {_plural_label(kind)}", rows))
         lines.append("Reported, never a build gate.")
     return "\n".join(lines) + "\n"
+
+
+def _table(scores: Sequence[BoardScore]) -> list[str]:
+    lines = [TABLE_HEADER, TABLE_DIVIDER]
+    lines.extend(_table_row(score) for score in scores)
+    return lines
 
 
 def _table_row(score: BoardScore) -> str:
@@ -714,9 +735,35 @@ def fixture_boards(repo: Path) -> list[Board]:
     return boards
 
 
+def owner_standing(repo: Path) -> OwnerStanding:
+    """What the owner's set rests on, as the two records state it: FENs, approvals and what waits."""
+    repo = Path(repo)
+    manifest = read_json_object(repo / OWNER_MANIFEST, "owner manifest")
+    record = read_json_object(repo / HELD_OUT_RECORD, "held-out record")
+    fixtures = manifest.get("fixtures", [])
+    boards = record.get("boards", [])
+    approved = sum(
+        1 for fixture in fixtures
+        if isinstance(fixture.get("label"), Mapping)
+        and fixture["label"].get("approved_by_owner") is True
+    )
+    # The manifest and the held-out draft state the same waits; each is named once, in order.
+    awaited: list[str] = []
+    for source in (manifest.get("still_awaited", []), record.get("still_awaited", [])):
+        for line in source:
+            line = str(line)
+            if line not in awaited:
+                awaited.append(line)
+    return OwnerStanding(
+        expected_fens=len(fixtures) + len(boards),
+        approved_by_owner=approved,
+        awaited=tuple(awaited),
+    )
+
+
 def _spike_boards(repo: Path) -> list[Board]:
-    manifest = _read_json(repo / SPIKE_MANIFEST)
-    predictions = _read_json(repo / SPIKE_PREDICTIONS)
+    manifest = read_json_object(repo / SPIKE_MANIFEST, "spike manifest")
+    predictions = read_json_object(repo / SPIKE_PREDICTIONS, "spike predictions")
     quads = {
         entry["file"]: entry["detected_quad"] for entry in predictions.get("fixtures", [])
     }
@@ -737,7 +784,7 @@ def _spike_boards(repo: Path) -> list[Board]:
 
 
 def _owner_boards(repo: Path) -> list[Board]:
-    manifest = _read_json(repo / OWNER_MANIFEST)
+    manifest = read_json_object(repo / OWNER_MANIFEST, "owner manifest")
     orientation = str(manifest.get("orientation", "WHITE_AT_BOTTOM")).lower().replace("_", "-")
     if orientation not in ORIENTATIONS:
         raise RecipeError(f"{repo / OWNER_MANIFEST}: unknown orientation {orientation!r}")
@@ -764,9 +811,9 @@ def _owner_boards(repo: Path) -> list[Board]:
 
 
 def _held_out_boards(repo: Path) -> list[Board]:
-    record = _read_json(repo / HELD_OUT_RECORD)
+    record = read_json_object(repo / HELD_OUT_RECORD, "held-out record")
     readings = {
-        board["id"]: board for board in _read_json(repo / HELD_OUT_READINGS).get("boards", [])
+        board["id"]: board for board in read_json_object(repo / HELD_OUT_READINGS, "held-out readings").get("boards", [])
     }
     positions = _held_out_positions(repo / HELD_OUT_POSITIONS)
     boards = []
@@ -782,7 +829,12 @@ def _held_out_boards(repo: Path) -> list[Board]:
             raise RecipeError(
                 f"{repo / HELD_OUT_POSITIONS}: no position line for {board_id}")
         _, orientation, source = position
-        outline = reading["recogniser"]
+        # `quad` is the grid the board's annotation was drawn from: the playing surface's four
+        # corners refined against the board's own square lines. `recogniser` is the axis-aligned
+        # rectangle the Recogniser proposes today, which on a rotated board sits up to half a cell
+        # off the squares (issue #72). The evaluation measures the detector, so it places through
+        # the grid the expected position was made against.
+        outline = reading["quad"]
         quad = Quad.of([
             (outline["tl"][0], outline["tl"][1]),
             (outline["tr"][0], outline["tr"][1]),
@@ -793,7 +845,7 @@ def _held_out_boards(repo: Path) -> list[Board]:
         # and its orientation says which side of the photo White is on. The reading's own square
         # names are the photo's cells read White at the bottom (a8 is the photo's top-left cell), so
         # the two are checked against each other: the annotation and the position cannot disagree.
-        expected, _ = _expected_from_position(source, orientation)
+        expected = _expected_from_position(source, orientation)
         read_cells = {cell: None for cell in _all_cells()}
         for square, piece in reading["squares"].items():
             if piece not in CLASSES:
@@ -838,15 +890,15 @@ def _held_out_positions(path: Path) -> dict[str, tuple[Path, str, str]]:
     return positions
 
 
-def _expected_from_position(source: str, orientation: str) -> tuple[dict[tuple[int, int], str | None], str]:
+def _expected_from_position(source: str, orientation: str) -> dict[tuple[int, int], str | None]:
     """A position as the piece (or None) on each of the 64 cells, read [orientation].
 
     [source] is either a FEN placement field (`rnbqkbnr/...`) or a piece list the position record
     also allows (`W: Pd5 Pe3 B: pb7`), in normal chess coordinates with a1 at White's left.
     """
     if "/" in source:
-        return _expected_from_fen(source, orientation), orientation
-    return _expected_from_piece_list(source, orientation), orientation
+        return _expected_from_fen(source, orientation)
+    return _expected_from_piece_list(source, orientation)
 
 
 def _expected_from_piece_list(source: str, orientation: str) -> dict[tuple[int, int], str | None]:
@@ -915,20 +967,6 @@ def _cell_of(square: str, orientation: str) -> tuple[int, int]:
     raise RecipeError(f"unknown orientation {orientation!r}")
 
 
-def _read_json(path: Path) -> dict[str, Any]:
-    import json
-
-    try:
-        raw = json.loads(Path(path).read_text())
-    except OSError as error:
-        raise RecipeError(f"{path}: cannot read the fixture record: {error}") from error
-    except json.JSONDecodeError as error:
-        raise RecipeError(f"{path}: the fixture record is not JSON: {error}") from error
-    if not isinstance(raw, dict):
-        raise RecipeError(f"{path}: the fixture record must be a JSON object")
-    return raw
-
-
 # ---------------------------------------------------------------------------------------------
 # The exported graph: preprocessing and one inference pass (onnxruntime + Pillow + numpy).
 # ---------------------------------------------------------------------------------------------
@@ -944,7 +982,9 @@ class DetectorSession:
     The photo is resized to the graph's own input with PIL's bilinear filter — stretched to the
     graph's shape, no letterboxing — scaled to [0, 1], normalised channel by channel with ImageNet's
     mean and deviation and laid out channels first. The detections come back in the original photo's
-    pixels, through the same [decode_detections] the app's decoder mirrors.
+    pixels, through the same [decode_detections] the app's decoder mirrors. The app also bounds a
+    Scan's long side at `Photos.MAX_SIDE` before this tensor is built; here the photo is read at
+    its committed size, which is what the boxes are scaled back to, so scoring is unaffected.
     """
 
     def __init__(self, onnx_path: Path, score_floor: float) -> None:
@@ -992,11 +1032,4 @@ class DetectorSession:
 
 def evaluate_boards(boards: Sequence[Board], detector: DetectorSession) -> list[BoardScore]:
     """Replay every board through [detector] and score it in the report's columns."""
-    scores = []
-    for board in boards:
-        started = time.perf_counter()
-        detections, (width, height) = detector.detect(board.photo)
-        placed = place(detections, board.outline, width, height)
-        millis = round((time.perf_counter() - started) * 1000)
-        scores.append(score_board(board, placed, millis))
-    return scores
+    return replay(boards, lambda board: detector.detect(board.photo))
