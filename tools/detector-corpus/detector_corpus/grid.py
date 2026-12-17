@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Callable, Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Mapping, NamedTuple, Sequence
 
 from .errors import CorpusError
 
@@ -64,10 +64,16 @@ REACH = 0.08
 OFFSET_RANGE = 0.40
 TILT_RANGE = 2.4
 
-#: A boundary whose best score is below this share of the median is one the photographs cannot
+#: A boundary whose best score is below this share of the median is one the photograph cannot
 #: settle — a rank covered by pieces, or glare — and is left out of the correction rather than
 #: dragging the corners somewhere the checkerboard does not put them.
 WEAK_BOUNDARY = 0.6
+
+#: How far a boundary's reading may lean from the lean of the boundaries beside it, in squares of
+#: tilt across the board. A frame that is still a little rotated leans every boundary of a direction
+#: together, and that lean belongs to the frame; a reading that leans half a square from its
+#: neighbours has run off along a rank of pieces or a piece's edge instead of finding a boundary.
+SETTLED_LEAN = 0.5
 
 #: Sixteen steps across the offset range and twelve across the tilt range, then three rounds of
 #: refining the best cell, is enough to find a boundary and settles it to a hundredth of a square.
@@ -77,9 +83,34 @@ HUNT_REFINEMENTS = 3
 #: A fitting that cannot hold at least this many boundaries in each direction is not a grid fit.
 FEWEST_BOUNDARIES = 4
 
+#: How hard the correlation clips one sample, how many rounds of reweighting the lattice homography
+#: takes, and how many decimals of the photograph a recorded corner keeps.
+CLIP = 1.5
+REWEIGHTINGS = 3
+RECORDED_DECIMALS = 4
+
+#: How many rounds of correcting the corners the fit makes before it stops.
+ROUNDS = 5
+
+#: The bar a committed grid is held to, in `fit_held_out.py --check` and in the tests: how far a
+#: boundary the photograph can settle may sit from the grid (in squares), and how much the grid has
+#: to read like a checkerboard. A boundary's own reading scatters by about a tenth of a square
+#: where pieces and glare cover it; a quarter is past anything a fit leaves behind and well short
+#: of the half-square error the Recogniser's rectangle made before there was a fit.
+ALIGNED_TOLERANCE = 0.25
+CHECKERBOARD_FLOOR = 0.55
+
 
 class CornerError(CorpusError):
     """The corners given are not four points that bound a playing surface."""
+
+
+class Boundary(NamedTuple):
+    """Where one boundary reads best in a view: its score, and its offset and tilt in squares."""
+
+    score: float
+    offset: float
+    tilt: float
 
 
 class View:
@@ -110,8 +141,12 @@ class Fit:
 
     @property
     def worst_boundary(self) -> float:
-        """The furthest a boundary the photograph settles sits from where the corners put it."""
-        return max(self.boundaries.values(), default=0.0)
+        """The furthest a boundary the photograph settles sits from where the corners put it.
+
+        The distance, not the signed offset: a grid whose boundaries all lie to one side is as far
+        off as one whose boundaries are split either side of it.
+        """
+        return max((abs(offset) for offset in self.boundaries.values()), default=0.0)
 
 
 def coefficients(quad: Sequence[Point]) -> tuple[float, ...]:
@@ -159,9 +194,9 @@ def quad_from_record(quad: object, what: str) -> Quad:
     return as_quad(points)
 
 
-def quad_to_record(quad: Sequence[Point], places: int = 4) -> dict[str, list[float]]:
-    """The quad as the records write it: four corners by name, rounded to `places` decimals."""
-    return {key: [round(x, places), round(y, places)]
+def quad_to_record(quad: Sequence[Point]) -> dict[str, list[float]]:
+    """The quad as the records write it: four corners by name, to four decimals of the photograph."""
+    return {key: [round(x, RECORDED_DECIMALS), round(y, RECORDED_DECIMALS)]
             for key, (x, y) in zip(CORNERS, quad, strict=True)}
 
 
@@ -177,7 +212,7 @@ def is_light(file_index: int, rank_index: int) -> bool:
     return (file_index + rank_index) % 2 == 1
 
 
-def correlation(view: View, clip: float = 1.5) -> float:
+def correlation(view: View) -> float:
     """How strongly the view reads as the checkerboard its coordinates say it is, -1…1.
 
     The correlation coefficient of the photograph's grey levels with the ±1 the squares should be,
@@ -197,7 +232,7 @@ def correlation(view: View, clip: float = 1.5) -> float:
     total = 0.0
     for sample, sign in zip(samples, signs, strict=True):
         value = sign * (sample - mean) / spread
-        total += clip if value > clip else (-clip if value < -clip else value)
+        total += CLIP if value > CLIP else (-CLIP if value < -CLIP else value)
     return total / count
 
 
@@ -226,31 +261,29 @@ def boundary_score(view: View, vertical: bool, index: int, offset: float, tilt: 
     return total / (RANKS * 255.0)
 
 
-def find_boundary(view: View, vertical: bool, index: int,
-                  offset_range: float = OFFSET_RANGE, tilt_range: float = TILT_RANGE,
-                  steps: tuple[int, int] = HUNT_GRID) -> tuple[float, float, float]:
-    """The offset and tilt at which boundary `index` reads best, in squares: score, offset, tilt."""
-    best = (-1e9, 0.0, 0.0)
-    offset_step = 2 * offset_range / steps[0]
-    tilt_step = 2 * tilt_range / steps[1]
-    for offset_index in range(steps[0] + 1):
-        offset = -offset_range + offset_index * offset_step
-        for tilt_index in range(steps[1] + 1):
-            tilt = -tilt_range + tilt_index * tilt_step
+def find_boundary(view: View, vertical: bool, index: int) -> Boundary:
+    """Where boundary `index` reads best: a coarse hunt over the whole range, then three refine."""
+    best = Boundary(-1e9, 0.0, 0.0)
+    offset_step = 2 * OFFSET_RANGE / HUNT_GRID[0]
+    tilt_step = 2 * TILT_RANGE / HUNT_GRID[1]
+    for offset_index in range(HUNT_GRID[0] + 1):
+        offset = -OFFSET_RANGE + offset_index * offset_step
+        for tilt_index in range(HUNT_GRID[1] + 1):
+            tilt = -TILT_RANGE + tilt_index * tilt_step
             value = boundary_score(view, vertical, index, offset, tilt)
-            if value > best[0]:
-                best = (value, offset, tilt)
+            if value > best.score:
+                best = Boundary(value, offset, tilt)
     for _ in range(HUNT_REFINEMENTS):
         offset_step /= 4
         tilt_step /= 4
-        around_offset, around_tilt = best[1], best[2]
+        around = best
         for offset_index in range(-4, 5):
-            offset = around_offset + offset_index * offset_step
+            offset = around.offset + offset_index * offset_step
             for tilt_index in range(-4, 5):
-                tilt = around_tilt + tilt_index * tilt_step
+                tilt = around.tilt + tilt_index * tilt_step
                 value = boundary_score(view, vertical, index, offset, tilt)
-                if value > best[0]:
-                    best = (value, offset, tilt)
+                if value > best.score:
+                    best = Boundary(value, offset, tilt)
     return best
 
 
@@ -291,12 +324,11 @@ def homography_through(pairs: Sequence[tuple[Point, Point]],
     return tuple(_solve(normal, vector))
 
 
-def robust_homography(pairs: Sequence[tuple[Point, Point]],
-                      rounds: int = 3) -> tuple[float, ...]:
+def robust_homography(pairs: Sequence[tuple[Point, Point]]) -> tuple[float, ...]:
     """The homography through the lattice, reweighted so one badly read boundary cannot bend it."""
     weights = [1.0] * len(pairs)
     fitted = homography_through(pairs, weights)
-    for _ in range(rounds):
+    for _ in range(REWEIGHTINGS):
         residuals = []
         for (u, v), (x, y) in pairs:
             at_x, at_y = project(fitted, u, v)
@@ -308,16 +340,18 @@ def robust_homography(pairs: Sequence[tuple[Point, Point]],
     return fitted
 
 
-def intersections(vertical: dict[int, tuple[float, float, float]],
-                  horizontal: dict[int, tuple[float, float, float]]) -> list[tuple[Point, Point]]:
+def intersections(vertical: Mapping[int, Boundary],
+                  horizontal: Mapping[int, Boundary]) -> list[tuple[Point, Point]]:
     """Where the boundaries found cross, as lattice point → point of the current frame.
 
     Each boundary is `u = index/8 + offset + tilt (v - 1/2)`, so two of them are a pair of linear
     equations; solving the pair is where the lattice point they cross at comes from.
     """
     pairs = []
-    for across_index, (_, across_offset, across_tilt) in vertical.items():
-        for down_index, (_, down_offset, down_tilt) in horizontal.items():
+    for across_index, across in vertical.items():
+        across_offset, across_tilt = across.offset, across.tilt
+        for down_index, down in horizontal.items():
+            down_offset, down_tilt = down.offset, down.tilt
             u = (across_index / FILES
                  + across_offset / FILES
                  + across_tilt / FILES * (down_index / RANKS + down_offset / RANKS
@@ -328,25 +362,37 @@ def intersections(vertical: dict[int, tuple[float, float, float]],
     return pairs
 
 
-def measure(view: View) -> dict[tuple[bool, int], tuple[float, float, float]]:
-    """Where every boundary of the 8×8 lattice reads best in this view: score, offset, tilt."""
+def measure(view: View) -> dict[tuple[bool, int], Boundary]:
+    """Where every boundary of the 8×8 lattice reads best in this view."""
     return {(vertical, index): find_boundary(view, vertical, index)
             for vertical in (True, False) for index in BOUNDARIES}
 
 
-def settled(found: dict[tuple[bool, int], tuple[float, float, float]]
-            ) -> dict[tuple[bool, int], float]:
+def settled(found: Mapping[tuple[bool, int], Boundary]) -> dict[tuple[bool, int], float]:
     """The boundaries the photograph can settle, and how far from where the corners put them.
 
-    A boundary the pieces cover, or one under glare, reads weakly and would drag the corners to
-    where the pieces are rather than to where the squares are; those are dropped here.
+    A boundary the pieces cover, or one under glare, reads weakly; one that leans away from the
+    boundaries it runs beside has run off along a rank of pieces. Either would drag the corners to
+    where the pieces are rather than to where the squares are, so both are dropped here — per
+    direction, because the lean of the whole frame is each direction's own.
     """
-    scores = sorted(entry[0] for entry in found.values())
-    floor = WEAK_BOUNDARY * scores[len(scores) // 2]
-    return {key: entry[1] for key, entry in found.items() if entry[0] >= floor}
+    result = {}
+    for vertical in (True, False):
+        direction = {key: boundary for key, boundary in found.items() if key[0] is vertical}
+        scores = sorted(boundary.score for boundary in direction.values())
+        if not scores:
+            continue
+        floor = WEAK_BOUNDARY * scores[len(scores) // 2]
+        strong = {key: boundary for key, boundary in direction.items()
+                  if boundary.score >= floor}
+        leans = sorted(boundary.tilt for boundary in strong.values())
+        lean = leans[len(leans) // 2]
+        result.update({key: boundary.offset for key, boundary in strong.items()
+                       if abs(boundary.tilt - lean) <= SETTLED_LEAN})
+    return result
 
 
-def fit(prior: Sequence[Point], view_of: Callable[[Quad], View], rounds: int = 5) -> Fit:
+def fit(prior: Sequence[Point], view_of: Callable[[Quad], View]) -> Fit:
     """Refine the four corners against the board's own square lines.
 
     `view_of` builds the view of a candidate quad: the fitting asks it for one per candidate, so the
@@ -360,7 +406,7 @@ def fit(prior: Sequence[Point], view_of: Callable[[Quad], View], rounds: int = 5
             f"the corners given read as no checkerboard at all ({best:.2f}); they are not the "
             "playing surface")
     found = measure(view)
-    for _ in range(rounds):
+    for _ in range(ROUNDS):
         usable = settled(found)
         vertical = {index: found[(True, index)] for index in BOUNDARIES
                     if (True, index) in usable}

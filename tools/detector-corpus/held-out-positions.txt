@@ -38,5 +38,9 @@ owner-board-16  my_example_pics/my-test-image23.jpg  white-at-bottom r1bq1rk1/2p
 owner-board-17  my_example_pics/my-test-image8.jpg  white-at-bottom  8/7p/6p1/3k1p2/5PP1/6KP/8/8
 owner-board-18  my_example_pics/my-test-image25.jpg  white-at-bottom r1bqkb1r/2p2ppp/4pn2/pp1p4/Pn1P2Q1/2PBPN2/1P1N1PPP/R1B2RK1
 owner-board-19  my_example_pics/my-test-image12.jpg  white-at-bottom  8/2p2p1p/4k1p1/3p4/3P1P2/4P2P/3N2P1/6K1
-owner-board-20  my_example_pics/my-test-image27.jpg  white-at-bottom r1brkb1r/ppp2ppp/2n1pn2/3p4/3P4/2PBP3/PP1N1PPP/R1BQK1NR
+# owner-board-20: d8 was read as a rook, which made three rooks and no queen — a position no
+# game reaches. Re-read off the photograph it is the queen (the ball finial and its collar,
+# not the rooks' plain disc on the same rank), which is what this line now says. The
+# owner's approval of the position is still awaited.
+owner-board-20  my_example_pics/my-test-image27.jpg  white-at-bottom r1bqkb1r/ppp2ppp/2n1pn2/3p4/3P4/2PBP3/PP1N1PPP/R1BQK1NR
 owner-board-21  my_example_pics/board-above-3.jpg  white-at-bottom  rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR

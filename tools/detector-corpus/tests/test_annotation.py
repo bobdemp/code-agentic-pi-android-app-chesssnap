@@ -12,7 +12,7 @@ import unittest
 from functools import partial
 
 import support
-from detector_corpus import CorpusError
+from detector_corpus import CorpusError, grid
 from detector_corpus.annotation import readings_to_coco, square_box
 
 #: Pillow is a generation-time tool here, as it is for the board art: a checkout need not have it,
@@ -27,14 +27,6 @@ except ImportError:
     HAVE_PILLOW = False
 
 CLASSES = tuple(support.PACKAGES)
-
-#: How far a boundary a photograph can settle may sit from the committed grid, in squares: beyond
-#: the scatter of a boundary's own reading, well short of the half-square error the Recogniser's
-#: rectangle made before the fit.
-GRID_TOLERANCE = 0.25
-
-#: How much the committed grid has to read like a checkerboard.
-GRID_FLOOR = 0.55
 
 #: A board photographed square-on, filling the middle half of a 1000x800 photo.
 SQUARE_ON = {"tl": (0.25, 0.25), "tr": (0.75, 0.25), "br": (0.75, 0.75), "bl": (0.25, 0.75)}
@@ -68,6 +60,25 @@ class SquareBoxes(unittest.TestCase):
                 self.assertGreaterEqual(y, 199.9)
                 self.assertLessEqual(x + width, 750.1)
                 self.assertLessEqual(y + height, 600.1)
+
+    def test_a_turned_board_is_boxed_by_all_four_of_a_squares_corners(self) -> None:
+        # The grid follows the board's own square lines, so on a photograph taken at an angle a
+        # square is a quadrilateral, not an upright rectangle: its box has to hold all four corners
+        # or the piece on it falls out of its own box.
+        turned = {"tl": (0.30, 0.20), "tr": (0.78, 0.34), "br": (0.66, 0.88), "bl": (0.16, 0.72)}
+        homography = grid.coefficients([turned[key] for key in grid.CORNERS])
+
+        for square, (file_index, rank_index) in (("a8", (0, 7)), ("d5", (3, 4)), ("h1", (7, 0))):
+            with self.subTest(square=square):
+                x, y, width, height = square_box(turned, square, 1000, 800)
+                corners = [grid.project(homography, u, v)
+                           for u in (file_index / 8, (file_index + 1) / 8)
+                           for v in (1 - (rank_index + 1) / 8, 1 - rank_index / 8)]
+                for corner_x, corner_y in corners:
+                    self.assertGreaterEqual(round(corner_x * 1000, 2), x - 0.01)
+                    self.assertLessEqual(round(corner_x * 1000, 2), x + width + 0.01)
+                    self.assertGreaterEqual(round(corner_y * 800, 2), y - 0.01)
+                    self.assertLessEqual(round(corner_y * 800, 2), y + height + 0.01)
 
     def test_a_skewed_board_puts_the_far_rank_closer_together(self) -> None:
         # The same board photographed at an angle: the far edge is shorter, so a8 is narrower than a1.
@@ -154,9 +165,10 @@ class CommittedGrids(unittest.TestCase):
             with self.subTest(board=board_id):
                 for key in ("quad", "recogniser", "grid", "squares"):
                     self.assertIn(key, board, f"{board_id} records no {key}")
-                self.assertLessEqual(board["grid"]["worst_boundary"], GRID_TOLERANCE,
+                self.assertLessEqual(board["grid"]["worst_boundary"], grid.ALIGNED_TOLERANCE,
                                      f"{board_id}: a boundary sits off the grid")
-                self.assertGreaterEqual(board["grid"]["correlation"], GRID_FLOOR,
+                self.assertGreaterEqual(board["grid"]["correlation"],
+                                        grid.CHECKERBOARD_FLOOR,
                                         f"{board_id}: the grid reads as no checkerboard")
                 self.assertGreaterEqual(
                     board["grid"]["correlation"],
@@ -169,10 +181,10 @@ class CommittedGrids(unittest.TestCase):
         # committed corners and it must ask for no correction. Two boards — the steepest
         # photograph and a rotated one — rather than twenty, which is a tool's job (fit_held_out.py
         # --check) rather than a unit test's.
-        from detector_corpus import grid
+        from detector_corpus import grid, load_config
 
-        record = json.loads((support.TOOL.parents[1] / "tools/owner-fixtures/held-out.json")
-                            .read_text())
+        config = load_config(support.TOOL / "config.json")
+        record = json.loads((support.TOOL.parents[1] / config.held_out.record).read_text())
         photographs = {board["id"]: board for board in record["boards"]}
         readings = self.readings()
         for board_id in ("owner-board-04", "owner-board-19"):
@@ -186,7 +198,7 @@ class CommittedGrids(unittest.TestCase):
                 self.assertLessEqual(
                     settled.correlation, grid.correlation(PhotoView(image, corners)) + 1e-3,
                     f"{board_id}: the board's own lines move the committed grid")
-                self.assertLessEqual(settled.worst_boundary, GRID_TOLERANCE,
+                self.assertLessEqual(settled.worst_boundary, grid.ALIGNED_TOLERANCE,
                                      f"{board_id}: a boundary the photograph settles sits off the "
                                      "committed grid")
 

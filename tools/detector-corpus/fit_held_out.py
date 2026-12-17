@@ -36,24 +36,16 @@ TOOL = Path(__file__).resolve().parent
 REPOSITORY = TOOL.parents[1]
 READINGS = TOOL / "held-out-readings.json"
 
-#: How far a boundary the photograph can settle may sit from where the committed corners put it, in
-#: squares. A boundary's own reading scatters by about a tenth of a square where pieces and glare
-#: cover it; a quarter is past anything the fit leaves behind and well short of the half-square
-#: error the Recogniser's rectangle made.
-TOLERANCE = 0.25
-
-#: A committed grid has to read at least this much like a checkerboard, and no worse than the
-#: outline it replaced. Below this a photograph is glare or pieces rather than a board.
-FLOOR = 0.55
+#: How much the board's own lines may improve on a committed grid before it is not the grid the
+#: board puts there. A recorded corner keeps four decimals of the photograph, which is a hundredth
+#: of a square's width, so the rounding alone moves the correlation a little.
+SLACK = 1e-3
 
 
 def fit_board(image: Image.Image, board_id: str, entry: dict) -> grid.Fit:
     """The fit for one held-out board, from the seed a person read or the Recogniser's outline."""
-    try:
-        prior = grid.quad_from_record(
-            entry.get("seed") or entry.get("recogniser"), f"{board_id}: the readings")
-    except grid.CornerError as refusal:
-        raise CorpusError(str(refusal)) from refusal
+    prior = grid.quad_from_record(entry.get("seed") or entry.get("recogniser"),
+                                  f"{board_id}: the readings")
     try:
         return grid.fit(prior, partial(PhotoView, image))
     except grid.CornerError as refusal:
@@ -67,23 +59,21 @@ def check_board(image: Image.Image, board_id: str, entry: dict) -> grid.Fit:
     fitting settles, so it asks for no correction and every boundary the photograph can settle sits
     within the tolerance of where the corners put it.
     """
-    try:
-        committed = grid.quad_from_record(entry.get("quad"), f"{board_id}: the readings")
-    except grid.CornerError as refusal:
-        raise CorpusError(str(refusal)) from refusal
+    committed = grid.quad_from_record(entry.get("quad"), f"{board_id}: the readings")
     there = grid.correlation(PhotoView(image, committed))
     settled = grid.fit(committed, partial(PhotoView, image))
-    if there < FLOOR:
+    if there < grid.CHECKERBOARD_FLOOR:
         raise CorpusError(
-            f"{board_id}: the committed grid reads as no checkerboard ({there:.3f} < {FLOOR})")
-    if settled.correlation > there + 1e-3:
+            f"{board_id}: the committed grid reads as no checkerboard "
+            f"({there:.3f} < {grid.CHECKERBOARD_FLOOR})")
+    if settled.correlation > there + SLACK:
         raise CorpusError(
             f"{board_id}: the board's own lines move the committed grid: {there:.3f} -> "
             f"{settled.correlation:.3f}")
-    if settled.worst_boundary > TOLERANCE:
+    if settled.worst_boundary > grid.ALIGNED_TOLERANCE:
         raise CorpusError(
             f"{board_id}: a boundary the photograph settles sits {settled.worst_boundary:.3f} "
-            f"squares from the committed grid, more than {TOLERANCE}")
+            f"squares from the committed grid, more than {grid.ALIGNED_TOLERANCE}")
     return settled
 
 

@@ -240,10 +240,13 @@ does not wait on a board being promoted into the fixture manifest.
 
 The boxes are derived, not drawn. [`held-out-readings.json`](held-out-readings.json) is what a person
 read off each of the twenty: the piece on every square that holds one. `annotate_held_out.py` maps
-each occupied square through the playing surface's four corners, so a box says *which square holds
-which piece* — the question the owner's bar asks — and reading one photograph twice gives the same
-boxes. `held-out-annotations.json` is what that makes: twenty photographs, 385 boxes, the twelve
-categories in the corpus's order.
+each occupied square's own four corners through the playing surface's four corners, and a box is the
+upright rectangle those four corners sit in — all four, not the two on the diagonal, because on a
+photograph taken at an angle a square is a quadrilateral and its diagonal's rectangle cuts the
+corners off, a quarter of the square on the steepest board. So a box says *which square holds which
+piece* — the question the owner's bar asks — and reading one photograph twice gives the same boxes.
+`held-out-annotations.json` is what that makes: twenty photographs, 385 boxes, the twelve categories
+in the corpus's order.
 
 **The corners are fitted, not hand-read.** The Recogniser's outline is the starting point and not
 the answer: on a board photographed at an angle it returns an axis-aligned rectangle where the
@@ -267,6 +270,11 @@ now sits from it — under an eighth of a square on all twenty. `fit_held_out.py
 promise: started from the committed corners, the fitting settles on them and asks for no
 correction. Every grid was also rendered rectified with its squares drawn on (`--overlay`) and read
 against the board by eye.
+
+One reading was corrected while the boxes were made: on `owner-board-20` the position had three black
+rooks and no queen, which no game reaches, and the piece on d8 reads as the queen off the photograph
+against the piece set's own reference photographs. The line in `held-out-positions.txt` says so, and
+the owner's approval of the positions is still awaited.
 
 ## What this does not do
 

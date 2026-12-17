@@ -16,6 +16,14 @@ import support  # noqa: F401 — puts the tooling on the import path
 from detector_corpus import grid
 from detector_corpus.grid import CornerError
 
+#: Pillow reads a photograph, so the tests that go through it stand down where it is not installed.
+try:
+    from detector_corpus.photos import perspective
+
+    HAVE_PILLOW = True
+except ImportError:
+    HAVE_PILLOW = False
+
 LIGHT = 205.0
 DARK = 55.0
 SURROUND = 120.0
@@ -206,12 +214,125 @@ class TheFit(unittest.TestCase):
             grid.fit(flat, lambda quad: dark)
         self.assertIn("no checkerboard", str(raised.exception))
 
-    def test_the_boundaries_the_photograph_cannot_settle_are_reported(self) -> None:
-        photo = photograph(TRUE)
-        fitted = grid.fit(PRIOR, view_of(photo))
+    def test_the_evidence_is_the_boundaries_the_photograph_can_settle(self) -> None:
+        # Every square of the far rank holds a piece, which hides that rank's boundary: what the fit
+        # reports as evidence is the boundaries it could read, and never more than there are.
+        pieces = tuple((file_index, 7) for file_index in range(grid.FILES))
+        fitted = grid.fit(PRIOR, view_of(photograph(TRUE, pieces=pieces)))
 
         self.assertTrue(fitted.boundaries, "the fit records no boundary evidence")
-        self.assertLessEqual(fitted.worst_boundary, max(fitted.boundaries.values()) + 1e-9)
+        self.assertLessEqual(len(fitted.boundaries), 2 * len(grid.BOUNDARIES))
+        self.assertLess(fitted.worst_boundary, 0.25)
+
+    def test_the_worst_boundary_is_a_distance_and_not_a_direction(self) -> None:
+        # A grid whose boundaries all sit to one side is as far off as one split either side of it.
+        findings = grid.Fit(quad=TRUE, correlation=0.9, before=0.4,
+                            boundaries={(True, 1): -0.3, (True, 2): 0.1})
+
+        self.assertAlmostEqual(0.3, findings.worst_boundary)
+
+
+class WhatCountsAsSettled(unittest.TestCase):
+    """A boundary the photograph cannot settle is dropped, not reported and not fitted on."""
+
+    def readings(self, **overrides) -> dict[tuple[bool, int], grid.Boundary]:
+        found = {}
+        for vertical in (True, False):
+            for index in grid.BOUNDARIES:
+                found[(vertical, index)] = grid.Boundary(
+                    score=overrides.get("score", 0.4), offset=overrides.get("offset", 0.02),
+                    tilt=overrides.get("tilt", 0.05))
+        return found
+
+    def test_a_weak_boundary_is_dropped(self) -> None:
+        found = self.readings()
+        found[(True, 4)] = grid.Boundary(score=0.05, offset=0.02, tilt=0.05)
+
+        settled = grid.settled(found)
+
+        self.assertNotIn((True, 4), settled)
+        self.assertEqual(13, len(settled))
+
+    def test_a_reading_that_leans_away_from_its_neighbours_is_dropped(self) -> None:
+        # A frame still slightly rotated leans every boundary of a direction together; one that
+        # leans by itself has run off along a rank of pieces.
+        found = self.readings(tilt=0.9)
+        found[(False, 3)] = grid.Boundary(score=0.4, offset=0.02, tilt=-1.4)
+
+        settled = grid.settled(found)
+
+        self.assertNotIn((False, 3), settled)
+        self.assertIn((False, 2), settled, "the lean the frame has is kept")
+
+    def test_each_direction_is_judged_against_its_own_lean(self) -> None:
+        found = {}
+        for index in grid.BOUNDARIES:
+            found[(True, index)] = grid.Boundary(score=0.4, offset=0.0, tilt=0.9)
+            found[(False, index)] = grid.Boundary(score=0.4, offset=0.0, tilt=-0.9)
+
+        self.assertEqual(14, len(grid.settled(found)),
+                         "two directions leaning apart is the frame, not a bad reading")
+
+
+class TheLattice(unittest.TestCase):
+    def test_boundaries_that_are_already_right_cross_at_the_lattice(self) -> None:
+        straight = {index: grid.Boundary(0.4, 0.0, 0.0) for index in grid.BOUNDARIES}
+
+        pairs = grid.intersections(straight, straight)
+
+        self.assertEqual(len(grid.BOUNDARIES) ** 2, len(pairs))
+        for (u, v), (x, y) in pairs:
+            self.assertAlmostEqual(u, x, places=9)
+            self.assertAlmostEqual(v, y, places=9)
+
+    def test_a_homography_is_recovered_from_its_own_lattice(self) -> None:
+        pairs = [((u, v), grid.project(grid.coefficients(TRUE), u, v))
+                 for u in (i / grid.FILES for i in grid.BOUNDARIES)
+                 for v in (j / grid.RANKS for j in grid.BOUNDARIES)]
+
+        recovered = grid.homography_through(pairs)
+
+        for corner, (u, v) in zip(TRUE, ((0, 0), (1, 0), (1, 1), (0, 1)), strict=True):
+            x, y = grid.project(recovered, u, v)
+            self.assertAlmostEqual(corner[0], x, places=6)
+            self.assertAlmostEqual(corner[1], y, places=6)
+
+    def test_one_wild_boundary_does_not_bend_the_homography(self) -> None:
+        homography = grid.coefficients(TRUE)
+        pairs = [((u, v), grid.project(homography, u, v))
+                 for u in (i / grid.FILES for i in grid.BOUNDARIES)
+                 for v in (j / grid.RANKS for j in grid.BOUNDARIES)]
+        # One boundary found half a square from where it belongs, as a rank of pieces makes it.
+        pairs = [((u, v), (x, y + (0.06 if j == 2 else 0.0)))
+                 for j, ((u, v), (x, y)) in enumerate(pairs)]
+
+        recovered = grid.robust_homography(pairs)
+
+        for corner, (u, v) in zip(TRUE, ((0, 0), (1, 0), (1, 1), (0, 1)), strict=True):
+            x, y = grid.project(recovered, u, v)
+            self.assertAlmostEqual(corner[0], x, places=3)
+            self.assertAlmostEqual(corner[1], y, places=3)
+
+
+@unittest.skipUnless(HAVE_PILLOW, "Pillow is needed to read a photograph")
+class ThePhotographBackedView(unittest.TestCase):
+    def test_the_canvas_shows_the_playing_surface_its_corners_bound(self) -> None:
+        # Pillow maps a canvas pixel to a photograph pixel, so the coefficient list has to put the
+        # canvas's own corners on the photograph's: get this wrong and every luma the fitting
+        # reads is a photograph of somewhere else.
+        canvas, margin = 100, 0.10
+        coefficients = perspective((1000, 800), TRUE, canvas, margin)
+
+        def canvas_to_photograph(x: float, y: float) -> tuple[float, float]:
+            a, b, c, d, e, f, g, h = coefficients
+            zero = g * x + h * y + 1.0
+            return ((a * x + b * y + c) / zero, (d * x + e * y + f) / zero)
+
+        scale = (1.0 + 2 * margin) / canvas
+        for corner, (u, v) in zip(TRUE, ((0, 0), (1, 0), (1, 1), (0, 1)), strict=True):
+            x, y = canvas_to_photograph((u + margin) / scale, (v + margin) / scale)
+            self.assertAlmostEqual(corner[0] * 1000, x, places=4)
+            self.assertAlmostEqual(corner[1] * 800, y, places=4)
 
 
 if __name__ == "__main__":

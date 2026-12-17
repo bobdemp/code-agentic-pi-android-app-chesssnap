@@ -84,9 +84,10 @@ def readings_to_coco(readings: dict, record: dict, classes: tuple[str, ...]) -> 
     return {
         "info": {
             "description": "The owner's held-out photographs and their twelve-class boxes (issue #65)",
-            "convention": "A box is the square the piece stands on, mapped through the playing "
-                          "surface's four corners: the annotation says which square holds which "
-                          "piece, which is the question the owner's bar asks",
+            "convention": "A box is the square the piece stands on — that square's own four "
+                          "corners, mapped through the playing surface's four corners, as the "
+                          "upright rectangle they sit in — so the annotation says which square "
+                          "holds which piece, which is the question the owner's bar asks",
             "readings": "tools/detector-corpus/held-out-readings.json",
         },
         "licenses": [],
@@ -101,32 +102,37 @@ def _quad(quad: object, board_id: str) -> dict[str, list[float]]:
     """The readings' four corners, refused when they are not four points inside the photograph.
 
     Written out as lists, as JSON has them: the annotation this makes is committed, so reading it
-    back has to give what it wrote.
+    back has to give what it wrote. `CornerError` is already a `CorpusError`: the refusal says
+    which corner of which board is wrong, and carries on out.
     """
-    try:
-        corners = grid.quad_from_record(quad, f"{board_id}: the readings")
-    except grid.CornerError as refusal:
-        raise CorpusError(str(refusal)) from refusal
+    corners = grid.quad_from_record(quad, f"{board_id}: the readings")
     return {key: [x, y] for key, (x, y) in zip(grid.CORNERS, corners, strict=True)}
 
 
 def square_box(quad: dict[str, tuple[float, float]], square: str, width: int,
                height: int) -> list[float]:
-    """The square's box in pixels: its corners of the playing surface, mapped through the quad."""
+    """The square's box in pixels: the upright rectangle its four projected corners sit in.
+
+    All four corners, not the two on the diagonal: the grid follows the board's own square lines,
+    so on a photograph taken at an angle a square is a quadrilateral the upright rectangle of its
+    diagonal cuts the corners off — a quarter of the square on the steepest board, and the piece
+    with it.
+    """
     file_index = FILES.index(square[0])
     rank_index = int(square[1]) - 1
     if not 0 <= rank_index <= 7:
         raise CorpusError(f"{square}: not a square of the board")
     homography = _homography(quad)
-    left, top = grid.project(homography, file_index / 8, 1 - (rank_index + 1) / 8)
-    right, bottom = grid.project(homography, (file_index + 1) / 8, 1 - rank_index / 8)
-    return [round(min(left, right) * width, 2), round(min(top, bottom) * height, 2),
-            round(abs(right - left) * width, 2), round(abs(bottom - top) * height, 2)]
+    near, far = file_index / 8, (file_index + 1) / 8
+    top, bottom = 1 - (rank_index + 1) / 8, 1 - rank_index / 8
+    corners = [grid.project(homography, u, v)
+               for u in (near, far) for v in (top, bottom)]
+    xs = [x for x, _ in corners]
+    ys = [y for _, y in corners]
+    return [round(min(xs) * width, 2), round(min(ys) * height, 2),
+            round((max(xs) - min(xs)) * width, 2), round((max(ys) - min(ys)) * height, 2)]
 
 
 def _homography(quad: dict[str, tuple[float, float]]) -> tuple[float, ...]:
     """The homography taking the playing surface's (u, v) to the photograph's fractions."""
-    try:
-        return grid.coefficients([quad[key] for key in grid.CORNERS])
-    except grid.CornerError as refusal:
-        raise CorpusError("the readings' four corners do not bound a quadrilateral") from refusal
+    return grid.coefficients([quad[key] for key in grid.CORNERS])

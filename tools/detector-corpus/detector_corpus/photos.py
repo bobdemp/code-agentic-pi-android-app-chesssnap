@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from .grid import FILES, View, coefficients
+from .grid import FILES, Quad, View, coefficients
 
 #: Pixels per side of the warped canvas, and how far around the playing surface it reaches, in
 #: board coordinates. Half of the margin is spent where a boundary search can look outside the
@@ -24,16 +24,21 @@ from .grid import FILES, View, coefficients
 SIZE = 640
 MARGIN = 0.10
 
+#: The overlay a person checks a fit from: smaller than the canvas the fitting reads, with a margin
+#: of a square's worth of board around the playing surface.
+OVERLAY_SIZE = 480
+OVERLAY_MARGIN = 0.08
+
 
 class PhotoView(View):
     """One photograph, warped through a candidate quad, read in the board's own coordinates."""
 
-    def __init__(self, image: Image.Image, quad, size: int = SIZE, margin: float = MARGIN) -> None:
-        self.size = size
-        self.margin = margin
-        self.pixels_per_board = size / (1.0 + 2 * margin)
-        warped = image.transform((size, size), Image.PERSPECTIVE,
-                                 perspective(image.size, quad, size, margin), Image.BILINEAR)
+    def __init__(self, image: Image.Image, quad: Quad) -> None:
+        self.size = SIZE
+        self.margin = MARGIN
+        self.pixels_per_board = SIZE / (1.0 + 2 * MARGIN)
+        warped = image.transform((SIZE, SIZE), Image.PERSPECTIVE,
+                                 perspective(image.size, quad, SIZE, MARGIN), Image.BILINEAR)
         self.pixels = warped.load()
 
     def luma(self, u: float, v: float) -> float:
@@ -57,7 +62,7 @@ class PhotoView(View):
         return (top * (1.0 - ty) + bottom * ty) / 3.0
 
 
-def perspective(size: tuple[int, int], quad, canvas: int, margin: float) -> list[float]:
+def perspective(size: tuple[int, int], quad: Quad, canvas: int, margin: float) -> list[float]:
     """Pillow's eight perspective coefficients for this quad, canvas pixel → photograph pixel.
 
     Pillow maps an output pixel (X, Y) to an input pixel through `(aX + bY + c)/(gX + hY + 1)` and
@@ -75,13 +80,13 @@ def perspective(size: tuple[int, int], quad, canvas: int, margin: float) -> list
             g * scale / zero, h * scale / zero]
 
 
-def render_overlay(image: Image.Image, quad, path: Path, canvas: int = 480,
-                   margin: float = 0.08) -> None:
+def render_overlay(image: Image.Image, quad: Quad, path: Path) -> None:
     """Write the photograph rectified through this quad, with the eight squares drawn on.
 
     The picture a person checks the fit from: on a corner that follows the squares, the grid lines
     land on the boundaries between light and dark, and the playing surface fills the red outline.
     """
+    canvas, margin = OVERLAY_SIZE, OVERLAY_MARGIN
     flat = image.transform((canvas, canvas), Image.PERSPECTIVE,
                            perspective(image.size, quad, canvas, margin), Image.BILINEAR)
     painter = ImageDraw.Draw(flat)

@@ -91,7 +91,7 @@
    "grid": {
     "correlation": 0.837,
     "correlation_before_fitting": 0.806,
-    "worst_boundary": 0.071
+    "worst_boundary": 0.074
    },
    "squares": {
     "h1": "black-rook",
@@ -132,20 +132,20 @@
    "id": "owner-board-04",
    "quad": {
     "tl": [
-     0.2198,
-     0.2426
+     0.2264,
+     0.2392
     ],
     "tr": [
      0.788,
-     0.237
+     0.2366
     ],
     "br": [
-     0.8892,
-     0.8672
+     0.8883,
+     0.8641
     ],
     "bl": [
-     0.1248,
-     0.8607
+     0.1288,
+     0.8451
     ]
    },
    "recogniser": {
@@ -186,9 +186,9 @@
    },
    "seed_note": "the board is photographed at 45 degrees; the Recogniser's outline is a rectangle covering the middle of the playing surface, its far rank two squares off, so the fit had no boundary within reach of it. These corners were read off the photograph — the printed border's inner corner at each end of the playing surface — and the fit refined them.",
    "grid": {
-    "correlation": 0.721,
+    "correlation": 0.72,
     "correlation_before_fitting": 0.214,
-    "worst_boundary": 0.082
+    "worst_boundary": 0.087
    },
    "squares": {
     "a8": "black-rook",
@@ -229,20 +229,20 @@
    "id": "owner-board-05",
    "quad": {
     "tl": [
-     0.2025,
-     0.1524
+     0.2021,
+     0.1526
     ],
     "tr": [
-     0.7839,
-     0.1433
+     0.786,
+     0.1407
     ],
     "br": [
-     0.8538,
-     0.8229
+     0.8535,
+     0.8226
     ],
     "bl": [
-     0.1383,
-     0.8152
+     0.1401,
+     0.8142
     ]
    },
    "recogniser": {
@@ -264,9 +264,9 @@
     ]
    },
    "grid": {
-    "correlation": 0.948,
+    "correlation": 0.947,
     "correlation_before_fitting": 0.657,
-    "worst_boundary": 0.079
+    "worst_boundary": 0.087
    },
    "squares": {
     "h7": "black-pawn",
@@ -280,20 +280,20 @@
    "id": "owner-board-06",
    "quad": {
     "tl": [
-     0.1719,
-     0.1397
+     0.1644,
+     0.1353
     ],
     "tr": [
-     0.8319,
-     0.1314
+     0.833,
+     0.1333
     ],
     "br": [
-     0.8656,
-     0.8288
+     0.8642,
+     0.8245
     ],
     "bl": [
-     0.1172,
-     0.8024
+     0.1126,
+     0.8042
     ]
    },
    "recogniser": {
@@ -315,9 +315,9 @@
     ]
    },
    "grid": {
-    "correlation": 0.913,
+    "correlation": 0.914,
     "correlation_before_fitting": 0.762,
-    "worst_boundary": 0.069
+    "worst_boundary": 0.065
    },
    "squares": {
     "h7": "black-pawn",
@@ -371,7 +371,7 @@
    "grid": {
     "correlation": 0.898,
     "correlation_before_fitting": 0.806,
-    "worst_boundary": 0.063
+    "worst_boundary": 0.068
    },
    "squares": {
     "h7": "black-pawn",
@@ -487,7 +487,7 @@
    "grid": {
     "correlation": 0.888,
     "correlation_before_fitting": 0.888,
-    "worst_boundary": 0.054
+    "worst_boundary": 0.062
    },
    "squares": {
     "g8": "black-king",
@@ -607,7 +607,7 @@
    "grid": {
     "correlation": 0.815,
     "correlation_before_fitting": 0.815,
-    "worst_boundary": 0.062
+    "worst_boundary": 0.063
    },
    "squares": {
     "a8": "black-rook",
@@ -835,20 +835,20 @@
    "id": "owner-board-15",
    "quad": {
     "tl": [
-     0.2149,
-     0.2016
+     0.2092,
+     0.1968
     ],
     "tr": [
-     0.7684,
-     0.1865
+     0.778,
+     0.1877
     ],
     "br": [
-     0.8617,
-     0.8316
+     0.8576,
+     0.8288
     ],
     "bl": [
-     0.1126,
-     0.8641
+     0.1146,
+     0.8566
     ]
    },
    "recogniser": {
@@ -870,9 +870,9 @@
     ]
    },
    "grid": {
-    "correlation": 0.79,
+    "correlation": 0.788,
     "correlation_before_fitting": 0.368,
-    "worst_boundary": 0.088
+    "worst_boundary": 0.059
    },
    "squares": {
     "a8": "black-rook",
@@ -944,7 +944,7 @@
    "grid": {
     "correlation": 0.802,
     "correlation_before_fitting": 0.616,
-    "worst_boundary": 0.051
+    "worst_boundary": 0.056
    },
    "squares": {
     "a8": "black-rook",
@@ -1114,20 +1114,20 @@
    "id": "owner-board-19",
    "quad": {
     "tl": [
-     0.2189,
-     0.1922
+     0.2254,
+     0.1967
     ],
     "tr": [
-     0.7393,
-     0.198
+     0.7398,
+     0.1948
     ],
     "br": [
-     0.8026,
-     0.8225
+     0.8078,
+     0.8304
     ],
     "bl": [
-     0.1489,
-     0.8407
+     0.1593,
+     0.832
     ]
    },
    "recogniser": {
@@ -1149,9 +1149,9 @@
     ]
    },
    "grid": {
-    "correlation": 0.902,
+    "correlation": 0.896,
     "correlation_before_fitting": 0.645,
-    "worst_boundary": 0.053
+    "worst_boundary": 0.118
    },
    "squares": {
     "c7": "black-pawn",
@@ -1213,38 +1213,38 @@
     "worst_boundary": 0.114
    },
    "squares": {
-    "a8": "black-rook",
-    "c8": "black-bishop",
-    "d8": "black-rook",
-    "e8": "black-king",
-    "f8": "black-bishop",
-    "h8": "black-rook",
-    "a7": "black-pawn",
-    "b7": "black-pawn",
-    "c7": "black-pawn",
-    "f7": "black-pawn",
-    "g7": "black-pawn",
-    "h7": "black-pawn",
-    "c6": "black-knight",
-    "e6": "black-pawn",
-    "f6": "black-knight",
-    "d5": "black-pawn",
-    "d4": "white-pawn",
-    "c3": "white-pawn",
-    "d3": "white-bishop",
-    "e3": "white-pawn",
-    "a2": "white-pawn",
-    "b2": "white-pawn",
-    "d2": "white-knight",
-    "f2": "white-pawn",
-    "g2": "white-pawn",
-    "h2": "white-pawn",
     "a1": "white-rook",
+    "a2": "white-pawn",
+    "a7": "black-pawn",
+    "a8": "black-rook",
+    "b2": "white-pawn",
+    "b7": "black-pawn",
     "c1": "white-bishop",
+    "c3": "white-pawn",
+    "c6": "black-knight",
+    "c7": "black-pawn",
+    "c8": "black-bishop",
     "d1": "white-queen",
+    "d2": "white-knight",
+    "d3": "white-bishop",
+    "d4": "white-pawn",
+    "d5": "black-pawn",
+    "d8": "black-queen",
     "e1": "white-king",
+    "e3": "white-pawn",
+    "e6": "black-pawn",
+    "e8": "black-king",
+    "f2": "white-pawn",
+    "f6": "black-knight",
+    "f7": "black-pawn",
+    "f8": "black-bishop",
     "g1": "white-knight",
-    "h1": "white-rook"
+    "g2": "white-pawn",
+    "g7": "black-pawn",
+    "h1": "white-rook",
+    "h2": "white-pawn",
+    "h7": "black-pawn",
+    "h8": "black-rook"
    }
   },
   {
@@ -1288,7 +1288,7 @@
    "grid": {
     "correlation": 0.837,
     "correlation_before_fitting": 0.837,
-    "worst_boundary": 0.059
+    "worst_boundary": 0.088
    },
    "squares": {
     "a8": "black-rook",
