@@ -53,3 +53,31 @@
  Cost                                                                                                                                                                                                                 
  Total: $0.409                                                                                                                                                                                                        
  Cache Re-billed: $0.017 (661,783 tokens, 4 misses)  
+
+ Session exported to: issue_65_p2.html                                                                                                                                                                                
+
+ Session Info                                                                                                                                                                                                         
+                                                                                                                                                                                                                      
+ File: /home/smith/.pi/agent/sessions/--home-smith-IT-GitHub-code-agentic-pi-android-app-chesssnap--/2026-12-17T12-11-02-162Z_01a283e9-b892-7215-898a-559c6d737088.jsonl                                              
+ ID: 01a283e9-b892-7215-898a-559c6d737088                                                                                                                                                                             
+                                                                                                                                                                                                                      
+ Messages                                                                                                                                                                                                             
+ Total: 659                                                                                                                                                                                                           
+ User: 6                                                                                                                                                                                                              
+ Assistant: 325                                                                                                                                                                                                       
+ Tools: 327 calls, 327 results                                                                                                                                                                                        
+                                                                                                                                                                                                                      
+ Tokens                                                                                                                                                                                                               
+ Input: 68,200,845                                                                                                                                                                                                    
+   Cached: 67,939,328 (99.6%)                                                                                                                                                                                         
+   Uncached: 261,517                                                                                                                                                                                                  
+ Output: 226,882                                                                                                                                                                                                      
+ Total: 68,427,727                                                                                                                                                                                                    
+                                                                                                                                                                                                                      
+ Cache Warming                                                                                                                                                                                                        
+ Mode: idle                                                                                                                                                                                                           
+ Status: Inactive (cache lifetime unavailable)                                                                                                                                                                        
+                                                                                                                                                                                                                      
+ Cost                                                                                                                                                                                                                 
+ Total: $0.421                                                                                                                                                                                                        
+ Cache Re-billed: $0.000 (5,810 tokens, 3 misses)
