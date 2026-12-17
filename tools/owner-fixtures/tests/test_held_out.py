@@ -177,6 +177,15 @@ class TheCommittedDraft(unittest.TestCase):
         self.assertEqual(bool(unconfirmed), "confirm" in awaited,
                          "the draft's piece sets and its awaited facts disagree about the owner")
 
+        # The owner has said in words that the pieces and the board are wooden, so the piece set is
+        # confirmed and its confirmation is the one thing the set no longer awaits; the FENs and the
+        # lichess screenshots still are.
+        self.assertEqual([], unconfirmed)
+        self.assertNotIn("piece set", awaited.replace("the piece set the owner uses on lichess", ""),
+                         "the draft still awaits a piece set the owner has confirmed")
+        self.assertIn("approval", awaited)
+        self.assertIn("lichess", awaited)
+
     def test_the_committed_permission_is_the_file_it_quotes(self) -> None:
         repo_root = TOOL.parents[1]
         draft = held_out.load(TOOL, repo_root)
@@ -288,6 +297,26 @@ class Refusals(unittest.TestCase):
         with self.assertRaises(DraftError) as raised:
             self.draft.check()
         self.assertIn("awaits ['provenance.permission', 'fen', 'label']", str(raised.exception))
+
+    def test_a_confirmed_piece_set_must_record_who_confirmed_it_and_in_what_words(self) -> None:
+        self.draft.draft["piece_sets"]["pics-set"]["confirmed_by_owner"] = True
+
+        with self.assertRaises(DraftError) as raised:
+            self.draft.check()
+        self.assertIn("records no confirmation", str(raised.exception))
+
+        self.draft.draft["piece_sets"]["pics-set"]["confirmation"] = {
+            "by": "the owner", "on": "2026-12-17", "via": "a test",
+            "words": "yes, that is the set", "covers": "every board here",
+        }
+        self.draft.awaited[:] = ["the owner's approval of the FENs"]
+        self.draft.write_manifest()
+        self.draft.check()
+
+        del self.draft.draft["piece_sets"]["pics-set"]["confirmation"]["words"]
+        with self.assertRaises(DraftError) as raised:
+            self.draft.check()
+        self.assertIn("does not record words", str(raised.exception))
 
     def test_a_piece_sets_reference_photographs_are_pinned(self) -> None:
         photograph = self.draft.directory / "shapes.jpg"

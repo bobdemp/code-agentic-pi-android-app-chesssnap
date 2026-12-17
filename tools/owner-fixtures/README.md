@@ -31,9 +31,10 @@ photographed boards is recorded in the draft with twelve reference photographs o
 ([`piece-set/`](piece-set/), each piece from above and from the side, named by the owner): pawn is the
 small ball, rook the squat flat-topped piece, knight the horse head, bishop the slim mitre, **king the wide
 flat crown and queen the smooth ball finial**. The owner's own names are what settle the tall three — from
-above they are close enough in silhouette that a labeller needs the reference beside them. The
-draft waits on the owner confirming it, and the set
-the owner uses on lichess is not recorded yet.
+above they are close enough in silhouette that a labeller needs the reference beside them. The owner
+has confirmed it in words — "yes the pieces and board are wooden" — which the draft records in the set's
+`confirmation`: who said it, when, through which issue, and the words themselves, because a confirmation
+nobody can quote is a confirmation nobody gave. The set the owner uses on lichess is not recorded yet.
 
 The owner's photograph is read inside the outline recorded with it, because the Recogniser's automatic
 outline on that photo is **Unreadable Board** ([ADR-0016](../../app/docs/adr/0016-the-outline-is-trusted-or-the-board-is-unreadable.md)).
@@ -44,9 +45,13 @@ approval as awaited rather than claiming it.
 **Still awaited from the owner** (`still_awaited`, the same list in the manifest and in the draft — the
 check refuses the two disagreeing):
 
-- The owner's confirmation that these boards use the wooden set the draft records.
 - The owner's approval of every expected FEN we label for them.
 - 2–3 screenshots from the lichess app, with the piece set the owner uses on lichess.
+
+The owner's confirmation of the piece set is no longer on that list: they gave it, and the draft's
+`piece_sets` says so. A draft whose piece set is confirmed records the confirmation, and one whose set is
+not says in `still_awaited` that the confirmation is owed — whichever way the owner answers, the two
+records agree (`held_out.py` refuses the disagreement).
 
 A drawn board is not a lichess screenshot and is not put in this set to make a count: the app's own
 drawn Digital boards stay in the report as drawn boards, and lichess's artwork is not ours to commit

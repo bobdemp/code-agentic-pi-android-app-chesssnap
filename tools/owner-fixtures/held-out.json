@@ -40,8 +40,15 @@
       "supplied_by": "the owner",
       "supplied_via": "the photographs committed in my_example_pics/ (issue #65)",
       "recorded_in": "the photographs themselves: this set has no sprite files, so no bytes are pinned",
-      "confirmed_by_owner": false,
-      "note": "The twelve pieces, each photographed from above and from the side and named by the owner: pawn is the small ball, rook the squat flat-topped piece, knight the horse head, bishop the slim mitre, king the wide flat crown and queen the smooth ball finial. The tall three are close in silhouette from above, which is why the reference photographs are recorded with the set: a labeller works from them rather than from the shapes alone. The owner has not yet said in words which set these boards use, so this records what the photographs show and waits on their confirmation.",
+      "confirmed_by_owner": true,
+      "confirmation": {
+        "by": "the owner",
+        "on": "2026-12-17",
+        "via": "issue #65, in the Session that fitted the boxes",
+        "words": "Yes the pieces and board are wooden",
+        "covers": "every one of the twenty boards in this draft: the folding wooden board and its turned wooden pieces recorded here, and not another set"
+      },
+      "note": "The twelve pieces, each photographed from above and from the side and named by the owner: pawn is the small ball, rook the squat flat-topped piece, knight the horse head, bishop the slim mitre, king the wide flat crown and queen the smooth ball finial. The tall three are close in silhouette from above, which is why the reference photographs are recorded with the set: a labeller works from them rather than from the shapes alone. The owner has since said in words that the pieces and the board are wooden, which is the confirmation recorded beside this note.",
       "reference": [
         {
           "what": "the black bishop, from above, as the reader sees it",
@@ -200,7 +207,6 @@
     ]
   },
   "still_awaited": [
-    "the owner's confirmation of the piece set each of their own boards uses",
     "the owner's approval of every expected FEN we label for them",
     "2-3 screenshots from the lichess app, with the piece set the owner uses on lichess"
   ],

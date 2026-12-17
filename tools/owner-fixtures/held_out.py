@@ -123,6 +123,7 @@ def check(draft: dict, tools: Path, repo_root: Path) -> None:
             require(str(piece_set.get(field, "")).strip(), f"piece set {key} does not record {field}")
         require(isinstance(piece_set.get("confirmed_by_owner"), bool),
                 f"piece set {key} does not record whether the owner has confirmed it")
+        _check_confirmation(key, piece_set.get("confirmation"), piece_set["confirmed_by_owner"])
         _check_reference(key, piece_set.get("reference"), repo_root)
 
     _check_annotation(draft["annotation"], repo_root)
@@ -254,6 +255,22 @@ def _check_annotation(annotation: dict, repo_root: Path) -> None:
                 "the annotation is done but names no file holding the boxes")
         require((repo_root / str(evidence)).is_file(),
                 f"the annotation's evidence {evidence} is not a file")
+
+
+def _check_confirmation(key: str, confirmation: object, confirmed: bool) -> None:
+    """A piece set the owner has confirmed says who confirmed it, when, and in what words.
+
+    The rule the permission is held to: a confirmation nobody can quote is a confirmation nobody
+    gave. Unconfirmed is a state of its own — it is what `still_awaited` is for — so this says
+    nothing about a set the owner has not confirmed.
+    """
+    if not confirmed:
+        return
+    require(isinstance(confirmation, dict),
+            f"piece set {key} is confirmed and records no confirmation")
+    for field in ("by", "on", "via", "words", "covers"):
+        require(str(confirmation.get(field, "")).strip(),
+                f"piece set {key}'s confirmation does not record {field}")
 
 
 def _check_reference(key: str, reference: object, repo_root: Path) -> None:
