@@ -81,3 +81,31 @@
  Cost                                                                                                                                                                                                                 
  Total: $0.421                                                                                                                                                                                                        
  Cache Re-billed: $0.000 (5,810 tokens, 3 misses)
+
+  Session exported to: prep_issue-66.html
+
+ Session Info
+
+ File: /home/rob/.pi/agent/sessions/--home-rob-Rob-IT-GitHub-code-agentic-pi-android-app-chesssnap--/2026-12-17T15-30-26-242Z_01a284a0-4741-77f5-8215-955f0e6e3cdb.jsonl
+ ID: 01a284a0-4741-77f5-8215-955f0e6e3cdb
+
+ Messages
+ Total: 174
+ User: 4
+ Assistant: 78
+ Tools: 91 calls, 91 results
+
+ Tokens
+ Input: 5,868,419
+   Cached: 5,552,640 (94.6%)
+   Uncached: 315,779
+ Output: 34,276
+ Total: 5,902,695
+
+ Cache Warming
+ Mode: idle
+ Status: Inactive (cache lifetime unavailable)
+
+ Cost
+ Total: $0.063
+ Cache Re-billed: $0.005 (194,633 tokens, 13 misses)
