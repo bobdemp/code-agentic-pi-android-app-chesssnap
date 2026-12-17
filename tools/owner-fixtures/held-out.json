@@ -41,27 +41,132 @@
       "supplied_via": "the photographs committed in my_example_pics/ (issue #65)",
       "recorded_in": "the photographs themselves: this set has no sprite files, so no bytes are pinned",
       "confirmed_by_owner": false,
-      "note": "The six shapes, read from the starting position where the queen stands on her own colour (d1 is a light square): pawn is the small ball, rook the squat flat-topped piece, knight the horse head, bishop the slim mitre, queen the wide dished crown and king the taller smooth ball finial. Bishop, queen and king are close in silhouette from above, which is why the reference photographs are recorded with the set. The owner has not yet said in words which set these boards use, so this records what the photographs show and waits on their confirmation.",
+      "note": "The twelve pieces, each photographed from above and from the side and named by the owner: pawn is the small ball, rook the squat flat-topped piece, knight the horse head, bishop the slim mitre, king the wide flat crown and queen the smooth ball finial. The tall three are close in silhouette from above, which is why the reference photographs are recorded with the set: a labeller works from them rather than from the shapes alone. The owner has not yet said in words which set these boards use, so this records what the photographs show and waits on their confirmation.",
       "reference": [
         {
-          "what": "one of each shape in both colours, seen from above as the reader sees them",
-          "file": "tools/owner-fixtures/piece-set/pieces-above.jpg",
-          "sha256": "db797e85fa8e839b63616b0d140778e649949783af0997c086973c4427f13b9f",
-          "pixels": {
-            "width": 2033,
-            "height": 1699
-          }
+          "what": "the black bishop, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/black_bishop_above.jpg",
+          "sha256": "a12b92b685a33b75cf37ec72d3c21c0f6e2d5177a0bb3cdc7491362f6ddd6f06"
         },
         {
-          "what": "the same six shapes from the side, where the finials are told apart",
-          "file": "tools/owner-fixtures/piece-set/pieces-side.jpg",
-          "sha256": "58d38897b919c8207e746cc508e75393a5c52d810572f4b36cd1bbe4b6b92771",
-          "pixels": {
-            "width": 2117,
-            "height": 1801
-          }
+          "what": "the black bishop, from the side",
+          "file": "tools/owner-fixtures/piece-set/black_bishop_side.jpg",
+          "sha256": "650411c5f70f03de3d8c26053060c7b3a7f8999e1bb62baeb69b0161b1cadbb8"
+        },
+        {
+          "what": "the black knight, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/black_horse_above.jpg",
+          "sha256": "5ced0ba3035822567fc63a61aa3f748e7674b771dc3be078269df58bb08e94d6"
+        },
+        {
+          "what": "the black knight, from the side",
+          "file": "tools/owner-fixtures/piece-set/black_horse_side.jpg",
+          "sha256": "5b52ce4b5a7a49b776141bda495c7b920da04bbcce9f9e28c51cf547c8212229"
+        },
+        {
+          "what": "the black king, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/black_king_above.jpg",
+          "sha256": "0e920eb010885d950395f391d96f86930f842be69bf527eb8a09df9a00daaf44"
+        },
+        {
+          "what": "the black king, from the side",
+          "file": "tools/owner-fixtures/piece-set/black_king_side.jpg",
+          "sha256": "113214988ba10cc14480e29eb6805a0d9fb8a88d754b4671bfcae5c9565e3f4f"
+        },
+        {
+          "what": "the black pawn, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/black_pawn_above.jpg",
+          "sha256": "5d213c11b4799fef5def99d52d354721b22323518cbd7dcf7798bb5e1caddfb2"
+        },
+        {
+          "what": "the black pawn, from the side",
+          "file": "tools/owner-fixtures/piece-set/black_pawn_side..jpg",
+          "sha256": "3117c7fd74666544752522216b0ed019ae7758eb64aa7a378de2aefa25b3d776"
+        },
+        {
+          "what": "the black queen, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/black_queen_above.jpg",
+          "sha256": "5f058259ef320660a2ab0697d6cbd276768d15b0d51042bdaf0d2ae3bfc60641"
+        },
+        {
+          "what": "the black queen, from the side",
+          "file": "tools/owner-fixtures/piece-set/black_queen_side.jpg",
+          "sha256": "2646588313a8804c3d6d43055263c9b444bf445b6e4a51f951c880cdb4fcdcd0"
+        },
+        {
+          "what": "the black rook, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/black_rook_above.jpg",
+          "sha256": "1c5d2af38280787229482c14b651d710c94c3f0a904e5c2f9ac35dde1b18257c"
+        },
+        {
+          "what": "the black rook, from the side",
+          "file": "tools/owner-fixtures/piece-set/black_rook_side.jpg",
+          "sha256": "8c834e5b3127f4ee02a0f54040ee4aa24a4af64cc1f135b9543fad147174c903"
+        },
+        {
+          "what": "the white bishop, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/white_bishop_above.jpg",
+          "sha256": "3c9c76e61783632f4b7df5e432621b7403194b9512acc7d96f03edd0dba3aa86"
+        },
+        {
+          "what": "the white bishop, from the side",
+          "file": "tools/owner-fixtures/piece-set/white_bishop_side.jpg",
+          "sha256": "aba5b6dc8fb9b8fff36e24af4a10567d2901ff6d2010575fa053ae54da7fe894"
+        },
+        {
+          "what": "the white knight, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/white_horse_above.jpg",
+          "sha256": "1eafff62a56852cb1c503cd58aa1a58c6285404ff8dec677a4b75b700971c7d9"
+        },
+        {
+          "what": "the white knight, from the side",
+          "file": "tools/owner-fixtures/piece-set/white_horse_side.jpg",
+          "sha256": "9b782931634418117c44c7dc2bf114f32ab2c71d419f30b27bf216d63c2b5f41"
+        },
+        {
+          "what": "the white king, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/white_king_above.jpg",
+          "sha256": "e6c3b488c6b43aa74544d45cffcd73ea4878841f5fe409d344efa7918c51f340"
+        },
+        {
+          "what": "the white king, from the side",
+          "file": "tools/owner-fixtures/piece-set/white_king_side.jpg",
+          "sha256": "c6582444d1656d176c64c91815b3c5cd40373a9fc6227bba54b18ded8d9a5a2b"
+        },
+        {
+          "what": "the white pawn, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/white_pawn_above.jpg",
+          "sha256": "a92f5b44c98dc96585ed26d3d6e37b309ced3dcda409f1c07f1b459a73e3cf12"
+        },
+        {
+          "what": "the white pawn, from the side",
+          "file": "tools/owner-fixtures/piece-set/white_pawn_side.jpg",
+          "sha256": "9fc769a990d45d247e45baba1e752c485ea45d7b825b56bc6cd9eb49a6192dac"
+        },
+        {
+          "what": "the white queen, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/white_queen_above.jpg",
+          "sha256": "0aac50d92f0ed6fd283768ae362760b1d7e01b9a1f1f22a6d912f5268399f44a"
+        },
+        {
+          "what": "the white queen, from the side",
+          "file": "tools/owner-fixtures/piece-set/white_queen_side.jpg",
+          "sha256": "10d99ef806ba6dacdc7de2594e906d0d1dac7292fee2600fa7dfd0515df6d553"
+        },
+        {
+          "what": "the white rook, from the side",
+          "file": "tools/owner-fixtures/piece-set/white_rook_side.jpg",
+          "sha256": "f09cdcaf2510c5b3b7fc231bbb0c3eb8cb27c47f8dcb1584dd005d4e2d2463e4"
+        },
+        {
+          "what": "the white rook, from above, as the reader sees it",
+          "file": "tools/owner-fixtures/piece-set/white_root_above.jpg",
+          "sha256": "a385a3d9a6b261bb23c3e76afa60a6b9bbac4242c3800a24de9c82c04426b349"
         }
-      ]
+      ],
+      "boards": {
+        "note": "The same set in place, on the two boards the held-out twenty took: owner-board-03 is shot with White at the top of the photo, owner-board-04 with White at the bottom."
+      }
     }
   },
   "annotation": {
@@ -88,7 +193,7 @@
   "coverage": {
     "observed": "Two boards are the starting position, all thirty-two pieces and every one of the twelve classes; the six sparse endgames carry no knight at all, so knights are measured on the fuller boards. Between them the twenty run from three pieces to thirty-two, from directly above to steeply oblique, and from even light to hard side light.",
     "gaps": [
-      "the wooden set's tall pieces are close in silhouette from above; the piece-set reference photographs fix which is which, and a labeller works from them rather than from the shapes alone",
+      "the twelve piece photographs are the labeller's reference: the tall pieces are close in silhouette from above, and a box says which square a piece stands on rather than how it is drawn",
       "no board in this set is a Digital board: a lichess screenshot is still awaited, so the Digital board's columns are not measured by these twenty"
     ]
   },

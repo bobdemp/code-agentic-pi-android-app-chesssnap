@@ -27,10 +27,11 @@ The piece set recorded alongside the boards is the artwork the owner supplied in
 the app draws a Board with (ADR-0014). Black's six are White's six with the light and the dark ink swapped
 (issue #51, [ADR-0020](../../app/docs/adr/0020-the-pieces-are-one-set-of-shapes-inked-twice.md)), so the
 set is six shapes in two inkings. It is the one piece set the app draws with. The wooden set in the
-photographed boards is recorded in the draft with two reference photographs of its own
-([`piece-set/`](piece-set/), one from above and one from the side): pawn is the small ball, rook the squat
-flat-topped piece, knight the horse head, bishop the slim mitre, queen the wide dished crown and king the
-taller smooth ball finial — read from the starting position, where the queen stands on her own colour. The
+photographed boards is recorded in the draft with twelve reference photographs of its own
+([`piece-set/`](piece-set/), each piece from above and from the side, named by the owner): pawn is the
+small ball, rook the squat flat-topped piece, knight the horse head, bishop the slim mitre, **king the wide
+flat crown and queen the smooth ball finial**. The owner's own names are what settle the tall three — from
+above they are close enough in silhouette that a labeller needs the reference beside them. The
 draft waits on the owner confirming it, and the set
 the owner uses on lichess is not recorded yet.
 
