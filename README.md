@@ -37,6 +37,7 @@ present before it builds, and says so plainly when they are not.
 ./gradlew lint :chess-core:test :app:testDebugUnitTest :tools:licence-notice:test assembleDebug checkLicenceNotice   # exactly what CI runs on a pull request
 scripts/build-local.test.sh   # the local build script's keystore and signature checks, in seconds
 python3 -m unittest discover -s tools/detector-corpus/tests   # the detector corpus tooling's tests, no network
+python3 -m unittest discover -s tools/detector/tests          # the detector's recipe, runbook and evaluation (#66), no network
 python3 -m unittest discover -s tools/owner-fixtures/tests   # the twenty held-out photographs' draft (#65), no network
 ```
 
@@ -216,7 +217,8 @@ the screen itself already takes its place.
 ## Pull-request lane
 
 `.github/workflows/pr.yml` runs lint, the `:chess-core` and `:app` JVM tests, the licence-notice tool's
-tests, the local build script's tests, the detector corpus tooling's tests, the held-out photographs'
+tests, the local build script's tests, the detector corpus tooling's tests, the detector's training
+recipe and evaluation tests ([`tools/detector`](tools/detector/README.md)), the held-out photographs'
 draft tests, `assembleDebug` and the Licence notice check, then uploads the debug APK as an artefact.
 Its check — **PR fast lane / Lint, chess-core tests and debug APK** — is the one branch protection must
 require, so a failure blocks the merge; the name is pinned there even though the job now runs the app's

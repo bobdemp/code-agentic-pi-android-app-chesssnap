@@ -278,13 +278,16 @@ the owner's approval of the positions is still awaited.
 
 ## What this does not do
 
-- It does not train. The recipe, the GPU runbook and the evaluation are issue #66; the run is #67.
+- It does not train. The recipe, the GPU runbook and the evaluation are
+  [`tools/detector`](../detector/README.md) (issue #66); the run is #67.
 - It does not read the positions. The annotation is derived from
   [`held-out-readings.json`](held-out-readings.json) — per board, the playing surface's four corners
   and the piece on every square that holds one — by `annotate_held_out.py`, so a box is the square a
   piece stands on and the same photograph read twice gives the same boxes. Reading the twenty is a
   person's work, done once; a build stages what that reading produced and refuses without it.
-- It does not measure accuracy, tune the threshold or ship a weight. The fixture report measures the
-  exported ONNX file in the same columns as today's classifiers (#66, #68).
+- It does not measure accuracy, tune the threshold or ship a weight.
+  [`tools/detector`](../detector/README.md) tunes the threshold on this corpus's validation split and
+  replays the exported ONNX file through the fixture report in the same columns as today's
+  classifiers (#66, #68).
 - It does not audit provenance. The sources' published licences are taken at their word, and the
   Licence notice names them when the weight ships.

@@ -1,0 +1,244 @@
+"""The training recipe: the corpus's augmentation as RF-DETR reads it, and what a run records.
+
+The seven augmentations are the corpus's own, read from its config so the data and the recipe cannot
+disagree; the train kwargs are the fine-tune's whole; and a run record is refused unless VRAM,
+training time, mAP and the fixture report's own columns are all in it.
+"""
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import support
+from detector.errors import RecipeError
+from detector.recipe import (
+    corpus_augmentation,
+    corpus_classes,
+    model_kwargs,
+    run_record,
+    train_kwargs,
+    validate_export_record,
+)
+
+AUGMENTATION_NAMES = ["light", "contrast", "shadow", "blur", "jpeg", "perspective", "scale"]
+
+
+class TheAugmentationIsTheCorpusConfig(unittest.TestCase):
+    def test_all_seven_augmentations_are_read_from_the_corpus_config(self) -> None:
+        entries = corpus_augmentation(support.CORPUS_CONFIG)
+
+        self.assertEqual(7, len(entries))
+        transforms = [next(iter(entry)) for entry in entries]
+        self.assertEqual(
+            [
+                "RandomBrightnessContrast", "RandomBrightnessContrast", "RandomShadow",
+                "GaussianBlur", "ImageCompression", "Perspective", "RandomScale",
+            ],
+            transforms,
+        )
+        corpus = support.json.loads(support.CORPUS_CONFIG.read_text())["augmentation"]
+        for name, entry in zip(AUGMENTATION_NAMES, entries):
+            transform, params = next(iter(entry.items()))
+            self.assertEqual(corpus[name]["transform"], transform)
+            self.assertEqual(corpus[name]["params"], params)
+            self.assertIn("p", params)
+
+    def test_light_and_contrast_survive_as_two_transforms(self) -> None:
+        entries = corpus_augmentation(support.CORPUS_CONFIG)
+
+        brightness = [entry for entry in entries if "RandomBrightnessContrast" in entry]
+        self.assertEqual(2, len(brightness))
+        self.assertNotEqual(brightness[0]["RandomBrightnessContrast"],
+                            brightness[1]["RandomBrightnessContrast"])
+
+    def test_a_missing_augmentation_is_refused(self) -> None:
+        corpus = support.json.loads(support.CORPUS_CONFIG.read_text())
+        del corpus["augmentation"]["shadow"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = support.write_json(Path(directory) / "config.json", corpus)
+            with self.assertRaises(RecipeError) as raised:
+                corpus_augmentation(path)
+        self.assertIn("shadow", str(raised.exception))
+
+    def test_the_corpus_classes_are_read_from_the_corpus_config(self) -> None:
+        self.assertEqual(support.recipe().classes, corpus_classes(support.CORPUS_CONFIG))
+
+
+class TheTrainKwargsAreTheRecipe(unittest.TestCase):
+    def test_the_recipe_trains_the_twelve_classes_on_the_staged_corpus(self) -> None:
+        recipe = support.recipe()
+
+        kwargs = train_kwargs(recipe, "small", dataset_dir=Path("/staged/corpus"),
+                              augmentation=corpus_augmentation(support.CORPUS_CONFIG))
+
+        self.assertEqual("coco", kwargs["dataset_file"])
+        self.assertEqual("/staged/corpus", kwargs["dataset_dir"])
+        self.assertEqual(recipe.training.epochs, kwargs["epochs"])
+        self.assertEqual(recipe.training.lr, kwargs["lr"])
+        self.assertEqual(512, model_kwargs(recipe, "small")["resolution"])
+        self.assertEqual(list(recipe.classes), kwargs["class_names"])
+        self.assertEqual("albumentations", kwargs["augmentation_backend"])
+        self.assertEqual(7, len(kwargs["aug_config"]))
+        self.assertEqual("off", kwargs["multi_scale"])
+        self.assertEqual(recipe.probe.max_targets_per_image,
+                         kwargs["auto_batch_max_targets_per_image"])
+
+    def test_the_batch_the_probe_settled_on_overrides_the_configs(self) -> None:
+        recipe = support.recipe()
+
+        kwargs = train_kwargs(recipe, "nano", batch_size=3)
+
+        self.assertEqual(3, kwargs["batch_size"])
+        self.assertEqual(384, model_kwargs(recipe, "nano")["resolution"])
+
+    def test_the_model_is_built_with_twelve_classes_and_gradient_checkpointing(self) -> None:
+        recipe = support.recipe()
+
+        kwargs = model_kwargs(recipe, "nano")
+
+        self.assertEqual(12, kwargs["num_classes"])
+        self.assertEqual(384, kwargs["resolution"])
+        self.assertTrue(kwargs["gradient_checkpointing"])
+
+    def test_an_unknown_size_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            model_kwargs(support.recipe(), "large")
+
+        self.assertIn("small", str(raised.exception))
+
+
+def export_record(**overrides) -> dict:
+    recipe = support.recipe()
+    record = {
+        "model": {"name": "small", "resolution": 512},
+        "classes": list(recipe.classes),
+        "background_slot": 12,
+        "fp32": {"file": "detector-small.onnx", "sha256": "a" * 64, "bytes": 100},
+        "int8": {"file": "detector-small_int8.onnx", "sha256": "b" * 64, "bytes": 30_000_000},
+        "quantization": "int8",
+        "opset": 17,
+        "score_floor": 0.35,
+        "calibrated_on": [
+            {"board": f"owner-board-{index + 1:02d}", "sha256": "c" * 64} for index in range(20)
+        ],
+        "input": {"name": "input", "shape": [1, 3, 512, 512]},
+        "outputs": {"dets": "dets", "labels": "labels"},
+    }
+    record.update(overrides)
+    return record
+
+
+def fixture_rows() -> list[dict]:
+    return [{
+        "board": "01-top-view.jpg",
+        "kind": "photograph",
+        "set": "spike",
+        "squares_right": 64,
+        "pieces_right": 32,
+        "pieces_total": 32,
+        "empty_right": 32,
+        "empty_total": 32,
+        "unclear": 0,
+        "wrong_squares": 0,
+        "exactly_right": True,
+        "millis": 120,
+    }]
+
+
+def run_record_of(**overrides) -> dict:
+    recipe = support.recipe()
+    values = {
+        "size_name": "small",
+        "on_device": "NVIDIA GeForce GTX 1650 Ti",
+        "epochs": 30,
+        "batch_size": 4,
+        "grad_accum_steps": 4,
+        "vram_bytes": 3_545_000_000,
+        "train_seconds": 4200.5,
+        "finished_at": "2026-12-17T00:00:00Z",
+        "validation": {"mAP_50_95": 0.62, "mAP_50": 0.85},
+        "export": export_record(),
+        "fixture_report_path": "build/detector-corpus/fixtures.md",
+        "fixture_rows": fixture_rows(),
+    }
+    values.update(overrides)
+    return run_record(recipe, **values)
+
+
+class WhatARunRecords(unittest.TestCase):
+    def test_a_complete_run_record_states_vram_time_map_and_the_fixture_columns(self) -> None:
+        record = run_record_of()
+
+        self.assertEqual(3_545_000_000, record["vram_bytes"])
+        self.assertEqual(4200.5, record["train_seconds"])
+        self.assertEqual(0.62, record["validation"]["mAP_50_95"])
+        self.assertEqual(64, record["fixture_report"]["rows"][0]["squares_right"])
+        self.assertEqual([1, 3, 512, 512], record["export"]["input"]["shape"])
+
+    def test_a_run_without_its_map_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(validation={"mAP_50": 0.85})
+        self.assertIn("mAP_50_95", str(raised.exception))
+
+    def test_a_run_without_vram_or_train_time_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(vram_bytes=0)
+        self.assertIn("vram_bytes", str(raised.exception))
+
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(train_seconds=0.0)
+        self.assertIn("train_seconds", str(raised.exception))
+
+    def test_a_run_without_the_fixture_report_rows_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(fixture_rows=[])
+        self.assertIn("fixture report", str(raised.exception))
+
+    def test_a_fixture_row_missing_one_of_the_apps_columns_is_refused(self) -> None:
+        rows = fixture_rows()
+        del rows[0]["unclear"]
+
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(fixture_rows=rows)
+
+        self.assertIn("unclear", str(raised.exception))
+
+    def test_an_export_without_its_fp32_source_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(export=export_record(fp32={"file": "detector-small.onnx"}))
+        self.assertIn("FP32", str(raised.exception))
+
+    def test_an_int8_graph_over_the_budget_is_refused(self) -> None:
+        record = export_record()
+        record["int8"]["bytes"] = 40_000_001
+        with self.assertRaises(RecipeError) as raised:
+            validate_export_record(support.recipe(), record)
+        self.assertIn("budget", str(raised.exception))
+
+    def test_calibration_that_is_not_the_twenty_held_out_photographs_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            validate_export_record(support.recipe(), export_record(
+                calibrated_on=[{"board": "owner-board-01", "sha256": "c" * 64}]))
+        self.assertIn("20", str(raised.exception))
+
+    def test_an_export_input_of_the_wrong_shape_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            validate_export_record(support.recipe(), export_record(
+                input={"name": "input", "shape": [1, 3, 384, 384]}))
+        self.assertIn("512x512", str(raised.exception))
+
+    def test_an_export_missing_one_of_the_two_answers_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            validate_export_record(support.recipe(), export_record(
+                outputs={"dets": "dets"}))
+        self.assertIn("labels", str(raised.exception))
+
+    def test_a_score_floor_that_is_not_a_score_is_refused(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            validate_export_record(support.recipe(), export_record(score_floor=0.0))
+        self.assertIn("score_floor", str(raised.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

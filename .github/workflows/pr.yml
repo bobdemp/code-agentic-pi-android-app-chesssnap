@@ -73,6 +73,13 @@ jobs:
       - name: Test the detector's corpus tooling
         run: python3 -m unittest discover -s tools/detector-corpus/tests
 
+      # The detector's training recipe, GPU runbook and evaluation (#66): the twelve classes in the
+      # app's slot order, RF-DETR Apache-2.0 with nothing Ultralytics or YOLO, the probe's ladder and
+      # decision, the int8 export calibrated on the held-out photographs, and the decode, placement and
+      # fixture-report columns the evaluation replays. Standard library only, no GPU, no network.
+      - name: Test the detector's recipe, runbook and evaluation
+        run: python3 -m unittest discover -s tools/detector/tests
+
       # The owner's twenty held-out photographs (#65) are staged as a draft until the owner's written
       # permission and the labels arrive: these hold the draft to its twenty boards and their bytes,
       # to every photograph in the folder being accounted for, and to nothing in a draft standing for

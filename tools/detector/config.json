@@ -1,0 +1,111 @@
+{
+  "classes": [
+    "white-pawn",
+    "white-knight",
+    "white-bishop",
+    "white-rook",
+    "white-queen",
+    "white-king",
+    "black-pawn",
+    "black-knight",
+    "black-bishop",
+    "black-rook",
+    "black-queen",
+    "black-king"
+  ],
+  "background_slot": 12,
+  "model": {
+    "family": "RF-DETR",
+    "code": "rfdetr==1.13.2",
+    "licence": "Apache-2.0",
+    "source": "https://github.com/roboflow/rf-detr",
+    "sizes": [
+      {
+        "name": "small",
+        "class": "RFDETRSmall",
+        "resolution": 512
+      },
+      {
+        "name": "nano",
+        "class": "RFDETRNano",
+        "resolution": 384
+      }
+    ]
+  },
+  "probe": {
+    "vram_bytes": 4294967296,
+    "gradient_checkpointing": true,
+    "safety_margin": 0.9,
+    "max_micro_batch": 16,
+    "max_targets_per_image": 32,
+    "fallback": "a larger or cloud GPU for the training run, not a change of approach"
+  },
+  "training": {
+    "corpus_config": "tools/detector-corpus/config.json",
+    "corpus_dir": "build/detector-corpus/corpus",
+    "dataset_file": "coco",
+    "epochs": 30,
+    "lr": 0.0001,
+    "lr_encoder": 0.00015,
+    "weight_decay": 0.0001,
+    "batch_size": "auto",
+    "grad_accum_steps": 1,
+    "auto_batch_target_effective": 16,
+    "gradient_checkpointing": true,
+    "use_ema": true,
+    "multi_scale": "off",
+    "augmentation_backend": "albumentations",
+    "output_dir": "build/detector-corpus/runs"
+  },
+  "metrics": {
+    "run": [
+      "vram_bytes",
+      "train_seconds",
+      "mAP_50_95",
+      "mAP_50"
+    ],
+    "fixture_report": [
+      "squares_right",
+      "pieces_right",
+      "empty_right",
+      "unclear",
+      "wrong_squares",
+      "exactly_right",
+      "millis"
+    ]
+  },
+  "export": {
+    "format": "onnx",
+    "opset": 17,
+    "quantization": "int8",
+    "max_bytes": 40000000,
+    "calibration": {
+      "split": "measurement",
+      "record": "tools/owner-fixtures/held-out.json",
+      "annotation": "tools/detector-corpus/held-out-annotations.json",
+      "count": 20
+    }
+  },
+  "evaluation": {
+    "thresholds": [
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9
+    ]
+  }
+}

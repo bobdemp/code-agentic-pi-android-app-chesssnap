@@ -1,0 +1,10 @@
+# The tooling's own bytecode, the probe's Python environment and the training checkpoints stay out
+# of the repository. Nothing here is a shipped file: the ONNX export, its pin and the records are
+# committed by the tickets that produce them (#67, #68).
+.venv/
+__pycache__/
+*.pyc
+build/
+*.pth
+*.pt
+*.ckpt
