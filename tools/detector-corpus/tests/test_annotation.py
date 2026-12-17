@@ -1,19 +1,40 @@
 """The held-out photographs' boxes: the square a piece stands on, mapped through the board's corners.
 
 The annotation is derived, not drawn: the readings say which square holds which piece, and these
-tests hold the geometry that turns a square into a box, the refusals that keep a reading honest, and
-— once it exists — the committed annotation to the readings it claims to be.
+tests hold the geometry that turns a square into a box, the refusals that keep a reading honest, the
+committed annotation to the readings it claims to be, and the readings' corners to the boards they
+were fitted on — the last of those by reading the photographs, which needs Pillow.
 """
 from __future__ import annotations
 
 import json
 import unittest
+from functools import partial
 
 import support
 from detector_corpus import CorpusError
 from detector_corpus.annotation import readings_to_coco, square_box
 
+#: Pillow is a generation-time tool here, as it is for the board art: a checkout need not have it,
+#: and only the test that reads a photograph needs it.
+try:
+    from PIL import Image
+
+    from detector_corpus.photos import PhotoView
+
+    HAVE_PILLOW = True
+except ImportError:
+    HAVE_PILLOW = False
+
 CLASSES = tuple(support.PACKAGES)
+
+#: How far a boundary a photograph can settle may sit from the committed grid, in squares: beyond
+#: the scatter of a boundary's own reading, well short of the half-square error the Recogniser's
+#: rectangle made before the fit.
+GRID_TOLERANCE = 0.25
+
+#: How much the committed grid has to read like a checkerboard.
+GRID_FLOOR = 0.55
 
 #: A board photographed square-on, filling the middle half of a 1000x800 photo.
 SQUARE_ON = {"tl": (0.25, 0.25), "tr": (0.75, 0.25), "br": (0.75, 0.75), "bl": (0.25, 0.75)}
@@ -106,8 +127,8 @@ class Readings(unittest.TestCase):
     def test_the_committed_annotation_is_the_one_the_readings_make(self) -> None:
         readings_path = support.TOOL / "held-out-readings.json"
         annotation_path = support.TOOL / "held-out-annotations.json"
-        if not annotation_path.is_file():
-            self.skipTest("the annotation has not been read off the photographs yet")
+        self.assertTrue(annotation_path.is_file(),
+                        "the twenty held-out photographs carry no annotation to stage")
 
         from detector_corpus import load_config
         from detector_corpus.annotation import load_readings
@@ -119,6 +140,55 @@ class Readings(unittest.TestCase):
 
         self.assertEqual(expected, json.loads(annotation_path.read_text()),
                          "the committed annotation is not what the readings make")
+
+
+class CommittedGrids(unittest.TestCase):
+    """The corners the boxes are mapped through follow the squares, not the surround."""
+
+    def readings(self) -> dict:
+        readings = json.loads((support.TOOL / "held-out-readings.json").read_text())
+        return {board["id"]: board for board in readings["boards"]}
+
+    def test_every_board_records_the_grid_its_boxes_come_from(self) -> None:
+        for board_id, board in self.readings().items():
+            with self.subTest(board=board_id):
+                for key in ("quad", "recogniser", "grid", "squares"):
+                    self.assertIn(key, board, f"{board_id} records no {key}")
+                self.assertLessEqual(board["grid"]["worst_boundary"], GRID_TOLERANCE,
+                                     f"{board_id}: a boundary sits off the grid")
+                self.assertGreaterEqual(board["grid"]["correlation"], GRID_FLOOR,
+                                        f"{board_id}: the grid reads as no checkerboard")
+                self.assertGreaterEqual(
+                    board["grid"]["correlation"],
+                    board["grid"]["correlation_before_fitting"],
+                    f"{board_id}: the fit left the grid worse than the outline it replaced")
+
+    @unittest.skipUnless(HAVE_PILLOW, "Pillow is needed to read a photograph")
+    def test_a_committed_grid_is_where_the_board_squares_put_it(self) -> None:
+        # A grid that follows the squares is where the fitting settles: run it again from the
+        # committed corners and it must ask for no correction. Two boards — the steepest
+        # photograph and a rotated one — rather than twenty, which is a tool's job (fit_held_out.py
+        # --check) rather than a unit test's.
+        from detector_corpus import grid
+
+        record = json.loads((support.TOOL.parents[1] / "tools/owner-fixtures/held-out.json")
+                            .read_text())
+        photographs = {board["id"]: board for board in record["boards"]}
+        readings = self.readings()
+        for board_id in ("owner-board-04", "owner-board-19"):
+            with self.subTest(board=board_id):
+                board = photographs[board_id]
+                with Image.open(support.TOOL.parents[1] / board["file"]) as opened:
+                    image = opened.convert("RGB")
+                corners = grid.quad_from_record(readings[board_id]["quad"], board_id)
+                settled = grid.fit(corners, partial(PhotoView, image))
+
+                self.assertLessEqual(
+                    settled.correlation, grid.correlation(PhotoView(image, corners)) + 1e-3,
+                    f"{board_id}: the board's own lines move the committed grid")
+                self.assertLessEqual(settled.worst_boundary, GRID_TOLERANCE,
+                                     f"{board_id}: a boundary the photograph settles sits off the "
+                                     "committed grid")
 
 
 def _quad(quad: dict) -> dict:

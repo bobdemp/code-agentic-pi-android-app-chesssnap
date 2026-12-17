@@ -126,16 +126,22 @@ classes, and that is a different measurement from the FEN the report scores: the
 piece is on, the boxes say where the piece is in the picture, in the format the whole-board detector
 ([#62](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/62)) is trained in. So the
 draft records them in an `annotation` block — the twelve classes in the corpus's order, what one box is,
-whose work it is, where they will go, and why they are not a manifest field — with `state` `not started`
-and no `evidence` file.
+whose work it is, where they are, and why they are not a manifest field — with `state` `done` and
+`evidence` naming the file that holds them.
 
-Where they will go is **planned, not placed**: a twelve-class COCO file committed beside the corpus tooling
-in `tools/detector-corpus`, and staged with these photographs when the corpus is built. The build writes
-`train/` and `valid/` only today; the measurement split that reads this file is the tooling #65 still
-needs. The fixture contract has no `boxes` field and this record does not invent one — the boxes belong
-with the corpus that reads them, not in the app's fixture set. A finished annotation cannot be claimed
-without naming the file: `state` `done` requires `evidence`, and the check refuses `done` when that file is
-not there.
+They are placed: a twelve-class COCO file,
+[`tools/detector-corpus/held-out-annotations.json`](../detector-corpus/held-out-annotations.json), derived
+from the positions read off the photographs
+([`held-out-readings.json`](../detector-corpus/held-out-readings.json)) and staged with these photographs
+into the corpus's `measurement/` split when it is built. A box is the square a piece stands on, mapped
+through corners fitted to that board's own square lines, so the annotation says *which square holds which
+piece* — 385 boxes over the twenty, from three pieces to thirty-two. The corners, the fit and its evidence
+are the corpus tooling's business and are written down in
+[its README](../detector-corpus/README.md#the-boxes-a-square-through-corners-that-follow-the-squares);
+what matters here is that the boxes no longer wait on anyone. The fixture contract has no `boxes` field
+and this record does not invent one — the boxes belong with the corpus that reads them, not in the app's
+fixture set. A finished annotation cannot be claimed without naming the file: `state` `done` requires
+`evidence`, and the check refuses `done` when that file is not there.
 
 [`held_out.py`](held_out.py) holds the draft to every promise a machine can keep, and its
 [tests](tests/test_held_out.py) run in the CI lane:
@@ -196,8 +202,8 @@ the photograph may stay where the owner's handover put it or move with the rest 
    out as the measurement, not as training data. Only a miss of the owner's bar puts further permitted
    photographs into the training split.
 2. Label the expected FEN; record who labelled it and when, and leave `label.approved_by_owner` false
-   until the owner has checked. The twelve-class boxes are drawn in the same pass and staged with the
-   corpus's measurement split, which is the record that reads them.
+   until the owner has checked. The twelve-class boxes do not wait on this: they are already derived and
+   staged with the corpus's measurement split, which is the record that reads them.
 3. Record the outline the owner sets with Adjust under `outline.corners` where the automatic fit is
    refused — on a pale carpet most of these boards will be.
 4. Delete the board from `held-out.json` and add the manifest entry in the same change. The check counts
@@ -210,7 +216,7 @@ the photograph may stay where the owner's handover put it or move with the rest 
 A board may be promoted on its own, and the check holds while the two records add up. When the last board
 moves, the draft has served its purpose: delete `held-out.json`, `held_out.py`, `tests/test_held_out.py`
 and this tool's `.gitignore`, drop the two CI steps that run them, and let the manifest alone carry the
-set. `annotation.state` `done` with the boxes staged is the other fact that retires the draft.
+set. `annotation.state` is `done` and the boxes are staged, so that fact no longer retires anything.
 
 Promotion is also what makes the twenty held out of the corpus's training splits: the builder reads this
 manifest and drops every board that is not `permitted` with its written permission recorded, by its bytes.

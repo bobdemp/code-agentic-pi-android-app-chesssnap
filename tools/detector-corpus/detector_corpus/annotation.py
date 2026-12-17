@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import grid
 from .errors import CorpusError
 
 #: The eight files and eight ranks, as a labeller writes a square.
@@ -96,56 +97,36 @@ def readings_to_coco(readings: dict, record: dict, classes: tuple[str, ...]) -> 
     }
 
 
-def _quad(quad: object, board_id: str) -> dict[str, tuple[float, float]]:
-    if not isinstance(quad, dict):
-        raise CorpusError(f"{board_id}: the readings record no corners for the playing surface")
-    corners = {}
-    for key in ("tl", "tr", "br", "bl"):
-        point = quad.get(key)
-        if (not isinstance(point, list) or len(point) != 2
-                or not all(isinstance(value, (int, float)) for value in point)):
-            raise CorpusError(f"{board_id}: the readings' {key} corner is not a point")
-        x, y = float(point[0]), float(point[1])
-        if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0):
-            raise CorpusError(f"{board_id}: the readings' {key} corner is outside the photo")
-        corners[key] = (x, y)
-    return corners
+def _quad(quad: object, board_id: str) -> dict[str, list[float]]:
+    """The readings' four corners, refused when they are not four points inside the photograph.
+
+    Written out as lists, as JSON has them: the annotation this makes is committed, so reading it
+    back has to give what it wrote.
+    """
+    try:
+        corners = grid.quad_from_record(quad, f"{board_id}: the readings")
+    except grid.CornerError as refusal:
+        raise CorpusError(str(refusal)) from refusal
+    return {key: [x, y] for key, (x, y) in zip(grid.CORNERS, corners, strict=True)}
 
 
 def square_box(quad: dict[str, tuple[float, float]], square: str, width: int,
                height: int) -> list[float]:
-    """The square's box in pixels: the four mapped corners, as the rectangle they sit in."""
+    """The square's box in pixels: its corners of the playing surface, mapped through the quad."""
     file_index = FILES.index(square[0])
     rank_index = int(square[1]) - 1
     if not 0 <= rank_index <= 7:
         raise CorpusError(f"{square}: not a square of the board")
-    left, top = _point(quad, file_index / 8, 1 - (rank_index + 1) / 8)
-    right, bottom = _point(quad, (file_index + 1) / 8, 1 - rank_index / 8)
+    homography = _homography(quad)
+    left, top = grid.project(homography, file_index / 8, 1 - (rank_index + 1) / 8)
+    right, bottom = grid.project(homography, (file_index + 1) / 8, 1 - rank_index / 8)
     return [round(min(left, right) * width, 2), round(min(top, bottom) * height, 2),
             round(abs(right - left) * width, 2), round(abs(bottom - top) * height, 2)]
 
 
-def _point(quad: dict[str, tuple[float, float]], u: float, v: float) -> tuple[float, float]:
-    """The point at (u, v) of the playing surface, projected through the quad's four corners.
-
-    A homography, not a bilinear blend: the corners of a photographed board are not a parallelogram,
-    and a blend would place the far rank's squares too close together.
-    """
-    (x0, y0), (x1, y1) = quad["tl"], quad["tr"]
-    (x2, y2), (x3, y3) = quad["br"], quad["bl"]
-    dx1, dy1 = x1 - x2, y1 - y2
-    dx2, dy2 = x3 - x2, y3 - y2
-    dx3, dy3 = x0 - x1 + x2 - x3, y0 - y1 + y2 - y3
-    denominator = dx1 * dy2 - dx2 * dy1
-    if denominator == 0:
-        raise CorpusError("the readings' four corners do not bound a quadrilateral")
-    g = (dx3 * dy2 - dx2 * dy3) / denominator
-    h = (dx1 * dy3 - dx3 * dy1) / denominator
-    a = x1 - x0 + g * x1
-    b = x3 - x0 + h * x3
-    c = x0
-    d = y1 - y0 + g * y1
-    e = y3 - y0 + h * y3
-    f = y0
-    denominator = g * u + h * v + 1
-    return ((a * u + b * v + c) / denominator, (d * u + e * v + f) / denominator)
+def _homography(quad: dict[str, tuple[float, float]]) -> tuple[float, ...]:
+    """The homography taking the playing surface's (u, v) to the photograph's fractions."""
+    try:
+        return grid.coefficients([quad[key] for key in grid.CORNERS])
+    except grid.CornerError as refusal:
+        raise CorpusError("the readings' four corners do not bound a quadrilateral") from refusal

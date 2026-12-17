@@ -182,13 +182,24 @@ from: the numbers would fall, and be recorded, if one ever did.
 
 ## Run it
 
-Python 3.12, standard library only — there is nothing to install.
+Python 3.12 and the standard library for the build, its tests and the annotation — there is nothing
+to install. Fitting a grid reads a photograph, so those two tools need Pillow, as the board art does:
+it is a generation-time tool, not something the corpus build imports.
 
 ```sh
 # The staging area and the corpus (5 GB download on the first run)
 python3 tools/detector-corpus/build_corpus.py
 
-# The tooling's tests: no network, no gigabytes, under a second
+# The annotation from the readings, and the check that the committed one is what they make
+python3 tools/detector-corpus/annotate_held_out.py
+python3 tools/detector-corpus/annotate_held_out.py --check
+
+# Fit the twenty grids to their boards' own square lines, and check the committed ones
+python3 tools/detector-corpus/fit_held_out.py --overlay build/held-out-overlays
+python3 tools/detector-corpus/fit_held_out.py --check
+
+# The tooling's tests: no network, no gigabytes, a few seconds (Pillow reads three photographs,
+# and the rest of the tests skip that one when it is not installed)
 python3 -m unittest discover -s tools/detector-corpus/tests
 ```
 
@@ -224,6 +235,38 @@ The twenty are excluded from `train/` and `valid/` **by their bytes**, and so is
 record is read before the sources are planned, so a public photograph of one of those boards is
 copied, hashed, dropped and named in `corpus.json` like any other measurement board. That exclusion
 does not wait on a board being promoted into the fixture manifest.
+
+## The boxes: a square, through corners that follow the squares
+
+The boxes are derived, not drawn. [`held-out-readings.json`](held-out-readings.json) is what a person
+read off each of the twenty: the piece on every square that holds one. `annotate_held_out.py` maps
+each occupied square through the playing surface's four corners, so a box says *which square holds
+which piece* — the question the owner's bar asks — and reading one photograph twice gives the same
+boxes. `held-out-annotations.json` is what that makes: twenty photographs, 385 boxes, the twelve
+categories in the corpus's order.
+
+**The corners are fitted, not hand-read.** The Recogniser's outline is the starting point and not
+the answer: on a board photographed at an angle it returns an axis-aligned rectangle where the
+playing surface is a trapezoid, and on this folding board it also rides inside the printed border,
+so a box could sit half a cell from the piece it names. [`grid.py`](detector_corpus/grid.py) refines
+the four corners against the board's own checkerboard: the fourteen internal boundaries are scored
+by the rule a square boundary obeys — crossing it goes from dark to light or back, which the
+boundary's index fixes — so a printed border, a piece's edge or the fold seam reads *worse*; the
+intersections of the boundaries found are a lattice, a reweighted least-squares homography through
+it is the correction, and a correction is kept only when the photograph then reads more like a
+checkerboard than the corners it replaced. A boundary the photograph cannot settle, because a rank
+of pieces covers it, is dropped rather than allowed to drag the corners.
+
+`fit_held_out.py` runs that over the twenty. Nineteen start from the Recogniser's outline; the
+twentieth is the steepest photograph, where that outline was more than half a square out and the
+fit had nothing to hold on to, so its corners were read off the photograph and recorded as that
+board's `seed`. The readings keep the outline, the seed and the grid, so the boxes are reproducible
+from the record, and each board carries the fit's own evidence: the checkerboard correlation of its
+grid, the correlation of what it replaced, and the furthest any boundary the photograph can settle
+now sits from it — under an eighth of a square on all twenty. `fit_held_out.py --check` is the
+promise: started from the committed corners, the fitting settles on them and asks for no
+correction. Every grid was also rendered rectified with its squares drawn on (`--overlay`) and read
+against the board by eye.
 
 ## What this does not do
 

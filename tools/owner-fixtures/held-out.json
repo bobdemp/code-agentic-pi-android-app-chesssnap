@@ -1,5 +1,5 @@
 {
-  "description": "The twenty held-out photographs issue #65 adds: the owner's own boards, never trained on, to be measured as the bar. This is a draft, not a fixture set: the owner's written permission is recorded in permission.md, and what is still absent is the expected FEN and its label, which is why no board here carries provenance, a FEN or a label. Promotion into manifest.json, beside the rest of the owner's set, is the step that makes them fixtures; the detector corpus's builder already reads that manifest and keeps every board in it out of training. The twelve-class boxes #65 asks for are the one fact that is not the manifest's: the annotation block records them, and says nobody has drawn them yet.",
+  "description": "The twenty held-out photographs issue #65 adds: the owner's own boards, never trained on, to be measured as the bar. This is a draft, not a fixture set: the owner's written permission is recorded in permission.md, and what is still absent is the expected FEN and its label, which is why no board here carries provenance, a FEN or a label. Promotion into manifest.json, beside the rest of the owner's set, is the step that makes them fixtures; the detector corpus's builder already reads that manifest and keeps every board in it out of training. The twelve-class boxes #65 asks for are the one fact that is not the manifest's: the annotation block records what they are, where they are committed and the file that holds them.",
   "issue": 65,
   "state": "draft: awaiting the expected FENs and the owner's approval of them",
   "photographs_in": "my_example_pics",
@@ -184,12 +184,13 @@
       "black-queen",
       "black-king"
     ],
-    "per_board": "a box around every piece on the board, each box one of the twelve classes, in the pixels the photograph is stored in",
-    "state": "in progress",
+    "per_board": "a box around every piece on the board, each box one of the twelve classes, in the pixels the photograph is stored in. A box is the square the piece stands on — that square mapped through the playing surface's four corners — so the annotation says which square holds which piece, which is the question the owner's bar asks",
+    "state": "done",
+    "evidence": "tools/detector-corpus/held-out-annotations.json",
     "by": "us",
-    "goes_to": "a twelve-class COCO annotation file for these twenty photographs, committed beside the corpus tooling in tools/detector-corpus and staged with them when the corpus is built. The build writes train and valid only today: the measurement split that reads this file is the tooling issue #65 still needs, so the file is planned, not placed.",
+    "goes_to": "a twelve-class COCO annotation file for these twenty photographs, committed beside the corpus tooling in tools/detector-corpus (held-out-annotations.json) and staged by the corpus build into its measurement/ split with the photographs copied byte for byte, as config.json's held_out names them",
     "why_not_the_manifest": "the manifest records the board and the Position the report scores, and the app's Recogniser reads squares from a photograph; the boxes are the whole-board detector's twelve-class annotation (issue #62), a different measurement in a different format, so they live with the corpus that reads them",
-    "note": "The positions are read and committed (held-out-positions.txt, held-out-readings.json) and the boxes generate from them. They are not trusted yet: the Recogniser's outline is an axis-aligned rectangle on photographs where the board is rotated, so a square's box drifts by up to half a cell on those boards. The annotation is not committed until the grids follow the squares."
+    "note": "The positions are read and committed (held-out-positions.txt, held-out-readings.json) and the boxes generate from them: 385 boxes over the twenty photographs, from three pieces to thirty-two. The corners the boxes are mapped through are the Recogniser's outline refined against each board's own square lines (tools/detector-corpus/grid.py, fit_held_out.py), because on a rotated board the Recogniser's rectangle sits up to half a cell from the squares; one board, the steepest photograph, starts from corners a person read off it instead. Every grid was rendered rectified with its squares drawn on and read against the board, and fit_held_out.py --check proves each one is where the board's own lines put it. The readings record both the outline and the grid, so the boxes are reproducible from the record."
   },
   "coverage": {
     "observed": "Two boards are the starting position, all thirty-two pieces and every one of the twelve classes; the six sparse endgames carry no knight at all, so knights are measured on the fuller boards. Between them the twenty run from three pieces to thirty-two, from directly above to steeply oblique, and from even light to hard side light.",
