@@ -1,0 +1,850 @@
+{
+ "description": "What a labeller read off each held-out photograph: the playing surface's four corners, and the piece on every square that holds one. Every corner here is the Recogniser's own grid: the photographs it cannot place are held back, and reserve framings of their positions stand in their place.",
+ "boards": [
+  {
+   "id": "owner-board-02",
+   "quad": {
+    "tl": [
+     0.1862,
+     0.1795
+    ],
+    "tr": [
+     0.7955,
+     0.1805
+    ],
+    "br": [
+     0.8371,
+     0.8976
+    ],
+    "bl": [
+     0.1285,
+     0.8887
+    ]
+   },
+   "squares": {
+    "f5": "black-king",
+    "c3": "black-queen",
+    "b1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-03",
+   "quad": {
+    "tl": [
+     0.1138,
+     0.0995
+    ],
+    "tr": [
+     0.879,
+     0.0995
+    ],
+    "br": [
+     0.879,
+     0.8494
+    ],
+    "bl": [
+     0.1138,
+     0.8494
+    ]
+   },
+   "squares": {
+    "h1": "black-rook",
+    "g1": "black-knight",
+    "f1": "black-bishop",
+    "e1": "black-queen",
+    "d1": "black-king",
+    "c1": "black-bishop",
+    "b1": "black-knight",
+    "a1": "black-rook",
+    "h2": "black-pawn",
+    "g2": "black-pawn",
+    "f2": "black-pawn",
+    "e2": "black-pawn",
+    "d2": "black-pawn",
+    "c2": "black-pawn",
+    "b2": "black-pawn",
+    "a2": "black-pawn",
+    "h7": "white-pawn",
+    "g7": "white-pawn",
+    "f7": "white-pawn",
+    "e7": "white-pawn",
+    "d7": "white-pawn",
+    "c7": "white-pawn",
+    "b7": "white-pawn",
+    "a7": "white-pawn",
+    "h8": "white-rook",
+    "g8": "white-knight",
+    "f8": "white-bishop",
+    "e8": "white-queen",
+    "d8": "white-king",
+    "c8": "white-bishop",
+    "b8": "white-knight",
+    "a8": "white-rook"
+   }
+  },
+  {
+   "id": "owner-board-04",
+   "quad": {
+    "tl": [
+     0.1935,
+     0.2842
+    ],
+    "tr": [
+     0.8135,
+     0.2842
+    ],
+    "br": [
+     0.8135,
+     0.8732
+    ],
+    "bl": [
+     0.1935,
+     0.8732
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "b8": "black-knight",
+    "c8": "black-bishop",
+    "d8": "black-queen",
+    "e8": "black-king",
+    "f8": "black-bishop",
+    "g8": "black-knight",
+    "h8": "black-rook",
+    "a7": "black-pawn",
+    "b7": "black-pawn",
+    "c7": "black-pawn",
+    "d7": "black-pawn",
+    "e7": "black-pawn",
+    "f7": "black-pawn",
+    "g7": "black-pawn",
+    "h7": "black-pawn",
+    "a2": "white-pawn",
+    "b2": "white-pawn",
+    "c2": "white-pawn",
+    "d2": "white-pawn",
+    "e2": "white-pawn",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "h2": "white-pawn",
+    "a1": "white-rook",
+    "b1": "white-knight",
+    "c1": "white-bishop",
+    "d1": "white-queen",
+    "e1": "white-king",
+    "f1": "white-bishop",
+    "g1": "white-knight",
+    "h1": "white-rook"
+   }
+  },
+  {
+   "id": "owner-board-05",
+   "quad": {
+    "tl": [
+     0.1738,
+     0.1211
+    ],
+    "tr": [
+     0.809,
+     0.1211
+    ],
+    "br": [
+     0.809,
+     0.7866
+    ],
+    "bl": [
+     0.1738,
+     0.7866
+    ]
+   },
+   "squares": {
+    "h7": "black-pawn",
+    "g6": "black-pawn",
+    "g5": "black-king",
+    "g3": "white-king",
+    "h3": "white-pawn"
+   }
+  },
+  {
+   "id": "owner-board-06",
+   "quad": {
+    "tl": [
+     0.1534,
+     0.13
+    ],
+    "tr": [
+     0.8328,
+     0.1296
+    ],
+    "br": [
+     0.8317,
+     0.7876
+    ],
+    "bl": [
+     0.1478,
+     0.7901
+    ]
+   },
+   "squares": {
+    "h7": "black-pawn",
+    "g6": "black-pawn",
+    "d5": "black-king",
+    "f5": "black-pawn",
+    "f4": "white-pawn",
+    "g4": "white-pawn",
+    "g3": "white-king",
+    "h3": "white-pawn"
+   }
+  },
+  {
+   "id": "owner-board-07",
+   "quad": {
+    "tl": [
+     0.1753,
+     0.1557
+    ],
+    "tr": [
+     0.8737,
+     0.1507
+    ],
+    "br": [
+     0.8786,
+     0.81
+    ],
+    "bl": [
+     0.1801,
+     0.8149
+    ]
+   },
+   "squares": {
+    "h7": "black-pawn",
+    "e6": "black-king",
+    "g6": "black-pawn",
+    "c5": "white-pawn",
+    "d5": "black-pawn",
+    "f5": "black-pawn",
+    "f4": "white-pawn",
+    "e3": "white-pawn",
+    "h3": "white-pawn",
+    "g2": "white-pawn",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-08",
+   "quad": {
+    "tl": [
+     0.165,
+     0.1296
+    ],
+    "tr": [
+     0.8014,
+     0.1324
+    ],
+    "br": [
+     0.797,
+     0.7886
+    ],
+    "bl": [
+     0.1463,
+     0.7855
+    ]
+   },
+   "squares": {
+    "c7": "black-pawn",
+    "f7": "black-pawn",
+    "h7": "black-pawn",
+    "e6": "black-king",
+    "g6": "black-pawn",
+    "d5": "black-pawn",
+    "d4": "white-pawn",
+    "f4": "white-pawn",
+    "e3": "white-pawn",
+    "h3": "white-pawn",
+    "d2": "white-knight",
+    "g2": "white-pawn",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-09",
+   "quad": {
+    "tl": [
+     0.1615,
+     0.1048
+    ],
+    "tr": [
+     0.7805,
+     0.0767
+    ],
+    "br": [
+     0.8584,
+     0.8342
+    ],
+    "bl": [
+     0.1417,
+     0.8832
+    ]
+   },
+   "squares": {
+    "g8": "black-king",
+    "c7": "black-pawn",
+    "f7": "black-pawn",
+    "h7": "black-pawn",
+    "g6": "black-pawn",
+    "d5": "black-pawn",
+    "d4": "white-pawn",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "h3": "white-pawn",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-10",
+   "quad": {
+    "tl": [
+     0.1673,
+     0.1367
+    ],
+    "tr": [
+     0.8254,
+     0.1378
+    ],
+    "br": [
+     0.8254,
+     0.8117
+    ],
+    "bl": [
+     0.1673,
+     0.8115
+    ]
+   },
+   "squares": {
+    "g8": "black-king",
+    "c7": "black-pawn",
+    "d7": "black-queen",
+    "f7": "black-pawn",
+    "h7": "black-pawn",
+    "g6": "black-pawn",
+    "d5": "black-pawn",
+    "g5": "white-queen",
+    "d4": "white-pawn",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "h3": "white-pawn",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-11",
+   "quad": {
+    "tl": [
+     0.2007,
+     0.1086
+    ],
+    "tr": [
+     0.7774,
+     0.1282
+    ],
+    "br": [
+     0.8017,
+     0.8477
+    ],
+    "bl": [
+     0.1552,
+     0.8408
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "b8": "black-rook",
+    "g8": "black-king",
+    "c7": "black-pawn",
+    "d7": "black-queen",
+    "f7": "black-pawn",
+    "h7": "black-pawn",
+    "e6": "black-pawn",
+    "g6": "black-pawn",
+    "a5": "black-pawn",
+    "d5": "black-pawn",
+    "g5": "white-queen",
+    "a4": "black-pawn",
+    "c4": "white-pawn",
+    "d4": "white-pawn",
+    "d3": "white-bishop",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "h3": "white-pawn",
+    "b2": "white-rook",
+    "d2": "white-knight",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "b1": "white-rook",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-12",
+   "quad": {
+    "tl": [
+     0.2395,
+     0.1709
+    ],
+    "tr": [
+     0.7761,
+     0.2267
+    ],
+    "br": [
+     0.8486,
+     0.8132
+    ],
+    "bl": [
+     0.1091,
+     0.7865
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "b8": "black-rook",
+    "g8": "black-king",
+    "c7": "black-pawn",
+    "d7": "black-queen",
+    "f7": "black-pawn",
+    "h7": "black-pawn",
+    "e6": "black-pawn",
+    "g6": "black-pawn",
+    "a5": "black-pawn",
+    "d5": "black-pawn",
+    "g5": "white-queen",
+    "a4": "black-pawn",
+    "c4": "white-pawn",
+    "d4": "white-pawn",
+    "d3": "white-bishop",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "h3": "white-pawn",
+    "b2": "white-rook",
+    "d2": "white-knight",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "b1": "white-rook",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-13",
+   "quad": {
+    "tl": [
+     0.1595,
+     0.1576
+    ],
+    "tr": [
+     0.8501,
+     0.1616
+    ],
+    "br": [
+     0.8529,
+     0.8742
+    ],
+    "bl": [
+     0.1441,
+     0.8736
+    ]
+   },
+   "squares": {
+    "h7": "black-pawn",
+    "g6": "black-pawn",
+    "g5": "black-king",
+    "g3": "white-king",
+    "h3": "white-pawn"
+   }
+  },
+  {
+   "id": "owner-board-14",
+   "quad": {
+    "tl": [
+     0.1633,
+     0.1436
+    ],
+    "tr": [
+     0.7927,
+     0.135
+    ],
+    "br": [
+     0.8002,
+     0.808
+    ],
+    "bl": [
+     0.1708,
+     0.8166
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "f8": "black-rook",
+    "g8": "black-king",
+    "b7": "black-bishop",
+    "c7": "black-pawn",
+    "d7": "black-queen",
+    "f7": "black-pawn",
+    "g7": "black-pawn",
+    "h7": "black-pawn",
+    "e6": "black-pawn",
+    "a5": "black-pawn",
+    "d5": "black-pawn",
+    "h5": "white-queen",
+    "a4": "black-pawn",
+    "c4": "white-pawn",
+    "d4": "white-pawn",
+    "d3": "white-bishop",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "h3": "white-pawn",
+    "d2": "white-knight",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "a1": "white-rook",
+    "f1": "white-rook",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-15",
+   "quad": {
+    "tl": [
+     0.2366,
+     0.1956
+    ],
+    "tr": [
+     0.8171,
+     0.1765
+    ],
+    "br": [
+     0.7952,
+     0.8069
+    ],
+    "bl": [
+     0.1122,
+     0.8122
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "f8": "black-rook",
+    "g8": "black-king",
+    "b7": "black-bishop",
+    "c7": "black-pawn",
+    "d7": "black-queen",
+    "f7": "black-pawn",
+    "g7": "black-pawn",
+    "h7": "black-pawn",
+    "e6": "black-pawn",
+    "a5": "black-pawn",
+    "d5": "black-pawn",
+    "h5": "white-queen",
+    "a4": "black-pawn",
+    "c4": "white-pawn",
+    "d4": "white-pawn",
+    "d3": "white-bishop",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "h3": "white-pawn",
+    "d2": "white-knight",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "a1": "white-rook",
+    "f1": "white-rook",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-16",
+   "quad": {
+    "tl": [
+     0.2407,
+     0.2082
+    ],
+    "tr": [
+     0.7911,
+     0.2433
+    ],
+    "br": [
+     0.8712,
+     0.8918
+    ],
+    "bl": [
+     0.1176,
+     0.8661
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "c8": "black-bishop",
+    "d8": "black-queen",
+    "f8": "black-rook",
+    "g8": "black-king",
+    "c7": "black-pawn",
+    "f7": "black-pawn",
+    "g7": "black-pawn",
+    "h7": "black-pawn",
+    "d6": "black-bishop",
+    "e6": "black-pawn",
+    "a5": "black-pawn",
+    "b5": "black-pawn",
+    "d5": "black-pawn",
+    "h5": "white-queen",
+    "a4": "white-pawn",
+    "d4": "white-pawn",
+    "c3": "white-pawn",
+    "d3": "white-bishop",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "h3": "white-pawn",
+    "d2": "white-knight",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "a1": "white-rook",
+    "c1": "white-bishop",
+    "f1": "white-rook",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-17",
+   "quad": {
+    "tl": [
+     0.1919,
+     0.1656
+    ],
+    "tr": [
+     0.7888,
+     0.1633
+    ],
+    "br": [
+     0.7904,
+     0.7594
+    ],
+    "bl": [
+     0.1935,
+     0.7616
+    ]
+   },
+   "squares": {
+    "h7": "black-pawn",
+    "g6": "black-pawn",
+    "d5": "black-king",
+    "f5": "black-pawn",
+    "f4": "white-pawn",
+    "g4": "white-pawn",
+    "g3": "white-king",
+    "h3": "white-pawn"
+   }
+  },
+  {
+   "id": "owner-board-18",
+   "quad": {
+    "tl": [
+     0.1602,
+     0.1427
+    ],
+    "tr": [
+     0.8445,
+     0.1427
+    ],
+    "br": [
+     0.8445,
+     0.8664
+    ],
+    "bl": [
+     0.1602,
+     0.8664
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "c8": "black-bishop",
+    "d8": "black-queen",
+    "e8": "black-king",
+    "f8": "black-bishop",
+    "h8": "black-rook",
+    "c7": "black-pawn",
+    "f7": "black-pawn",
+    "g7": "black-pawn",
+    "h7": "black-pawn",
+    "e6": "black-pawn",
+    "f6": "black-knight",
+    "a5": "black-pawn",
+    "b5": "black-pawn",
+    "d5": "black-pawn",
+    "a4": "white-pawn",
+    "b4": "black-knight",
+    "d4": "white-pawn",
+    "g4": "white-queen",
+    "c3": "white-pawn",
+    "d3": "white-bishop",
+    "e3": "white-pawn",
+    "f3": "white-knight",
+    "b2": "white-pawn",
+    "d2": "white-knight",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "h2": "white-pawn",
+    "a1": "white-rook",
+    "c1": "white-bishop",
+    "f1": "white-rook",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-19",
+   "quad": {
+    "tl": [
+     0.1974,
+     0.171
+    ],
+    "tr": [
+     0.7609,
+     0.171
+    ],
+    "br": [
+     0.7609,
+     0.7873
+    ],
+    "bl": [
+     0.1974,
+     0.7873
+    ]
+   },
+   "squares": {
+    "c7": "black-pawn",
+    "f7": "black-pawn",
+    "h7": "black-pawn",
+    "e6": "black-king",
+    "g6": "black-pawn",
+    "d5": "black-pawn",
+    "d4": "white-pawn",
+    "f4": "white-pawn",
+    "e3": "white-pawn",
+    "h3": "white-pawn",
+    "d2": "white-knight",
+    "g2": "white-pawn",
+    "g1": "white-king"
+   }
+  },
+  {
+   "id": "owner-board-20",
+   "quad": {
+    "tl": [
+     0.1457,
+     0.1041
+    ],
+    "tr": [
+     0.8445,
+     0.1083
+    ],
+    "br": [
+     0.8466,
+     0.8749
+    ],
+    "bl": [
+     0.1377,
+     0.8774
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "c8": "black-bishop",
+    "d8": "black-rook",
+    "e8": "black-king",
+    "f8": "black-bishop",
+    "h8": "black-rook",
+    "a7": "black-pawn",
+    "b7": "black-pawn",
+    "c7": "black-pawn",
+    "f7": "black-pawn",
+    "g7": "black-pawn",
+    "h7": "black-pawn",
+    "c6": "black-knight",
+    "e6": "black-pawn",
+    "f6": "black-knight",
+    "d5": "black-pawn",
+    "d4": "white-pawn",
+    "c3": "white-pawn",
+    "d3": "white-bishop",
+    "e3": "white-pawn",
+    "a2": "white-pawn",
+    "b2": "white-pawn",
+    "d2": "white-knight",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "h2": "white-pawn",
+    "a1": "white-rook",
+    "c1": "white-bishop",
+    "d1": "white-queen",
+    "e1": "white-king",
+    "g1": "white-knight",
+    "h1": "white-rook"
+   }
+  },
+  {
+   "id": "owner-board-21",
+   "quad": {
+    "tl": [
+     0.1398,
+     0.1553
+    ],
+    "tr": [
+     0.8459,
+     0.1554
+    ],
+    "br": [
+     0.8707,
+     0.8988
+    ],
+    "bl": [
+     0.0998,
+     0.8972
+    ]
+   },
+   "squares": {
+    "a8": "black-rook",
+    "b8": "black-knight",
+    "c8": "black-bishop",
+    "d8": "black-queen",
+    "e8": "black-king",
+    "f8": "black-bishop",
+    "g8": "black-knight",
+    "h8": "black-rook",
+    "a7": "black-pawn",
+    "b7": "black-pawn",
+    "c7": "black-pawn",
+    "d7": "black-pawn",
+    "e7": "black-pawn",
+    "f7": "black-pawn",
+    "g7": "black-pawn",
+    "h7": "black-pawn",
+    "a2": "white-pawn",
+    "b2": "white-pawn",
+    "c2": "white-pawn",
+    "d2": "white-pawn",
+    "e2": "white-pawn",
+    "f2": "white-pawn",
+    "g2": "white-pawn",
+    "h2": "white-pawn",
+    "a1": "white-rook",
+    "b1": "white-knight",
+    "c1": "white-bishop",
+    "d1": "white-queen",
+    "e1": "white-king",
+    "f1": "white-bishop",
+    "g1": "white-knight",
+    "h1": "white-rook"
+   }
+  }
+ ]
+}

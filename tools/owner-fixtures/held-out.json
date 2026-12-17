@@ -185,10 +185,11 @@
       "black-king"
     ],
     "per_board": "a box around every piece on the board, each box one of the twelve classes, in the pixels the photograph is stored in",
-    "state": "not started",
+    "state": "in progress",
     "by": "us",
     "goes_to": "a twelve-class COCO annotation file for these twenty photographs, committed beside the corpus tooling in tools/detector-corpus and staged with them when the corpus is built. The build writes train and valid only today: the measurement split that reads this file is the tooling issue #65 still needs, so the file is planned, not placed.",
-    "why_not_the_manifest": "the manifest records the board and the Position the report scores, and the app's Recogniser reads squares from a photograph; the boxes are the whole-board detector's twelve-class annotation (issue #62), a different measurement in a different format, so they live with the corpus that reads them"
+    "why_not_the_manifest": "the manifest records the board and the Position the report scores, and the app's Recogniser reads squares from a photograph; the boxes are the whole-board detector's twelve-class annotation (issue #62), a different measurement in a different format, so they live with the corpus that reads them",
+    "note": "The positions are read and committed (held-out-positions.txt, held-out-readings.json) and the boxes generate from them. They are not trusted yet: the Recogniser's outline is an axis-aligned rectangle on photographs where the board is rotated, so a square's box drifts by up to half a cell on those boards. The annotation is not committed until the grids follow the squares."
   },
   "coverage": {
     "observed": "Two boards are the starting position, all thirty-two pieces and every one of the twelve classes; the six sparse endgames carry no knight at all, so knights are measured on the fuller boards. Between them the twenty run from three pieces to thirty-two, from directly above to steeply oblique, and from even light to hard side light.",
@@ -318,14 +319,14 @@
     {
       "id": "owner-board-09",
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image13.jpg",
-      "sha256": "81801d66cb73212b063e500615a1e48e2f43f37e43b49c2e83458d46ee8453fc",
+      "file": "my_example_pics/my-test-image14.jpg",
+      "sha256": "025616382b2e6243e72312f7953e7a667101623135b40a356383604f7abe1c48",
       "pixels": {
-        "width": 2184,
-        "height": 1687
+        "width": 2251,
+        "height": 1848
       },
       "piece_set": "owner-wooden-set",
-      "shows": "Thirteen pieces from a slightly oblique angle, one of them - a tall dark piece - standing beyond the board's far edge, off the 8x8, so a labeller must not bin it to the back rank.",
+      "shows": "owner-board-09, but the off-board piece is cut by the frame edge, so its base cannot be localised: not a board to measure on",
       "pending": [
         "fen",
         "label"
@@ -382,14 +383,14 @@
     {
       "id": "owner-board-13",
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image19.jpg",
-      "sha256": "2101b39917de265ea64af6f2a0dd71dd5b30c30b979ecf02eb91104a7ee6c348",
+      "file": "my_example_pics/my-test-image5.jpg",
+      "sha256": "d48a9d868b70177bf9c2838a73d7cf418d4768aee4a3b0a9e8cc14a6115b2975",
       "pixels": {
-        "width": 2397,
+        "width": 1909,
         "height": 1848
       },
       "piece_set": "owner-wooden-set",
-      "shows": "About twenty-seven pieces from a steep oblique angle, viewed nearly along a diagonal; specular highlights on the dark pieces' tops and deep shadows beneath them.",
+      "shows": "owner-board-05",
       "pending": [
         "fen",
         "label"
@@ -446,14 +447,14 @@
     {
       "id": "owner-board-17",
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image24.jpg",
-      "sha256": "5d187bc8b21afcebe6f25ae3f24c49c47b7f45c0309353cc5f98794b9eb4fbc6",
+      "file": "my_example_pics/my-test-image8.jpg",
+      "sha256": "62dbaa108b2c522c7eb6f7f8ca0c467139875e627e530b01d24f877317f53809",
       "pixels": {
-        "width": 2715,
-        "height": 1848
+        "width": 2022,
+        "height": 1728
       },
       "piece_set": "owner-wooden-set",
-      "shows": "About twenty-six pieces from a steep oblique angle under a warm colour cast; pieces in the bottom-right cluster lean and crowd together near the fold seam.",
+      "shows": "owner-board-06",
       "pending": [
         "fen",
         "label"
@@ -478,14 +479,14 @@
     {
       "id": "owner-board-19",
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image26.jpg",
-      "sha256": "8ce767e8d2143f1f66f64b29a20881eb6a3325d61fad49eb5ff66020ffe303b2",
+      "file": "my_example_pics/my-test-image12.jpg",
+      "sha256": "4dd6472e60d128864fb282df19ef30a838d3b7dc2a7671336ffd6c9464f0e6d8",
       "pixels": {
-        "width": 2262,
-        "height": 1848
+        "width": 2155,
+        "height": 1672
       },
       "piece_set": "owner-wooden-set",
-      "shows": "About twenty-eight pieces from a slightly oblique angle, with a dark knight tipped over onto neighbouring squares and strong highlights on the dark pieces' tops.",
+      "shows": "owner-board-08",
       "pending": [
         "fen",
         "label"
@@ -510,14 +511,14 @@
     {
       "id": "owner-board-21",
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image28.jpg",
-      "sha256": "71a4aeb98ac9f051bf1cda9e8dd03e060a8bf12b083b895e22c8fdcb82db4b77",
+      "file": "my_example_pics/board-above-3.jpg",
+      "sha256": "25b208ad40f1022f947be9f50545cae2bb65c0c225a25e29ff3f92e0f9ee8676",
       "pixels": {
-        "width": 2107,
+        "width": 1975,
         "height": 1848
       },
       "piece_set": "owner-wooden-set",
-      "shows": "About twenty-nine pieces from a slightly oblique angle, a full board; a light knight at the right sits on a square boundary and two pieces in the bottom-right cluster overlap.",
+      "shows": "The starting position shot from the other end of the board, the second framing of the set's most demanding board.",
       "pending": [
         "fen",
         "label"
@@ -537,26 +538,6 @@
     },
     {
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image5.jpg",
-      "sha256": "d48a9d868b70177bf9c2838a73d7cf418d4768aee4a3b0a9e8cc14a6115b2975",
-      "pixels": {
-        "width": 1909,
-        "height": 1848
-      },
-      "held_back_because": "the same position as owner-board-05"
-    },
-    {
-      "kind": "photograph",
-      "file": "my_example_pics/my-test-image8.jpg",
-      "sha256": "62dbaa108b2c522c7eb6f7f8ca0c467139875e627e530b01d24f877317f53809",
-      "pixels": {
-        "width": 2022,
-        "height": 1728
-      },
-      "held_back_because": "the same position as owner-board-06"
-    },
-    {
-      "kind": "photograph",
       "file": "my_example_pics/my-test-image10.jpg",
       "sha256": "90c35ef386e1d08f75bd93e76fb1367aa3bd4ed7ac9bb36da36b45825570675d",
       "pixels": {
@@ -567,26 +548,6 @@
     },
     {
       "kind": "photograph",
-      "file": "my_example_pics/my-test-image12.jpg",
-      "sha256": "4dd6472e60d128864fb282df19ef30a838d3b7dc2a7671336ffd6c9464f0e6d8",
-      "pixels": {
-        "width": 2155,
-        "height": 1672
-      },
-      "held_back_because": "the same position as owner-board-08"
-    },
-    {
-      "kind": "photograph",
-      "file": "my_example_pics/my-test-image14.jpg",
-      "sha256": "025616382b2e6243e72312f7953e7a667101623135b40a356383604f7abe1c48",
-      "pixels": {
-        "width": 2251,
-        "height": 1848
-      },
-      "held_back_because": "the same position as owner-board-09, but the off-board piece is cut by the frame edge, so its base cannot be localised: not a board to measure on"
-    },
-    {
-      "kind": "photograph",
       "file": "my_example_pics/my-test-image16.jpg",
       "sha256": "c90495d825cebc7dd962404336f14ce85d43a6a5baf4ba47c454a3a592b9aec3",
       "pixels": {
@@ -594,16 +555,6 @@
         "height": 1848
       },
       "held_back_because": "the same position as owner-board-10"
-    },
-    {
-      "kind": "photograph",
-      "file": "my_example_pics/my-test-image22.jpg",
-      "sha256": "616bea4ae76e5c3f028ce3dfc7d83966656fbfaddcf8dfdff7e6049362f0b555",
-      "pixels": {
-        "width": 1872,
-        "height": 1848
-      },
-      "held_back_because": "a top-down frame of the same position as owner-board-15 and owner-board-20"
     },
     {
       "kind": "photograph",
@@ -637,16 +588,6 @@
     },
     {
       "kind": "photograph",
-      "file": "my_example_pics/board-above-3.jpg",
-      "sha256": "25b208ad40f1022f947be9f50545cae2bb65c0c225a25e29ff3f92e0f9ee8676",
-      "pixels": {
-        "width": 1975,
-        "height": 1848
-      },
-      "held_back_because": "the starting position of owner-board-03 shot from the other end of the board"
-    },
-    {
-      "kind": "photograph",
       "file": "my_example_pics/board-45-2.jpg",
       "sha256": "23f82ea6cdbfe200226a96d2d5414748927476b8953735d21d11d2275644a408",
       "pixels": {
@@ -654,6 +595,66 @@
         "height": 1848
       },
       "held_back_because": "the starting position of owner-board-04 shot from the other end of the board"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image13.jpg",
+      "sha256": "81801d66cb73212b063e500615a1e48e2f43f37e43b49c2e83458d46ee8453fc",
+      "pixels": {
+        "width": 2184,
+        "height": 1687
+      },
+      "held_back_because": "the Recogniser places no grid on this photograph, so there are no squares to derive boxes from; the position it shows is still held out on another framing"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image19.jpg",
+      "sha256": "2101b39917de265ea64af6f2a0dd71dd5b30c30b979ecf02eb91104a7ee6c348",
+      "pixels": {
+        "width": 2397,
+        "height": 1848
+      },
+      "held_back_because": "the Recogniser places no grid on this photograph, so there are no squares to derive boxes from; the position it shows is still held out on another framing"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image24.jpg",
+      "sha256": "5d187bc8b21afcebe6f25ae3f24c49c47b7f45c0309353cc5f98794b9eb4fbc6",
+      "pixels": {
+        "width": 2715,
+        "height": 1848
+      },
+      "held_back_because": "the Recogniser places no grid on this photograph, so there are no squares to derive boxes from; the position it shows is still held out on another framing"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image26.jpg",
+      "sha256": "8ce767e8d2143f1f66f64b29a20881eb6a3325d61fad49eb5ff66020ffe303b2",
+      "pixels": {
+        "width": 2262,
+        "height": 1848
+      },
+      "held_back_because": "the Recogniser places no grid on this photograph, so there are no squares to derive boxes from; the position it shows is still held out on another framing"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image28.jpg",
+      "sha256": "71a4aeb98ac9f051bf1cda9e8dd03e060a8bf12b083b895e22c8fdcb82db4b77",
+      "pixels": {
+        "width": 2107,
+        "height": 1848
+      },
+      "held_back_because": "the Recogniser places no grid on this photograph, so there are no squares to derive boxes from; the position it shows is still held out on another framing"
+    },
+    {
+      "kind": "photograph",
+      "file": "my_example_pics/my-test-image22.jpg",
+      "sha256": "616bea4ae76e5c3f028ce3dfc7d83966656fbfaddcf8dfdff7e6049362f0b555",
+      "pixels": {
+        "width": 1872,
+        "height": 1848
+      },
+      "held_back_because": "the reading of this framing did not agree with the position it was recorded as standing for, so it is not measured on"
     }
   ]
 }
