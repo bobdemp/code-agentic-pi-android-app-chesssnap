@@ -63,6 +63,10 @@ RESOLUTION_STEP = 32
 #: Names that would put AGPL-3.0 or a YOLO-derived weight into the recipe. None may appear.
 FORBIDDEN_CODE = ("ultralytics", "yolo")
 
+#: The precisions the recipe may train in: `fp32` (RF-DETR's `amp_dtype=None`) or an autocast dtype.
+#: The owner's GTX 1650 Ti has no tensor cores, and autocast fp16 measured 3.6x slower there (#67).
+AMP_DTYPES: tuple[str, ...] = ("fp32", "fp16", "bf16", "auto")
+
 
 @dataclass(frozen=True)
 class ModelSize:
@@ -102,6 +106,7 @@ class Training:
     gradient_checkpointing: bool
     use_ema: bool
     multi_scale: str
+    amp_dtype: str
     augmentation_backend: str
     output_dir: str
 
@@ -303,10 +308,13 @@ def _training(raw: Mapping[str, Any], where: str) -> Training:
     corpus_config = _text(training, "corpus_config", "training", where)
     corpus_dir = _text(training, "corpus_dir", "training", where)
     dataset_file = _text(training, "dataset_file", "training", where)
-    if dataset_file != "coco":
+    # The corpus builder writes the Roboflow COCO layout (train/, valid/,
+    # _annotations.coco.json), which is the layout RF-DETR's `roboflow` builder reads; its `coco`
+    # builder wants the 2017 tree (train2017/, annotations/instances_train2017.json) (#67).
+    if dataset_file != "roboflow":
         raise RecipeError(
-            f"{where}: training.dataset_file must be coco, the layout the corpus builder writes, "
-            f"was {dataset_file!r}")
+            f"{where}: training.dataset_file must be roboflow, the layout the corpus builder "
+            f"writes, was {dataset_file!r}")
     epochs = training.get("epochs")
     if not isinstance(epochs, int) or isinstance(epochs, bool) or epochs < 1:
         raise RecipeError(f"{where}: training.epochs must be at least 1")
@@ -333,6 +341,10 @@ def _training(raw: Mapping[str, Any], where: str) -> Training:
     if multi_scale not in ("off", "per-batch", "per-sample"):
         raise RecipeError(
             f"{where}: training.multi_scale must be off, per-batch or per-sample, was {multi_scale!r}")
+    amp_dtype = _text(training, "amp_dtype", "training", where)
+    if amp_dtype not in AMP_DTYPES:
+        raise RecipeError(
+            f"{where}: training.amp_dtype must be one of {list(AMP_DTYPES)}, was {amp_dtype!r}")
     backend = _text(training, "augmentation_backend", "training", where)
     if backend != "albumentations":
         raise RecipeError(
@@ -344,7 +356,8 @@ def _training(raw: Mapping[str, Any], where: str) -> Training:
         epochs=epochs, lr=lr, lr_encoder=lr_encoder, weight_decay=weight_decay,
         batch_size=batch_size, grad_accum_steps=accumulation,
         auto_batch_target_effective=target, gradient_checkpointing=checkpointing, use_ema=use_ema,
-        multi_scale=multi_scale, augmentation_backend=backend, output_dir=output_dir)
+        multi_scale=multi_scale, amp_dtype=amp_dtype, augmentation_backend=backend,
+        output_dir=output_dir)
 
 
 def _metrics(raw: Mapping[str, Any], where: str) -> tuple[tuple[str, ...], tuple[str, ...]]:

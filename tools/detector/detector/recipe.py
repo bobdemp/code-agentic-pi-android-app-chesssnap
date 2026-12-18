@@ -2,9 +2,12 @@
 
 The corpus builder (#64) records the seven augmentations the recipe must apply in
 `tools/detector-corpus/config.json`. This module reads them from there — the data and the recipe
-agree by construction, with one source — and states them in the form RF-DETR's `aug_config` takes: an
-ordered list of `{TransformName: params}` entries, because two of the seven are both a
-`RandomBrightnessContrast` and a flat dict would lose one of them.
+agree by construction, with one source — and states them in the form RF-DETR's `aug_config` takes: a
+dict of `{TransformName: params}`, which is what `TrainConfig.aug_config` declares. Two of the seven
+are both a `RandomBrightnessContrast` (brightness only, contrast only), and a dict keyed by transform
+name cannot hold one twice, so those go inside an Albumentations `Sequential` container at `p` 1.0:
+each keeps its own probability and its place in the order, and RF-DETR builds the container
+recursively.
 
 `train_kwargs` is the whole of what `RFDETRNano.train(**kwargs)` is handed, and `run_record` is the
 whole of what a run must state afterwards: VRAM, training time, mAP and the fixture report in its own
@@ -13,6 +16,7 @@ with today's classifier rows.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -34,11 +38,22 @@ def corpus_classes(corpus_config: Path) -> tuple[str, ...]:
     return tuple(classes)
 
 
-def corpus_augmentation(corpus_config: Path) -> list[dict[str, dict[str, Any]]]:
-    """The corpus config's seven augmentations, in RF-DETR's `aug_config` list form.
+#: RF-DETR's `amp_dtype` for the recipe's own precision names: `fp32` is no autocast at all.
+AMP_DTYPES: dict[str, str | None] = {"fp32": None, "fp16": "fp16", "bf16": "bf16", "auto": "auto"}
+
+#: The Albumentations container a repeated transform name is grouped under, at full probability so
+#: each nested transform keeps its own `p` (#67: RF-DETR's `aug_config` is keyed by transform name).
+SEQUENTIAL = "Sequential"
+
+
+def corpus_augmentation(corpus_config: Path) -> dict[str, dict[str, Any]]:
+    """The corpus config's seven augmentations, in RF-DETR's `aug_config` dict form.
 
     Every entry names the transform and carries the config's own parameters, probability included, so
-    the recipe applies exactly what the corpus README records and nothing is invented here.
+    the recipe applies exactly what the corpus README records and nothing is invented here. A
+    transform the config names twice — `light` and `contrast` are both a `RandomBrightnessContrast` —
+    is grouped under a `Sequential` container in the position of its first entry rather than
+    overwriting the first with the second.
     """
     raw = read_json_object(corpus_config, "corpus config")
     augmentation = raw.get("augmentation")
@@ -49,7 +64,7 @@ def corpus_augmentation(corpus_config: Path) -> list[dict[str, dict[str, Any]]]:
         raise RecipeError(
             f"{corpus_config}: augmentation is missing {missing}; the corpus records all seven of "
             f"{list(AUGMENTATIONS)}")
-    entries: list[dict[str, dict[str, Any]]] = []
+    entries: list[tuple[str, dict[str, Any]]] = []
     for name in AUGMENTATIONS:
         entry = augmentation[name]
         if not isinstance(entry, dict):
@@ -60,8 +75,22 @@ def corpus_augmentation(corpus_config: Path) -> list[dict[str, dict[str, Any]]]:
             raise RecipeError(f"{corpus_config}: augmentation.{name} must name its transform")
         if not isinstance(params, dict):
             raise RecipeError(f"{corpus_config}: augmentation.{name}.params must be an object")
-        entries.append({transform: dict(params)})
-    return entries
+        entries.append((transform, dict(params)))
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for transform, params in entries:
+        grouped.setdefault(transform, []).append(params)
+    config: dict[str, dict[str, Any]] = {}
+    repeated: list[dict[str, dict[str, Any]]] | None = None
+    for transform, named_params in grouped.items():
+        if len(named_params) == 1:
+            config[transform] = named_params[0]
+            continue
+        if repeated is None:
+            repeated = []
+            config[SEQUENTIAL] = {"transforms": repeated, "p": 1.0}
+        repeated.extend({transform: params} for params in named_params)
+    return config
 
 
 def model_kwargs(recipe: Recipe, size_name: str) -> dict[str, Any]:
@@ -87,22 +116,36 @@ def model_class(recipe: Recipe, size_name: str):
     return model
 
 
+def grad_accum_steps(recipe: Recipe, batch_size: int | str) -> int:
+    """The accumulation that reaches the recipe's effective batch at [batch_size].
+
+    A micro-batch the probe settled on is a memory answer, not a batch-size choice: the recipe fixes
+    the effective batch, so the remainder is reached by accumulating gradients over that many
+    micro-batches, as RF-DETR's own `recommend_grad_accum_steps` does. The config's own
+    `grad_accum_steps` stands while the batch is `auto`, where RF-DETR derives both numbers.
+    """
+    if not isinstance(batch_size, int):
+        return recipe.training.grad_accum_steps
+    return max(1, math.ceil(recipe.training.auto_batch_target_effective / batch_size))
+
+
 def train_kwargs(
     recipe: Recipe,
     size_name: str,
     dataset_dir: Path | None = None,
-    augmentation: list[dict[str, dict[str, Any]]] | None = None,
+    augmentation: Mapping[str, dict[str, Any]] | None = None,
     batch_size: int | str | None = None,
 ) -> dict[str, Any]:
     """The keyword arguments `RFDETRSmall`/`RFDETRNano`'s `.train()` is handed for [size_name].
 
     [batch_size] overrides the config's batch size with the batch the probe settled on, which is the
-    number the runbook's probe measured to fit the owner's GPU.
+    number the runbook's probe measured to fit the owner's GPU; the gradient accumulation that
+    reaches the recipe's effective batch follows from it.
     """
     recipe.size(size_name)  # refuses a size the recipe does not have
     training = recipe.training
     directory = Path(dataset_dir or training.corpus_dir)
-    aug_config = augmentation if augmentation is not None else None
+    aug_config = dict(augmentation) if augmentation is not None else None
     resolved_batch = training.batch_size if batch_size is None else batch_size
     return {
         "dataset_file": training.dataset_file,
@@ -112,11 +155,12 @@ def train_kwargs(
         "lr_encoder": training.lr_encoder,
         "weight_decay": training.weight_decay,
         "batch_size": resolved_batch,
-        "grad_accum_steps": training.grad_accum_steps,
+        "grad_accum_steps": grad_accum_steps(recipe, resolved_batch),
         "auto_batch_target_effective": training.auto_batch_target_effective,
         "auto_batch_max_targets_per_image": recipe.probe.max_targets_per_image,
         "use_ema": training.use_ema,
         "multi_scale": training.multi_scale,
+        "amp_dtype": AMP_DTYPES[training.amp_dtype],
         "augmentation_backend": training.augmentation_backend,
         "aug_config": aug_config,
         "class_names": list(recipe.classes),

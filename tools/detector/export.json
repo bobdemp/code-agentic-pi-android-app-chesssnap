@@ -1,0 +1,152 @@
+{
+  "model": {
+    "name": "small",
+    "resolution": 512,
+    "family": "RF-DETR",
+    "licence": "Apache-2.0",
+    "code": "rfdetr==1.13.2"
+  },
+  "classes": [
+    "white-pawn",
+    "white-knight",
+    "white-bishop",
+    "white-rook",
+    "white-queen",
+    "white-king",
+    "black-pawn",
+    "black-knight",
+    "black-bishop",
+    "black-rook",
+    "black-queen",
+    "black-king"
+  ],
+  "background_slot": 12,
+  "fp32": {
+    "file": "detector-small.onnx",
+    "sha256": "7fe3626a32812519ab9279fb9e75a001843c67b168ac006cdbf3abff09322fd2",
+    "bytes": 124993703
+  },
+  "int8": {
+    "file": "detector-small_int8.onnx",
+    "sha256": "5bffbc81d60e122c404867bb12964ff4eac2127d9fc21f36ad262fcc97c7f6df",
+    "bytes": 39828466
+  },
+  "quantization": "int8",
+  "opset": 17,
+  "score_floor": 0.55,
+  "calibrated_on": [
+    {
+      "board": "owner-board-02",
+      "file": "my_example_pics/my-test-image1.jpg",
+      "sha256": "6a347b62b31f1380e2bde64c831fbbb6434fd23cb5f49554aafda3abe729b306"
+    },
+    {
+      "board": "owner-board-03",
+      "file": "my_example_pics/board-above-1.jpg",
+      "sha256": "e631216f231b7f7359f44bb222ad3bb52371a40eda21b8437a3349d30b7f55f5"
+    },
+    {
+      "board": "owner-board-04",
+      "file": "my_example_pics/board-45-1.jpg",
+      "sha256": "b5284b9d81c2f248f3ec21f646dd30325bfaf93d7cfb3f882bc66d61c911ef4c"
+    },
+    {
+      "board": "owner-board-05",
+      "file": "my_example_pics/my-test-image6.jpg",
+      "sha256": "b569f5a92ea66826c51b0c71cb42b55413d189f860478d72ded3801d45fb392a"
+    },
+    {
+      "board": "owner-board-06",
+      "file": "my_example_pics/my-test-image7.jpg",
+      "sha256": "961a30a36f3bc5a82d22bd14211973ce93fe3ba2d9223265e68122da53ad222a"
+    },
+    {
+      "board": "owner-board-07",
+      "file": "my_example_pics/my-test-image9.jpg",
+      "sha256": "ecd7577e3a47a1d4ebee2c8dcbe5aa0ae466d54d86a384faf4b23c38cdcefdac"
+    },
+    {
+      "board": "owner-board-08",
+      "file": "my_example_pics/my-test-image11.jpg",
+      "sha256": "7c627439722708a49b8d7f16224fb203952e4d08bdb5a76e8e3cd8668438ab2f"
+    },
+    {
+      "board": "owner-board-09",
+      "file": "my_example_pics/my-test-image14.jpg",
+      "sha256": "025616382b2e6243e72312f7953e7a667101623135b40a356383604f7abe1c48"
+    },
+    {
+      "board": "owner-board-10",
+      "file": "my_example_pics/my-test-image15.jpg",
+      "sha256": "cb46db3bccf15bc0c62892cea531b85ed93b29cab57e3765ea2328aa51d96d53"
+    },
+    {
+      "board": "owner-board-11",
+      "file": "my_example_pics/my-test-image17.jpg",
+      "sha256": "f2f8909f5a307f8776434059a38d4bef262a340073fe28a4d19277cb7736e84f"
+    },
+    {
+      "board": "owner-board-12",
+      "file": "my_example_pics/my-test-image18.jpg",
+      "sha256": "cca6b9abf86a75ea37adea0f6bc15000439bb904b6af5518f3a006e43aea9039"
+    },
+    {
+      "board": "owner-board-13",
+      "file": "my_example_pics/my-test-image5.jpg",
+      "sha256": "d48a9d868b70177bf9c2838a73d7cf418d4768aee4a3b0a9e8cc14a6115b2975"
+    },
+    {
+      "board": "owner-board-14",
+      "file": "my_example_pics/my-test-image20.jpg",
+      "sha256": "701ebdb4d8deb513aaa2b2ce41021be27985b379e6a0bc6ec79087f857a2fff8"
+    },
+    {
+      "board": "owner-board-15",
+      "file": "my_example_pics/my-test-image21.jpg",
+      "sha256": "b97630d89e493e289e423b4659b963d4fbc10a4688f200e172c3cd6907ba4c55"
+    },
+    {
+      "board": "owner-board-16",
+      "file": "my_example_pics/my-test-image23.jpg",
+      "sha256": "188fa7d561e3778f144360fbc1ae968ad48f4892add123218184e217df704b9f"
+    },
+    {
+      "board": "owner-board-17",
+      "file": "my_example_pics/my-test-image8.jpg",
+      "sha256": "62dbaa108b2c522c7eb6f7f8ca0c467139875e627e530b01d24f877317f53809"
+    },
+    {
+      "board": "owner-board-18",
+      "file": "my_example_pics/my-test-image25.jpg",
+      "sha256": "73bfe6ae19b207866798c99cdd7b6a43019bbdd45f39a2e1d65e95d023192181"
+    },
+    {
+      "board": "owner-board-19",
+      "file": "my_example_pics/my-test-image12.jpg",
+      "sha256": "4dd6472e60d128864fb282df19ef30a838d3b7dc2a7671336ffd6c9464f0e6d8"
+    },
+    {
+      "board": "owner-board-20",
+      "file": "my_example_pics/my-test-image27.jpg",
+      "sha256": "528943edbb9e4a85e1d776e2eaf8c6f137ba4374c4ad0b40ad7084b0bdf7d7c2"
+    },
+    {
+      "board": "owner-board-21",
+      "file": "my_example_pics/board-above-3.jpg",
+      "sha256": "25b208ad40f1022f947be9f50545cae2bb65c0c225a25e29ff3f92e0f9ee8676"
+    }
+  ],
+  "input": {
+    "name": "input",
+    "shape": [
+      1,
+      3,
+      512,
+      512
+    ]
+  },
+  "outputs": {
+    "dets": "dets",
+    "labels": "labels"
+  }
+}

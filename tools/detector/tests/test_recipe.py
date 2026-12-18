@@ -24,12 +24,24 @@ from detector.recipe import (
 AUGMENTATION_NAMES = ["light", "contrast", "shadow", "blur", "jpeg", "perspective", "scale"]
 
 
+def leaf_transforms(config: dict) -> list[tuple[str, dict]]:
+    """The transforms a RF-DETR `aug_config` dict applies, containers flattened in order."""
+    leaves: list[tuple[str, dict]] = []
+    for name, params in config.items():
+        if name in ("Sequential", "OneOf", "SomeOf"):
+            for nested in params["transforms"]:
+                leaves.extend(leaf_transforms(nested))
+        else:
+            leaves.append((name, params))
+    return leaves
+
+
 class TheAugmentationIsTheCorpusConfig(unittest.TestCase):
     def test_all_seven_augmentations_are_read_from_the_corpus_config(self) -> None:
-        entries = corpus_augmentation(support.CORPUS_CONFIG)
+        config = corpus_augmentation(support.CORPUS_CONFIG)
 
-        self.assertEqual(7, len(entries))
-        transforms = [next(iter(entry)) for entry in entries]
+        self.assertIsInstance(config, dict)
+        transforms = [name for name, _ in leaf_transforms(config)]
         self.assertEqual(
             [
                 "RandomBrightnessContrast", "RandomBrightnessContrast", "RandomShadow",
@@ -38,19 +50,36 @@ class TheAugmentationIsTheCorpusConfig(unittest.TestCase):
             transforms,
         )
         corpus = support.json.loads(support.CORPUS_CONFIG.read_text())["augmentation"]
-        for name, entry in zip(AUGMENTATION_NAMES, entries):
-            transform, params = next(iter(entry.items()))
+        for name, (transform, params) in zip(AUGMENTATION_NAMES, leaf_transforms(config)):
             self.assertEqual(corpus[name]["transform"], transform)
             self.assertEqual(corpus[name]["params"], params)
             self.assertIn("p", params)
 
-    def test_light_and_contrast_survive_as_two_transforms(self) -> None:
-        entries = corpus_augmentation(support.CORPUS_CONFIG)
+    def test_the_aug_config_is_a_dict_of_parameter_dicts(self) -> None:
+        config = corpus_augmentation(support.CORPUS_CONFIG)
 
-        brightness = [entry for entry in entries if "RandomBrightnessContrast" in entry]
+        # RF-DETR's TrainConfig declares `aug_config: Optional[Dict[str, Any]]` and its
+        # Albumentations pipeline reads each value as a parameter dict (#67).
+        for name, params in config.items():
+            self.assertIsInstance(name, str)
+            self.assertIsInstance(params, dict)
+
+    def test_light_and_contrast_survive_as_two_transforms(self) -> None:
+        config = corpus_augmentation(support.CORPUS_CONFIG)
+
+        # A dict keyed by transform name cannot hold `RandomBrightnessContrast` twice, so both
+        # entries sit in a `Sequential` at p 1.0 and keep their own probabilities.
+        self.assertIn("Sequential", config)
+        sequential = config["Sequential"]
+        self.assertEqual(1.0, sequential["p"])
+        brightness = [entry for entry in sequential["transforms"]
+                      if "RandomBrightnessContrast" in entry]
         self.assertEqual(2, len(brightness))
         self.assertNotEqual(brightness[0]["RandomBrightnessContrast"],
                             brightness[1]["RandomBrightnessContrast"])
+        self.assertEqual(0.5, brightness[0]["RandomBrightnessContrast"]["p"])
+        self.assertEqual(0.5, brightness[1]["RandomBrightnessContrast"]["p"])
+        self.assertEqual(6, len(config))
 
     def test_a_missing_augmentation_is_refused(self) -> None:
         corpus = support.json.loads(support.CORPUS_CONFIG.read_text())
@@ -72,14 +101,17 @@ class TheTrainKwargsAreTheRecipe(unittest.TestCase):
         kwargs = train_kwargs(recipe, "small", dataset_dir=Path("/staged/corpus"),
                               augmentation=corpus_augmentation(support.CORPUS_CONFIG))
 
-        self.assertEqual("coco", kwargs["dataset_file"])
+        # The staged corpus is the Roboflow COCO layout (train/, valid/, _annotations.coco.json),
+        # which is the layout RF-DETR's `roboflow` builder reads (#67).
+        self.assertEqual("roboflow", kwargs["dataset_file"])
         self.assertEqual("/staged/corpus", kwargs["dataset_dir"])
         self.assertEqual(recipe.training.epochs, kwargs["epochs"])
         self.assertEqual(recipe.training.lr, kwargs["lr"])
         self.assertEqual(512, model_kwargs(recipe, "small")["resolution"])
         self.assertEqual(list(recipe.classes), kwargs["class_names"])
         self.assertEqual("albumentations", kwargs["augmentation_backend"])
-        self.assertEqual(7, len(kwargs["aug_config"]))
+        self.assertIsInstance(kwargs["aug_config"], dict)
+        self.assertEqual(7, len(leaf_transforms(kwargs["aug_config"])))
         self.assertEqual("off", kwargs["multi_scale"])
         self.assertEqual(recipe.probe.max_targets_per_image,
                          kwargs["auto_batch_max_targets_per_image"])
@@ -91,6 +123,27 @@ class TheTrainKwargsAreTheRecipe(unittest.TestCase):
 
         self.assertEqual(3, kwargs["batch_size"])
         self.assertEqual(384, model_kwargs(recipe, "nano")["resolution"])
+
+    def test_the_probed_micro_batch_reaches_the_effective_batch_by_accumulation(self) -> None:
+        recipe = support.recipe()
+        target = recipe.training.auto_batch_target_effective
+
+        # The probe's 4 is a memory answer; the recipe's effective batch is 16, so 4 micro-batches.
+        self.assertEqual(4, train_kwargs(recipe, "small", batch_size=4)["grad_accum_steps"])
+        self.assertEqual(1, train_kwargs(recipe, "small", batch_size=target)["grad_accum_steps"])
+        self.assertEqual(
+            recipe.training.grad_accum_steps,
+            train_kwargs(recipe, "small", batch_size="auto")["grad_accum_steps"],
+            "auto-batch derives its own accumulation, so the config's stands",
+        )
+
+    def test_the_recipe_trains_in_the_precision_it_states(self) -> None:
+        recipe = support.recipe()
+
+        # fp32 is RF-DETR's `amp_dtype=None`; on the owner's pre-Ampere GPU fp16 autocast measured
+        # 3.6x slower (#67).
+        self.assertEqual("fp32", recipe.training.amp_dtype)
+        self.assertIsNone(train_kwargs(recipe, "small", batch_size=4)["amp_dtype"])
 
     def test_the_model_is_built_with_twelve_classes_and_gradient_checkpointing(self) -> None:
         recipe = support.recipe()

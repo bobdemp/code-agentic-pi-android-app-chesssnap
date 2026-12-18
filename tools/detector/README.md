@@ -4,12 +4,14 @@ The whole-board piece detector ([#62](https://github.com/bobdemp/code-agentic-pi
 is trained, exported and measured with the tooling here. It answers the twelve pieces as objects on
 the photo, one class each, with no occupancy stage that can veto a name.
 
-**Nothing here trains the detector when the tests or the tools documented in issue #66 run.** The
-training run is [issue #67](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/67);
-this tooling is the recipe that run follows, the memory probe it starts with, the record of what the
-probe measured on the owner's 4 GB GPU, the export that turns its checkpoint into the int8 ONNX file
-the app ships, and the evaluation that replays an exported file through the fixture report's own
-columns.
+**The detector is trained.** The run is
+[issue #67](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/67) and it ran on
+the owner's 4 GB GPU: the int8 ONNX graph the app ships is committed at
+[`models/detector-small_int8.onnx`](models/detector-small_int8.onnx), with the numbers that justify
+it in [`run.json`](run.json), [`export.json`](export.json) and [`fixtures.md`](fixtures.md). This
+tooling is the recipe the run follows, the memory probe it starts with, the record of what the probe
+measured, the export that turns its checkpoint into the int8 file, and the evaluation that replays
+exported files through the fixture report's own columns. **Nothing here trains when the tests run.**
 
 - **[`RUNBOOK.md`](RUNBOOK.md)** — the GPU runbook: the probe, the memory measures, what actually
   happened on the owner's GPU, the fallback, the training and export commands, and the metrics a run
@@ -18,6 +20,17 @@ columns.
   background slot, RF-DETR Small 512 and Nano 384, the probe's settings, the fine-tune's
   hyperparameters, the metrics, the export's guarantees and the threshold grid.
 - **[`probe-record.json`](probe-record.json)** — what the probe measured on the owner's GTX 1650 Ti.
+- **[`run.json`](run.json)** — the run record: VRAM, training time, validation mAP, the export's pins
+  and the fixture report's rows.
+- **[`fixtures.md`](fixtures.md)** — the exported graph replayed through the fixture report, in
+  `AccuracyReport.kt`'s own columns.
+
+**What the run produced**, in three lines: RF-DETR Small at 512, 30 epochs, fp32, micro-batch 2 ×
+accumulation 8 (effective batch 16) — **1,689 MiB peak VRAM**, **6 h 27 min**, validation
+**mAP_50_95 0.8945 / mAP_50 0.9982**; exported to a **37.98 MB int8 ONNX** graph whose FP32 source is
+pinned in `export.json`, calibrated on the twenty held-out photographs, score floor **0.55**; and
+measured on the 27 fixture boards at **1,555/1,728 (90.0%) squares right** (the owner's 21 at 90.8%)
+— below the owner's bar, reported and not gated.
 
 ## The detector and its licence
 
@@ -34,7 +47,10 @@ Apache-2.0 COCO checkpoint, and the app ships the int8 ONNX export of our own fi
 | Target size | **RF-DETR Small at 512×512** |
 | Fallback size | **RF-DETR Nano at 384×384**, only if Small cannot be fine-tuned in 4 GB |
 | Dataset | the twelve-class corpus built by [`tools/detector-corpus`](../detector-corpus/README.md) |
-| Augmentation | the corpus config's seven: `light`, `contrast`, `shadow`, `blur`, `jpeg`, `perspective`, `scale`, read from `tools/detector-corpus/config.json` and passed to RF-DETR as an Albumentations `aug_config` list |
+| Augmentation | the corpus config's seven: `light`, `contrast`, `shadow`, `blur`, `jpeg`, `perspective`, `scale`, read from `tools/detector-corpus/config.json` and passed to RF-DETR as an Albumentations `aug_config` dict — `light` and `contrast` are both a `RandomBrightnessContrast`, so they ride in a `Sequential` container at `p` 1.0 and keep their own probabilities |
+| Precision | **fp32** (`amp_dtype: fp32`): the owner's GTX 1650 Ti has no tensor cores, and fp16 autocast measured 3.6× slower there (3.75 s against 1.03 s per batch-4 step at 512) |
+| Dataset layout | **`roboflow`** — the layout the corpus builder writes (`train/`, `valid/`, `_annotations.coco.json`), which is what RF-DETR's `roboflow` builder reads |
+| Effective batch | **16**, reached by accumulating gradients over the micro-batch the probe settles on (micro-batch 2 → 8 accumulation steps) |
 | Metrics recorded | **VRAM**, **training time**, **mAP** (`mAP_50_95`, `mAP_50`), and the **fixture report's own columns** |
 | Export | **int8 ONNX**, its **FP32 graph recorded** as its source, calibrated on the **twenty held-out deployment-domain photographs**, at most 40 MB |
 | Score floor | tuned on the corpus's validation split over the recipe's threshold grid, recorded with the export — never fixed a priori |
@@ -49,10 +65,14 @@ config and `PieceDetector.kt`'s `DetectorClasses.PIECES` to the same order.
 | Path | What it is |
 |---|---|
 | `config.json` | the recipe, as config |
-| `RUNBOOK.md` | the GPU runbook, including what the probe measured and what it decided |
+| `RUNBOOK.md` | the GPU runbook, including what the probe measured and what the run produced |
 | `probe-record.json` | what actually happened when the probe ran on the owner's 4 GB GPU |
+| `run.json` | the run record: VRAM, training time, mAP, the export's pins, the fixture report's rows |
+| `export.json` | the export record: the FP32 graph the int8 graph came from, the calibration set, the score floor |
+| `fixtures.md` | the exported graph replayed through the fixture report, in the app's own columns |
+| `models/detector-small_int8.onnx` | the int8 graph the app ships (#68), pinned by `export.json` |
 | `run_probe.py` | runs the memory probe and writes the probe record — it trains nothing |
-| `train_detector.py` | the training recipe (issue #67 runs it) |
+| `train_detector.py` | the training recipe — the command issue #67 ran |
 | `export_detector.py` | exports the checkpoint to FP32 + int8 ONNX, calibrated on the held-out photographs, and tunes the score floor on the validation split |
 | `evaluate_detector.py` | replays an exported ONNX file through the fixture report, in its own columns |
 | `detector/config.py` | loads and validates the recipe: the twelve classes, the RF-DETR licence, the sizes, the metrics, the export's guarantees |
@@ -80,7 +100,9 @@ tools/detector/.venv/bin/python tools/detector/run_probe.py
 tools/detector/.venv/bin/python tools/detector/train_detector.py            # issue #67
 tools/detector/.venv/bin/python tools/detector/export_detector.py --checkpoint <best checkpoint>
 tools/detector/.venv/bin/python tools/detector/evaluate_detector.py \
-    --onnx <exported int8 onnx> --export-record <export.json>
+    --onnx tools/detector/models/detector-small_int8.onnx \
+    --export-record tools/detector/export.json \
+    --out tools/detector/fixtures.md --run-record tools/detector/run.json
 ```
 
 ## The evaluation's columns
@@ -94,7 +116,7 @@ and the twenty held out (`my_example_pics/`) — by the app's own arithmetic:
   slot dropped, the tuned score floor applied, normalised centre-format boxes converted to the
   photo's pixels, no NMS — the decode `PieceDetector.kt` performs.
 - **Placement.** The Outline's homography (the spike's recorded outline, the owner's Adjust outline,
-  the held-out readings' `recogniser` outline), the box's bottom-centre, the centre fallback at an
+  the held-out readings' `quad` grid), the box's bottom-centre, the centre fallback at an
   edge, two boxes in one square leaving the higher score and a quarter of its confidence (Unclear),
   an empty square at confidence 1.0 — `DetectionPlacement.kt`'s rules.
 - **Report.** The same nine columns as `AccuracyReport.kt`, the same `n/n (pct%)` cells, the same
@@ -103,8 +125,9 @@ and the twenty held out (`my_example_pics/`) — by the app's own arithmetic:
 
 ## What this does not do
 
-- **It does not train.** The run is issue #67; the probe is the only thing that touches the GPU
-  here, and it runs synthetic probe steps without reading a photograph or training an epoch.
+- **The tests do not train, and neither does the probe.** The run was issue #67's, done once on the
+  owner's GPU; the probe runs synthetic steps without reading a photograph or training an epoch, and
+  the test suite touches no GPU and no image.
 - **It does not wire the detector into the app.** The Recogniser still reads with the two
   classifiers it ships; the switch is issue #68.
 - **It does not audit provenance.** The corpus's sources are taken at their published licences

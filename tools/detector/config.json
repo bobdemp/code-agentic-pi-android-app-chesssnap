@@ -43,7 +43,7 @@
   "training": {
     "corpus_config": "tools/detector-corpus/config.json",
     "corpus_dir": "build/detector-corpus/corpus",
-    "dataset_file": "coco",
+    "dataset_file": "roboflow",
     "epochs": 30,
     "lr": 0.0001,
     "lr_encoder": 0.00015,
@@ -54,6 +54,7 @@
     "gradient_checkpointing": true,
     "use_ema": true,
     "multi_scale": "off",
+    "amp_dtype": "fp32",
     "augmentation_backend": "albumentations",
     "output_dir": "build/detector-corpus/runs"
   },

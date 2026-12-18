@@ -1,6 +1,7 @@
 # The tooling's own bytecode, the probe's Python environment and the training checkpoints stay out
-# of the repository. Nothing here is a shipped file: the ONNX export, its pin and the records are
-# committed by the tickets that produce them (#67, #68).
+# of the repository. The corpus, its archives and the run's output directory stay outside it (the
+# repository's `build/` is ignored): what issue #67 kept is the int8 ONNX export in `models/` with
+# its pin in `export.json`, and the records beside it.
 .venv/
 __pycache__/
 *.pyc

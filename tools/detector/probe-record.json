@@ -1,6 +1,6 @@
 {
   "issue": 66,
-  "ran_at": "2026-12-17T16:38:03Z",
+  "ran_at": "2026-12-18T10:31:41Z",
   "gpu": "NVIDIA GeForce GTX 1650 Ti",
   "vram_bytes": 3912892416,
   "torch": "2.14.1+cu126",
@@ -12,19 +12,19 @@
       "resolution": 512,
       "batch_size": "auto",
       "fit": true,
-      "peak_bytes": 1964795904,
-      "peak_reserved_bytes": 2399141888,
-      "search_peak_bytes": 3545154048,
-      "settled_batch": 4,
-      "note": "a train step fitted; auto-batch settled on 4 (grad accumulation 4); peak is that batch's own step, the search reached 3545154048 bytes"
+      "peak_bytes": 1518369792,
+      "peak_reserved_bytes": 1851785216,
+      "search_peak_bytes": 3495036416,
+      "settled_batch": 2,
+      "note": "a train step fitted; auto-batch settled on 2 (grad accumulation 8); peak is that batch's own step, the search reached 3495036416 bytes"
     },
     {
       "size": "small",
       "resolution": 512,
       "batch_size": 1,
       "fit": true,
-      "peak_bytes": 943580160,
-      "peak_reserved_bytes": 1004535808,
+      "peak_bytes": 1040671744,
+      "peak_reserved_bytes": 1184890880,
       "search_peak_bytes": null,
       "settled_batch": 1,
       "note": "batch 1 fitted"
@@ -34,19 +34,19 @@
       "resolution": 384,
       "batch_size": "auto",
       "fit": true,
-      "peak_bytes": 1930930688,
-      "peak_reserved_bytes": 2634022912,
-      "search_peak_bytes": 3517089280,
-      "settled_batch": 6,
-      "note": "a train step fitted; auto-batch settled on 6 (grad accumulation 3); peak is that batch's own step, the search reached 3517089280 bytes"
+      "peak_bytes": 1913320960,
+      "peak_reserved_bytes": 2252341248,
+      "search_peak_bytes": 3598889984,
+      "settled_batch": 4,
+      "note": "a train step fitted; auto-batch settled on 4 (grad accumulation 4); peak is that batch's own step, the search reached 3598889984 bytes"
     },
     {
       "size": "nano",
       "resolution": 384,
       "batch_size": 1,
       "fit": true,
-      "peak_bytes": 797396480,
-      "peak_reserved_bytes": 847249408,
+      "peak_bytes": 867492352,
+      "peak_reserved_bytes": 1006632960,
       "search_peak_bytes": null,
       "settled_batch": 1,
       "note": "batch 1 fitted"
@@ -56,7 +56,7 @@
     "refused": false,
     "size": "small",
     "resolution": 512,
-    "batch_size": 4,
-    "reason": "small at 512x512, auto-batch: auto-batch settled on 4"
+    "batch_size": 2,
+    "reason": "small at 512x512, auto-batch: auto-batch settled on 2"
   }
 }

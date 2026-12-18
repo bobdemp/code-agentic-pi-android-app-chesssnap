@@ -13,6 +13,8 @@ import unittest
 import support
 from detector.config import CLASSES, FIXTURE_COLUMNS
 from detector.evaluate import BAR_LINE, TABLE_HEADER
+from detector.export import verify_graph
+from detector.recipe import validate_run_record
 
 RUNBOOK = support.TOOL / "RUNBOOK.md"
 README = support.TOOL / "README.md"
@@ -67,9 +69,17 @@ class TheRunbook(unittest.TestCase):
         for metric in ("VRAM", "Training time", "mAP", *FIXTURE_COLUMNS):
             self.assertIn(metric, self.runbook, f"the runbook does not specify the metric {metric!r}")
 
-    def test_it_says_the_training_run_is_issue_67_and_not_this_ticket(self) -> None:
+    def test_it_records_the_run_issue_67_made_with_its_metrics(self) -> None:
         self.assertIn("#67", self.runbook)
-        self.assertIn("nothing here trains", self.runbook.lower())
+        run = json.loads((support.TOOL / "run.json").read_text())
+        self.assertIn(f"{run['train_seconds']:,.1f} s", self.runbook,
+                      "the runbook does not quote the run's training time")
+        self.assertIn(f"{round(run['vram_bytes'] / 1024 / 1024):,} MiB", self.runbook,
+                      "the runbook does not quote the run's peak VRAM")
+        self.assertIn(f"{run['validation']['mAP_50_95']:.4f}", self.runbook,
+                      "the runbook does not quote the run's validation mAP")
+        for phrase in ("int8", "score floor"):
+            self.assertIn(phrase, self.runbook)
 
     def test_it_states_the_export_and_the_evaluation_columns(self) -> None:
         for phrase in ("int8", "FP32", "calibrated on", "held-out", "score floor"):
@@ -93,6 +103,44 @@ class TheDocumentsAreWellFormed(unittest.TestCase):
                     r"^\|(---\|)+$",
                     f"{path.name}:{index + 1}: a table header has no delimiter row: {line!r}",
                 )
+
+
+class TheRunAndItsGraphAreKept(unittest.TestCase):
+    """The records, the report and the graph the app ships are kept and agree with each other."""
+
+    def setUp(self) -> None:
+        self.recipe = support.recipe()
+        self.run = json.loads((support.TOOL / "run.json").read_text())
+        self.export = json.loads((support.TOOL / "export.json").read_text())
+        self.graph = support.TOOL / "models" / "detector-small_int8.onnx"
+        self.report = text_of(support.TOOL / "fixtures.md")
+
+    def test_the_run_record_is_the_one_the_recipe_requires(self) -> None:
+        validate_run_record(self.recipe, self.run)
+
+        self.assertGreater(self.run["vram_bytes"], 0)
+        self.assertGreater(self.run["train_seconds"], 0)
+        self.assertTrue(0 <= self.run["validation"]["mAP_50_95"] <= 1)
+        self.assertIn("GTX 1650 Ti", self.run["on_device"])
+
+    def test_the_committed_graph_is_the_one_the_export_record_pins(self) -> None:
+        verify_graph(self.graph, self.export)
+
+        self.assertEqual(self.graph.stat().st_size, self.export["int8"]["bytes"])
+        self.assertLessEqual(self.graph.stat().st_size, self.recipe.export.max_bytes)
+        self.assertIsNotNone(self.export["fp32"]["sha256"])
+
+    def test_the_run_record_keeps_the_export_it_measured(self) -> None:
+        self.assertEqual(self.export, self.run["export"])
+
+    def test_the_fixture_report_rows_are_the_run_records_rows(self) -> None:
+        rows = self.run["fixture_report"]["rows"]
+        self.assertEqual(27, len(rows))
+        for row in rows:
+            self.assertIn(f"| {row['board']} |", self.report,
+                          f"the fixture report has no row for {row['board']}")
+        self.assertIn(self.export["int8"]["sha256"], self.report)
+        self.assertIn(str(self.export["score_floor"]), self.report)
 
 
 class TheReadme(unittest.TestCase):

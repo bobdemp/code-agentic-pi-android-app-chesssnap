@@ -176,6 +176,18 @@ class TheConfigRefusesWhatTheSpecRulesOut(unittest.TestCase):
 
         self.assertIn("larger or cloud GPU", message)
 
+    def test_the_corpus_layout_rf_detr_reads_is_the_one_the_builder_writes(self) -> None:
+        # The builder writes the Roboflow COCO layout (train/, valid/, _annotations.coco.json);
+        # RF-DETR's `coco` builder would want train2017/ and annotations/instances_train2017.json.
+        message = self.refused({"training.dataset_file": "coco"})
+
+        self.assertIn("roboflow", message)
+
+    def test_a_precision_the_recipe_does_not_train_in_is_refused(self) -> None:
+        message = self.refused({"training.amp_dtype": "int8"})
+
+        self.assertIn("amp_dtype", message)
+
 
 if __name__ == "__main__":
     unittest.main()
