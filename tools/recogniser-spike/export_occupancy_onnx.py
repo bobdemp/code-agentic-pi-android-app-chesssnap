@@ -1,5 +1,9 @@
 """Export chesscog's MIT occupancy classifier to ONNX, for the on-device runtime.
 
+The spike's record, and no longer part of what ships: the app reads pieces with the whole-board
+detector since #62/#68, so the occupancy classifier and the graph this script writes are neither
+pinned nor loaded. What it produced is kept here as the spike's measurement.
+
 The spike measured occupancy with chesscog's `ResNet.pt`, which is a PyTorch checkpoint: nothing on
 a phone can load it. ONNX Runtime can, so this one-off step rewrites the published checkpoint as an
 ONNX graph (and an int8 copy of it) that behaves the same on the spikes' crops. It trains nothing and
@@ -11,7 +15,7 @@ notice record, and `tools/recogniser-spike/README.md` documents the pinned proce
 
 Reads `models/chesscog/occupancy/ResNet.pt`; writes `models/occupancy-classifier.onnx` (fp32, whose
 weights live in the sibling `.onnx.data`) and `models/occupancy-classifier-int8.onnx` (dynamic int8,
-the self-contained file the app loads). Prints the agreement between the checkpoint and each export on
+the file the app loaded while it read squares in two stages). Prints the agreement on
 two sets of inputs — random tensors, which are the harshest case, and crops of the fixture photographs,
 which are the pixels the classifier is actually asked about — so a quantisation that changed the
 answers cannot pass unnoticed.

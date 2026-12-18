@@ -204,41 +204,6 @@ class BoardGeometryTest {
     }
 
     @Test
-    fun `an outline's tilt is its far edge over its near edge`() {
-        // The measured rule for how far above its square a piece is cropped (aboveMargin) reads this
-        // ratio, so an outline the owner set has to measure the same way the geometry's own does.
-        val overhead = BoardQuad(
-            topLeft = PhotoPoint(0.1f, 0.1f),
-            topRight = PhotoPoint(0.9f, 0.1f),
-            bottomRight = PhotoPoint(0.9f, 0.9f),
-            bottomLeft = PhotoPoint(0.1f, 0.9f),
-        )
-        val tilted = BoardQuad(
-            topLeft = PhotoPoint(0.2f, 0.1f),
-            topRight = PhotoPoint(0.8f, 0.1f),
-            bottomRight = PhotoPoint(0.9f, 0.9f),
-            bottomLeft = PhotoPoint(0.1f, 0.9f),
-        )
-
-        assertEquals(1.0, overhead.asPixelQuad(1600, 1200).tilt(), 1e-6)
-        assertEquals(0.75, tilted.asPixelQuad(1600, 1200).tilt(), 1e-6)
-        // The tilt drives the piece crop's above-margin exactly as a found board's does.
-        assertEquals(1.0, BoardGeometry.aboveMargin(tilted.asPixelQuad(1600, 1200).tilt()), 1e-6)
-    }
-
-    @Test
-    fun `the piece crop reaches above a far rank exactly as far as the spike measured`() {
-        // The rule's endpoints: overhead gives a tenth of a square, and the low-angle shots the spike
-        // measured (far/near 0.88) give a whole one, which is what recovered 14-19 pieces per shot.
-        assertEquals(0.1, BoardGeometry.aboveMargin(1.0), 1e-9)
-        assertEquals(1.0, BoardGeometry.aboveMargin(0.88), 1e-9)
-        assertEquals(0.5, BoardGeometry.aboveMargin(0.95), 1e-9)
-        // A ratio beyond the measured range is clamped rather than extrapolated.
-        assertEquals(1.0, BoardGeometry.aboveMargin(0.5), 1e-9)
-        assertEquals(0.1, BoardGeometry.aboveMargin(1.2), 1e-9)
-    }
-
-    @Test
     fun `four corners are ordered the way a board read names them`() {
         // The prototype's ordering: sums and differences pick out top-left, top-right, bottom-right and
         // bottom-left, so a quad from any contour order reads the board the right way up.

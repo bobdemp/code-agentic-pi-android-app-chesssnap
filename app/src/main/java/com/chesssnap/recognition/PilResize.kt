@@ -5,29 +5,29 @@ import org.opencv.core.CvType
 import org.opencv.core.Mat
 
 /**
- * The bilinear resize the classifiers' published pipelines use, spelled out.
+ * The bilinear resize the Recogniser's training pipelines use, spelled out.
  *
- * The spike fed both candidate classifiers crops resized with PIL's `Image.resize(size, BILINEAR)`, and
- * the numbers in the spike's tables are that resize's numbers. OpenCV's `INTER_LINEAR` is the same
+ * Both models the app ships were trained on inputs resized with PIL's `Image.resize(size, BILINEAR)`:
+ * the corner model by `tools/corner-model/train.py`, the piece detector by RF-DETR's own dataloader, and
+ * the spike measured the two classifiers it replaced the same way. OpenCV's `INTER_LINEAR` is the same
  * filter for an upscale but not for a downscale — it samples a fixed 2×2 neighbourhood where PIL widens
- * the triangle to the scale factor, which is exactly what an occupancy crop does when a 200 px crop
- * becomes 100 px. Rather than measure a pipeline with a different filter, the classifier input is
- * resized the way PIL resizes it.
+ * the triangle to the scale factor, which is what a photo's 1280 px side becoming 512 px is. Rather than
+ * measure a pipeline with a different filter, both models' input is resized the way PIL resizes it.
  *
  * This is a port of the integer path Pillow takes for 8-bit images (`_ImagingResampleHorizontal_8bpc`):
  * the triangle's weights are normalised per output pixel, quantised to 22-bit fixed point, accumulated
  * with a half-step rounding offset, and clipped by shifting back down. Two passes, horizontal then
- * vertical, each writing bytes. The byte-level equality is what makes the app's reads the spike's reads,
- * and [PilResizeTest] pins it against PIL's own output.
+ * vertical, each writing bytes. The byte-level equality is what makes the app's reads the reads the
+ * models were trained and measured at, and [PilResizeTest] pins it against PIL's own output.
  */
 internal object PilResize {
 
     /**
-     * [src] (an 8-bit, three-channel RGB crop) resized to [width]×[height] the way
+     * [src] (an 8-bit, three-channel RGB image) resized to [width]×[height] the way
      * `Image.fromarray(src).resize((width, height), BILINEAR)` does it.
      */
     fun bilinear(src: Mat, width: Int, height: Int): Mat {
-        require(src.type() == CvType.CV_8UC3) { "a classifier crop is 8-bit RGB, was type ${src.type()}" }
+        require(src.type() == CvType.CV_8UC3) { "a model's input is 8-bit RGB, was type ${src.type()}" }
         val inWidth = src.cols()
         val inHeight = src.rows()
         val pixels = ByteArray(inWidth * inHeight * CHANNELS)

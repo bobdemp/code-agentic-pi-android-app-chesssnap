@@ -36,7 +36,7 @@ data class AppRecogniser(
  * which is what the seam is for.
  *
  * The weights and the two sessions are loaded on the first Scan rather than on the app's launch path:
- * that is a third of a gigabyte of libraries and a 37 MB read to answer a photo nobody has taken yet,
+ * that is a third of a gigabyte of libraries and a 42 MB read to answer a photo nobody has taken yet,
  * and [BoardRecogniser.recognise] already runs off the main thread with Reading on screen.
  */
 fun boardRecogniser(assets: AssetManager): AppRecogniser {
@@ -50,7 +50,7 @@ fun boardRecogniser(assets: AssetManager): AppRecogniser {
 /**
  * What this build's weights directory lists, or nothing when it cannot be listed at all.
  *
- * A listing, not a read: this runs at launch, and reading 37 MB to answer a photo nobody has taken yet
+ * A listing, not a read: this runs at launch, and reading 42 MB to answer a photo nobody has taken yet
  * is what the deferred recogniser below exists to avoid.
  */
 private fun weightFiles(assets: AssetManager): Set<String> = try {
@@ -68,8 +68,7 @@ private fun weightFiles(assets: AssetManager): Set<String> = try {
  * the fake while claiming its weights are there.
  */
 internal fun carriesWeights(listed: Set<String>): Boolean =
-    RecogniserWeights.PIECE_FILE in listed &&
-        RecogniserWeights.OCCUPANCY_FILE in listed &&
+    RecogniserWeights.DETECTOR_FILE in listed &&
         RecogniserWeights.CORNER_FILE in listed
 
 /**
@@ -88,9 +87,8 @@ private class DeferredBoardRecogniser(private val assets: AssetManager) : BoardR
         }
         val weights = try {
             RecogniserWeights(
-                piece = read(RecogniserWeights.PIECE_FILE),
-                occupancy = read(RecogniserWeights.OCCUPANCY_FILE),
                 corner = read(RecogniserWeights.CORNER_FILE),
+                detector = read(RecogniserWeights.DETECTOR_FILE),
             )
         } catch (missing: IOException) {
             Log.e(TAG, "the recogniser's weights could not be read: Scans are answered by the fake", missing)

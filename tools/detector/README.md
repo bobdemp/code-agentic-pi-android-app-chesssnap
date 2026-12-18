@@ -4,10 +4,11 @@ The whole-board piece detector ([#62](https://github.com/bobdemp/code-agentic-pi
 is trained, exported and measured with the tooling here. It answers the twelve pieces as objects on
 the photo, one class each, with no occupancy stage that can veto a name.
 
-**The detector is trained.** The run is
+**The detector is trained, and the app reads with it.** The run is
 [issue #67](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/67) and it ran on
-the owner's 4 GB GPU: the int8 ONNX graph the app will ship ([#68](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/68))
-is committed at [`models/detector-small_int8.onnx`](models/detector-small_int8.onnx), with the
+the owner's 4 GB GPU: the int8 ONNX graph the app ships ([#68](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/68))
+is committed at [`tools/recogniser-spike/models/detector-small_int8.onnx`](../recogniser-spike/models/detector-small_int8.onnx),
+pinned in [`tools/recogniser-spike/model-pins.tsv`](../recogniser-spike/model-pins.tsv), with the
 numbers that justify it in [`run.json`](run.json), [`export.json`](export.json) and
 [`fixtures.md`](fixtures.md). This
 tooling is the recipe the run follows, the memory probe it starts with, the record of what the probe
@@ -72,7 +73,6 @@ config and `PieceDetector.kt`'s `DetectorClasses.PIECES` to the same order.
 | `run.json` | the run record: VRAM, training time, mAP, the export's pins, the fixture report's rows |
 | `export.json` | the export record: the FP32 graph the int8 graph came from, the calibration set, the score floor |
 | `fixtures.md` | the exported graph replayed through the fixture report, in the app's own columns |
-| `models/detector-small_int8.onnx` | the int8 graph the app will ship (#68), pinned by `export.json` |
 | `run_probe.py` | runs the memory probe and writes the probe record — it trains nothing |
 | `train_detector.py` | the training recipe — the command issue #67 ran |
 | `export_detector.py` | exports the checkpoint to FP32 + int8 ONNX, calibrated on the held-out photographs, and tunes the score floor on the validation split |
@@ -102,7 +102,7 @@ tools/detector/.venv/bin/python tools/detector/run_probe.py
 tools/detector/.venv/bin/python tools/detector/train_detector.py            # issue #67
 tools/detector/.venv/bin/python tools/detector/export_detector.py --checkpoint <best checkpoint>
 tools/detector/.venv/bin/python tools/detector/evaluate_detector.py \
-    --onnx tools/detector/models/detector-small_int8.onnx \
+    --onnx tools/recogniser-spike/models/detector-small_int8.onnx \
     --export-record tools/detector/export.json \
     --out tools/detector/fixtures.md --run-record tools/detector/run.json
 ```
@@ -125,13 +125,22 @@ and the twenty held out (`my_example_pics/`) — by the app's own arithmetic:
   summary, worst-board line and owner's bar as reported lines, and the owner's set in its own
   section.
 
+**The outline differs from the app's on the six spike photographs.** The app reads a photograph with the
+outline its corner model proposes and refines; the evaluation places through the outline the spike
+recorded, because it has no corner model in the loop. A seeded refinement settles a board's near edge a
+fraction of a percent inside the classical fit, and a piece standing on that edge is a square the
+placement can put a rank in: `03-perfil-view-6.jpg` reads 56 here and 53 in the app's own report
+(`app/build/recogniser/fixtures.md`, written by `RealBoardRecogniserTest`), whose floors are that
+report's rows. Read the two side by side as two measurements of the same graph, not as a discrepancy.
+
 ## What this does not do
 
 - **The tests do not train, and neither does the probe.** The run was issue #67's, done once on the
   owner's GPU; the probe runs synthetic steps without reading a photograph or training an epoch, and
   the test suite touches no GPU and no image.
-- **It does not wire the detector into the app.** The Recogniser still reads with the two
-  classifiers it ships; the switch is issue #68.
+- **It does not wire the detector into the app.** The app's Recogniser reads with the committed
+  graph (`PieceDetector`, `DetectionPlacement`); what runs here is the recipe that produced that file
+  and the evaluation that scores it.
 - **It does not audit provenance.** The corpus's sources are taken at their published licences
   ([`tools/detector-corpus`](../detector-corpus/README.md)).
 - **It does not gate on the owner's bar.** The bar is reported beside the boards, as in the app's

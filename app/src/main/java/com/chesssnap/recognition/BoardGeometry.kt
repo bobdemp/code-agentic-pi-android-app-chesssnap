@@ -32,8 +32,6 @@ import org.opencv.imgproc.Imgproc
  *    grid that stopped inside the board is continued outwards a cell at a time for as long as the
  *    squares beyond it alternate ([continuedOutward]), and the photo is read again around the result so
  *    that it is the checkerboard, not the proposal, that says where the board's edges are.
- * 4. The playing surface is warped to a [CANVAS] canvas with a four-square margin, so crops that reach
- *    outside the board (the occupancy crop, the piece crop's above-margin) have pixels.
  *
  * The board's quad comes back in the photo's pixels, ordered top-left, top-right, bottom-right,
  * bottom-left: what a Board Read reports as fractions of the photo. What comes back is the *grid's* quad
@@ -56,18 +54,6 @@ internal object BoardGeometry {
      * came from: two cells of a [REFINE_SIZE] board, which is the width of a rail and more.
      */
     const val REFINE_MARGIN = 200
-
-    /** Side of the warped canvas the square crops are read from. */
-    const val CANVAS = 1600
-
-    /** One square of the warped canvas, in pixels. */
-    const val SQUARE_PX = 100
-
-    /** The margin around the warped board, in squares: room for crops that leave the board. */
-    const val MARGIN_SQUARES = 4
-
-    /** Where the playing surface starts in the warped canvas. */
-    const val BOARD_ORIGIN = MARGIN_SQUARES * SQUARE_PX
 
     /**
      * How strongly the 64 cells must alternate light and dark before this is called a chessboard.
@@ -166,7 +152,7 @@ internal object BoardGeometry {
             } else {
                 grid.quad
             }
-            return BoardSearch.Found(quad = quad, tilt = tilt(grid.quad), contrast = grid.contrast)
+            return BoardSearch.Found(quad = quad, contrast = grid.contrast)
         } finally {
             if (small !== gray) small.release()
         }
@@ -230,87 +216,12 @@ internal object BoardGeometry {
             } else {
                 settled.quad
             }
-            return BoardSearch.Found(quad = quad, tilt = tilt(quad), contrast = settled.contrast)
+            return BoardSearch.Found(quad = quad, contrast = settled.contrast)
         } finally {
             if (small !== gray) small.release()
             gray.release()
         }
     }
-
-    /** How the near and far edges of a board differ: `1.0` overhead, lower as the camera tilts. */
-    internal fun tilt(quad: PixelQuad): Double {
-        val far = distance(quad.topLeft, quad.topRight)
-        val near = distance(quad.bottomRight, quad.bottomLeft)
-        return if (near == 0.0) 1.0 else far / near
-    }
-
-    /**
-     * How far above its square a piece is cropped, in squares, from the board's perspective.
-     *
-     * A piece is a vertical object: at a low camera angle its top projects well above the playing
-     * surface, while from directly overhead it sits inside its square. The ratio of the far and near
-     * edge lengths of the board is a cheap measure of that angle. The measured endpoints of this rule
-     * are the spike's: 1.0 (overhead) gives 0.1 squares, 0.88 gives one square.
-     */
-    fun aboveMargin(tilt: Double): Double = minOf(1.0, maxOf(0.1, 10.0 * (1.0 - tilt)))
-
-    /** Rectify [image]'s playing surface onto the [CANVAS], with its [MARGIN_SQUARES] margin. */
-    fun warpBoard(image: Mat, quad: PixelQuad): Mat {
-        val destination = MatOfPoint2f(
-            Point(BOARD_ORIGIN.toDouble(), BOARD_ORIGIN.toDouble()),
-            Point(BOARD_ORIGIN + 8.0 * SQUARE_PX, BOARD_ORIGIN.toDouble()),
-            Point(BOARD_ORIGIN + 8.0 * SQUARE_PX, BOARD_ORIGIN + 8.0 * SQUARE_PX),
-            Point(BOARD_ORIGIN.toDouble(), BOARD_ORIGIN + 8.0 * SQUARE_PX),
-        )
-        val source = quad.toMatOfPoint2f()
-        val matrix = Imgproc.getPerspectiveTransform(source, destination)
-        val warp = Mat()
-        try {
-            Imgproc.warpPerspective(image, warp, matrix, Size(CANVAS.toDouble(), CANVAS.toDouble()))
-            return warp
-        } finally {
-            destination.release()
-            source.release()
-            matrix.release()
-        }
-    }
-
-    /**
-     * The two-by-two squares the occupancy classifier reads, starting half a square before
-     * ([row], [col]): chesscog's published crop, which is what the spike measured with.
-     */
-    fun occupancyCrop(warp: Mat, row: Int, col: Int): Mat = warp.submat(
-        maxOf(0, BOARD_ORIGIN + (SQUARE_PX * (row - 0.5)).toInt()),
-        minOf(CANVAS, BOARD_ORIGIN + (SQUARE_PX * (row + 1.5)).toInt()),
-        maxOf(0, BOARD_ORIGIN + (SQUARE_PX * (col - 0.5)).toInt()),
-        minOf(CANVAS, BOARD_ORIGIN + (SQUARE_PX * (col + 1.5)).toInt()),
-    )
-
-    /**
-     * One square of the warped board, plus the margin a piece needs to be classified from.
-     *
-     * The crop is the square plus a small side margin, and an above-margin from the board's
-     * perspective ([aboveMargin]): from directly overhead the square alone, and at a low angle one
-     * square above, enough to capture a far-rank piece's head. The measured comparison against the
-     * square-only crop is in the spike's README; it recovers 14–19 pieces on each low-angle shot.
-     */
-    fun pieceCrop(warp: Mat, row: Int, col: Int, tilt: Double): Mat {
-        val above = aboveMargin(tilt)
-        val x0 = BOARD_ORIGIN + col * SQUARE_PX
-        val y0 = BOARD_ORIGIN + row * SQUARE_PX
-        return warp.submat(
-            maxOf(0, (y0 - above * SQUARE_PX).toInt()),
-            minOf(CANVAS, (y0 + (1 + BELOW_MARGIN) * SQUARE_PX).toInt()),
-            maxOf(0, (x0 - SIDE_MARGIN * SQUARE_PX).toInt()),
-            minOf(CANVAS, (x0 + (1 + SIDE_MARGIN) * SQUARE_PX).toInt()),
-        )
-    }
-
-    /** The side margin a piece crop adds, in squares. */
-    private const val SIDE_MARGIN = 0.1
-
-    /** The margin a piece crop adds below its square, in squares. */
-    private const val BELOW_MARGIN = 0.05
 
     /** How many of the ranked proposals are refined. */
     private const val REFINED_CANDIDATES = 8
@@ -1125,9 +1036,6 @@ internal fun BoardQuad.asPixelQuad(width: Int, height: Int): PixelQuad = PixelQu
 
 private fun PhotoPoint.asPoint(width: Int, height: Int): Point = Point(x * width.toDouble(), y * height.toDouble())
 
-/** The perspective of this outline, as [BoardGeometry.tilt] measures it: `1.0` is overhead. */
-internal fun PixelQuad.tilt(): Double = BoardGeometry.tilt(this)
-
 /** What looking for a board in a photo came to. */
 internal sealed interface BoardSearch {
 
@@ -1143,8 +1051,8 @@ internal sealed interface BoardSearch {
      */
     data class GridNotEstablished(val contrast: Double, val tiling: Double) : BoardSearch
 
-    /** The playing surface, in the photo's pixels, and the perspective its grid was refined at. */
-    data class Found(val quad: PixelQuad, val tilt: Double, val contrast: Double) : BoardSearch
+    /** The playing surface, in the photo's pixels, and how strongly its grid alternates. */
+    data class Found(val quad: PixelQuad, val contrast: Double) : BoardSearch
 }
 
 /** The board's four corners, ordered top-left, top-right, bottom-right, bottom-left. */

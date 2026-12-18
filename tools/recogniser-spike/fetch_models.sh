@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Fetch the two candidate classifiers once.  The spike itself performs no network access.
+# Fetch the spike's two candidate classifiers once.  The spike itself performs no network access.
 #
 # Most of what it fetches is deliberately not committed: the PyTorch checkpoints and the full-precision
-# export are 166 MB of build-time material the app never ships. The two files the app does ship are
-# committed in models/ (model-pins.tsv pins them), and this script re-fetches them from their sources
-# if a checkout has lost them. Run this before `run_spike.py`.
+# export are 166 MB of build-time material the app never ships. Run this before `run_spike.py`.
+#
+# The classifiers are the spike's (#6), not what the app reads today: the Recogniser reads pieces with
+# our own whole-board detector since #62/#68, and the two files the app ships are `corner-model.onnx`
+# and `detector-small_int8.onnx`, which this script does not fetch and `run_spike.py` does not use.
+# The spike's classifier files no longer sit in `models/`.
 set -euo pipefail
 
 cd "$(dirname "$0")"

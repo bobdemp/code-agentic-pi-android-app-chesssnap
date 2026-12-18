@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  *
  * Adjust is what reads the photo, so the acceptance is that the same Scan read inside the playing
  * surface's four corners is a Board Read of that outline which names the position's pieces. The floor is
- * below the measured 18 of 26 pieces, so it says adjustment works without pinning the classifier exactly;
+ * below the measured 22 of 26 pieces, so it says adjustment works without pinning the detector exactly;
  * the weights are committed, as the other real-pipeline tests expect (ADR-0010).
  *
  * The photograph, the outline the owner drags and the Position it holds are the owner's fixture set's own
@@ -53,7 +53,7 @@ class ExamplePhotoTest {
             }
             assertTrue(
                 correct >= LEAST_CORRECT_PIECES,
-                "the adjusted read named $correct of ${expected.pieces.size} pieces; it measured 18 of 26",
+                "the adjusted read named $correct of ${expected.pieces.size} pieces; it measured 22 of 26",
             )
         } finally {
             reader.close()
@@ -61,7 +61,7 @@ class ExamplePhotoTest {
     }
 
     private companion object {
-        /** A read of this photo must recover this many of the position's pieces. */
-        const val LEAST_CORRECT_PIECES = 16
+        /** A read of this photo must recover this many of the position's pieces: its row, less a piece. */
+        const val LEAST_CORRECT_PIECES = 21
     }
 }

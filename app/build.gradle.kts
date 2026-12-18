@@ -178,7 +178,8 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     // The recogniser behind the seam (ADR-0010): OpenCV finds the board and its grid, ONNX Runtime runs
-    // the classifiers and the trained corner model. Nothing above `recognition` sees any of them.
+    // the whole-board piece detector and the trained corner model. Nothing above `recognition` sees any
+    // of them.
     implementation(libs.opencv)
     implementation(libs.onnxruntime.android)
 
@@ -278,7 +279,8 @@ androidComponents {
  * Puts the recogniser's weight files into the app's assets, and refuses any file whose SHA-256 is not
  * pinned in `tools/recogniser-spike/model-pins.tsv`.
  *
- * Both weight files are committed at `tools/recogniser-spike/models`, so a fresh clone's every variant —
+ * Both weight files — the corner model and the whole-board piece detector — are committed at
+ * `tools/recogniser-spike/models`, so a fresh clone's every variant —
  * the debug APK CI hands out included — carries them, and the app reads photos with them (ADR-0010). The
  * source is that directory, or the one named by `-Pchesssnap.models.dir=` for a build pointed somewhere
  * else. A build without them falls back to the fake recogniser, and says so on screen; `requireArmedDebugApk`
@@ -348,8 +350,8 @@ abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
                 "the recogniser needs all of its weights or none: in $directory, " +
                     reasons.entries.joinToString("; ") { (file, reason) -> "$file $reason" } +
                     ". Every file pinned in ${pins.get().asFile} must be there or none of them may be " +
-                    "copied; supply them with tools/recogniser-spike/fetch_models.sh (and " +
-                    "export_occupancy_onnx.py for the occupancy export), or point " +
+                    "copied; restore them from git, or train and export them again with " +
+                    "tools/corner-model/train.py and tools/detector/export_detector.py, or point " +
                     "-P$MODELS_DIR_PROPERTY= at a directory that has them all.",
             )
         }
@@ -380,7 +382,7 @@ abstract class SyncRecogniserModels @Inject constructor() : DefaultTask() {
         logger.lifecycle(
             "no recogniser weights in this build: the app answers Scans with the fake. " +
                 "Put them in ${directory?.absolutePath ?: "(no directory)"} " +
-                "(tools/recogniser-spike/fetch_models.sh and export_occupancy_onnx.py supply them) " +
+                "(tools/corner-model/train.py and tools/detector/export_detector.py supply them) " +
                 "or point -P$MODELS_DIR_PROPERTY= at them.",
         )
     }
@@ -517,8 +519,7 @@ abstract class RequireArmedDebugApk @Inject constructor() : DefaultTask() {
                     "board: ${absent.joinToString()} missing from assets/models/ in ${file.name}. The pinned " +
                     "files are committed at tools/recogniser-spike/models, so a build that has lost them is " +
                     "a checkout problem, not a build option: restore them " +
-                    "(tools/recogniser-spike/fetch_models.sh, and export_occupancy_onnx.py for the " +
-                    "occupancy export), or point " +
+                    "(tools/corner-model/train.py and tools/detector/export_detector.py), or point " +
                     "-P${SyncRecogniserModels.MODELS_DIR_PROPERTY}= at a directory that holds them all.",
             )
         }

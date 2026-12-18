@@ -158,11 +158,13 @@ recipe's fp32.
 
 ```sh
 # what was run: the export goes to the gitignored build tree, and the int8 graph and its record are
-# copied into tools/detector/ — the FP32 graph (119 MiB) stays in build/, pinned in export.json
+# copied into tools/ — the graph into the app's own weights directory, where the pin in
+# tools/recogniser-spike/model-pins.tsv and the build's gates look for it. The FP32 graph (119 MiB)
+# stays in build/, pinned in export.json
 python tools/detector/export_detector.py \
     --size small \
     --checkpoint build/detector-corpus/runs/small/checkpoint_best_total.pth
-cp build/detector-corpus/export/small/detector-small_int8.onnx tools/detector/models/
+cp build/detector-corpus/export/small/detector-small_int8.onnx tools/recogniser-spike/models/
 cp build/detector-corpus/export/small/export.json tools/detector/export.json
 cp build/detector-corpus/runs/small/run.json tools/detector/run.json
 ```
@@ -189,7 +191,7 @@ cp build/detector-corpus/runs/small/run.json tools/detector/run.json
 
 **What the export produced** ([`export.json`](export.json), exported from
 `checkpoint_best_total.pth`; the int8 graph is committed at
-[`models/detector-small_int8.onnx`](models/detector-small_int8.onnx)):
+[`tools/recogniser-spike/models/detector-small_int8.onnx`](../recogniser-spike/models/detector-small_int8.onnx)):
 
 | | Measured |
 |---|---|
@@ -204,7 +206,7 @@ cp build/detector-corpus/runs/small/run.json tools/detector/run.json
 
 ```sh
 python tools/detector/evaluate_detector.py \
-    --onnx tools/detector/models/detector-small_int8.onnx \
+    --onnx tools/recogniser-spike/models/detector-small_int8.onnx \
     --export-record tools/detector/export.json \
     --out tools/detector/fixtures.md --run-record tools/detector/run.json
 ```
@@ -252,9 +254,9 @@ remaining errors are piece names on squares it has found.
 
 - **Kept:** the recipe and config (`config.json`), the probe record (`probe-record.json`), the run
   record (`run.json`: VRAM, training time, mAP, the export's pins, and the fixture report's rows),
-  the int8 ONNX graph (`models/detector-small_int8.onnx`) with the FP32 graph pinned by SHA-256 in
-  `export.json`, the fixture report (`fixtures.md`), and the Licence notice's detector and dataset
-  entries when the weight ships (#68).
+  the int8 ONNX graph (`tools/recogniser-spike/models/detector-small_int8.onnx`) with the FP32 graph pinned by SHA-256 in
+  `export.json`, the fixture report (`fixtures.md`), and the weight itself, pinned in
+  `tools/recogniser-spike/model-pins.tsv` and recorded in the Licence notice (#68).
 - **Not committed:** the training checkpoint (`*.pth`), the corpus photographs, the run's output
   directory. The FP32 ONNX graph is recorded by pin and size rather than committed: 119 MB of
   derivative the int8 graph is the shipped form of.

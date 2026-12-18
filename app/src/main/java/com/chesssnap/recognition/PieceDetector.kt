@@ -16,7 +16,7 @@ import org.opencv.core.Point
  * at an angle, in the light they were taken in, with pieces leaning over and overlapping one another — and
  * the Outline is still the whole of the geometry's say (#62). One pass answers every piece on the board; there
  * is no separate "is there a piece here?" question that could answer no and hide a piece the detector found,
- * which is the failure the two classifiers the app ships have on a white piece against pale wood.
+ * which is the failure the two classifiers it replaces had on a white piece against pale wood (#61).
  *
  * What comes back is a list of scored boxes in the photo's pixels, and nothing about squares: which square a
  * piece stands on is the Outline's business ([DetectionPlacement]), and this class never sees a Board Read.
@@ -81,8 +81,8 @@ internal class PieceDetector(model: ByteArray, private val scoreFloor: Float) : 
  *
  * The app names the twelve slots here, and the training corpus (#64) and its recipe (#66) have to state the
  * same order: a detector trained with the pieces in another order names every piece wrongly and looks
- * confident while doing it. The order is pinned by [DetectorOutputTest], and it is the order the piece
- * classifier the app ships states too, which keeps the two comparable while both exist.
+ * confident while doing it. The order is pinned by [DetectorOutputTest], and `tools/detector`'s
+ * `test_config.py` holds the corpus's category ids to it.
  */
 internal object DetectorClasses {
 

@@ -12,7 +12,7 @@ import org.opencv.core.Point
  * The piece detector's answer, decoded from the graph's own tensors: the pieces it found, where their boxes
  * are, and how sure it is of each.
  *
- * The tensors are scripted, not run: the tagged export is what #67 trains, so what is pinned here is the
+ * The tensors are scripted, not run: the tagged export is what #67 trained, so what is pinned here is the
  * decoding of an answer — the two outputs found by name, each class scored on its own sigmoid, the
  * background slot dropped, the tuned floor applied, and the graph's normalised centre-format boxes turned
  * into the photo's pixels. The scenario values come from the RF-DETR export's own contract

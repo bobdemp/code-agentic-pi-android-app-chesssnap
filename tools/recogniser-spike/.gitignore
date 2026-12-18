@@ -1,11 +1,10 @@
 # The spike's weight directory. Everything in it is ignored — the 166 MB of PyTorch checkpoints and
 # full-precision exports `fetch_models.sh` downloads and `export_occupancy_onnx.py` writes are not
 # repository material — except the two files the app ships, which are pinned in model-pins.tsv and
-# committed so that every build carries them (ADR-0010, as amended).
+# committed so that every build carries them (ADR-0010, as amended by #62).
 models/*
-!models/zochess-piece-classifier.onnx
-!models/occupancy-classifier-int8.onnx
 !models/corner-model.onnx
+!models/detector-small_int8.onnx
 .venv/
 __pycache__/
 *.pyc

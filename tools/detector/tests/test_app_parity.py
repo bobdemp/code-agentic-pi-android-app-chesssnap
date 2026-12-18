@@ -3,10 +3,11 @@
 The evaluation exists to measure the detector the app ships, so its decode, placement and report
 columns must be the app's — not a second opinion. Each constant the Python side mirrors is read out
 of the Kotlin file that states it and compared, so a change to one that is not made to the other
-fails here rather than showing up as an unexplained accuracy difference in #68.
+fails here rather than showing up as an unexplained accuracy difference between the two.
 """
 from __future__ import annotations
 
+import json
 import re
 import unittest
 
@@ -27,6 +28,8 @@ from detector.evaluate import (
 
 RECOGNITION = support.REPO / "app/src/main/java/com/chesssnap/recognition"
 REPORT = support.REPO / "app/src/test/java/com/chesssnap/recognition/AccuracyReport.kt"
+EXPORT_RECORD = support.TOOL / "export.json"
+PINS = support.REPO / "tools/recogniser-spike/model-pins.tsv"
 
 
 def kotlin(path) -> str:
@@ -91,6 +94,45 @@ class TheReportColumnsAreTheApps(unittest.TestCase):
     def bar_line(report: str) -> str:
         text = kotlin_string(report, "BAR_LINE")
         return text.replace("$BAR_SQUARE_PERCENT", str(BAR_SQUARE_PERCENT))
+
+
+def pins() -> dict[str, str]:
+    """The app's weight pins, as `model-pins.tsv` states them: file name to SHA-256."""
+    rows = [line.strip() for line in PINS.read_text().splitlines()]
+    return {
+        row.split("\t")[0]: row.split("\t")[1]
+        for row in rows
+        if row and not row.startswith("#")
+    }
+
+
+class TheDetectorRecordIsTheApps(unittest.TestCase):
+    """What the app loads, with which floor, is what the run exported and pinned.
+
+    The export record is the run's own record of the graph it produced; the app's constants are the
+    copy it reads photos with. A floor tuned in the run and a floor hard-coded in the app that do not
+    agree is a detector measured at one threshold and shipped at another.
+    """
+
+    def setUp(self) -> None:
+        self.recogniser = kotlin(RECOGNITION / "RealBoardRecogniser.kt")
+        self.export = json.loads(EXPORT_RECORD.read_text())
+
+    def test_the_score_floor_the_app_applies_is_the_one_the_run_tuned(self) -> None:
+        self.assertEqual(
+            self.export["score_floor"],
+            kotlin_number(self.recogniser, "DETECTOR_SCORE_FLOOR"),
+        )
+
+    def test_the_graph_the_app_loads_is_the_one_the_export_record_pins(self) -> None:
+        self.assertEqual(self.export["int8"]["file"], kotlin_string(self.recogniser, "DETECTOR_FILE"))
+
+    def test_the_app_pins_are_the_export_pins_and_the_corner_model(self) -> None:
+        pinned = pins()
+
+        self.assertEqual({self.export["int8"]["file"], "corner-model.onnx"}, set(pinned))
+        self.assertEqual(self.export["int8"]["sha256"], pinned[self.export["int8"]["file"]])
+        self.assertEqual(self.export["int8"]["bytes"], (support.REPO / "tools/recogniser-spike/models" / self.export["int8"]["file"]).stat().st_size)
 
 
 if __name__ == "__main__":
