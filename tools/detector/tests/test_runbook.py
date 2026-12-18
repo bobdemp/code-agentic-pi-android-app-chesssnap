@@ -84,7 +84,13 @@ class TheRunbook(unittest.TestCase):
     def test_it_states_the_export_and_the_evaluation_columns(self) -> None:
         for phrase in ("int8", "FP32", "calibrated on", "held-out", "score floor"):
             self.assertIn(phrase, self.runbook)
-        self.assertIn(TABLE_HEADER, self.runbook)
+        for column in ("Board", "Kind", "Squares", "Pieces", "Empty", "Unclear", "Wrong squares",
+                       "Exactly right", "Read"):
+            self.assertIn(column, self.runbook,
+                          f"the runbook does not name the report column {column!r}")
+        self.assertEqual(
+            [column for column in TABLE_HEADER.strip("|").split(" | ") if column not in self.runbook],
+            [], "the runbook's columns and the app's table header must be the same nine")
         self.assertIn(BAR_LINE, self.runbook)
 
 

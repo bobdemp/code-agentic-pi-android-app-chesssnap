@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 import support
+from detector.config import AMP_DTYPES, load_recipe
 from detector.errors import RecipeError
 from detector.recipe import (
     corpus_augmentation,
@@ -144,6 +145,19 @@ class TheTrainKwargsAreTheRecipe(unittest.TestCase):
         # 3.6x slower (#67).
         self.assertEqual("fp32", recipe.training.amp_dtype)
         self.assertIsNone(train_kwargs(recipe, "small", batch_size=4)["amp_dtype"])
+
+    def test_every_precision_the_config_accepts_is_one_the_recipe_hands_rf_detr(self) -> None:
+        recipe = support.recipe()
+
+        for name in AMP_DTYPES:
+            with self.subTest(amp_dtype=name):
+                config = support.raw_config()
+                config["training"]["amp_dtype"] = name
+                with tempfile.TemporaryDirectory() as directory:
+                    path = support.write_config(Path(directory), config)
+                    loaded = load_recipe(path)
+                self.assertEqual(AMP_DTYPES[name],
+                                 train_kwargs(loaded, "small", batch_size=4)["amp_dtype"])
 
     def test_the_model_is_built_with_twelve_classes_and_gradient_checkpointing(self) -> None:
         recipe = support.recipe()
@@ -300,6 +314,25 @@ class WhatARunRecords(unittest.TestCase):
         with self.assertRaises(RecipeError) as raised:
             validate_export_record(support.recipe(), export_record(score_floor=0.0))
         self.assertIn("score_floor", str(raised.exception))
+
+    def test_a_record_naming_no_size_by_name_is_refused_rather_than_raising(self) -> None:
+        # A name of the wrong shape is refused by name, not as a TypeError out of a set lookup.
+        with self.assertRaises(RecipeError) as raised:
+            validate_export_record(support.recipe(), export_record(model={"name": ["small"]}))
+        self.assertIn("RF-DETR sizes", str(raised.exception))
+
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(export=export_record(model={"name": ["small"]}))
+        self.assertIn("RF-DETR sizes", str(raised.exception))
+
+    def test_a_boolean_is_not_a_run_length(self) -> None:
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(epochs=True)
+        self.assertIn("epochs", str(raised.exception))
+
+        with self.assertRaises(RecipeError) as raised:
+            run_record_of(batch_size=True)
+        self.assertIn("batch_size", str(raised.exception))
 
 
 if __name__ == "__main__":

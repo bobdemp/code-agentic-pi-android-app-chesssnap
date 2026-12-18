@@ -6,9 +6,10 @@ the photo, one class each, with no occupancy stage that can veto a name.
 
 **The detector is trained.** The run is
 [issue #67](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/67) and it ran on
-the owner's 4 GB GPU: the int8 ONNX graph the app ships is committed at
-[`models/detector-small_int8.onnx`](models/detector-small_int8.onnx), with the numbers that justify
-it in [`run.json`](run.json), [`export.json`](export.json) and [`fixtures.md`](fixtures.md). This
+the owner's 4 GB GPU: the int8 ONNX graph the app will ship ([#68](https://github.com/bobdemp/code-agentic-pi-android-app-chesssnap/issues/68))
+is committed at [`models/detector-small_int8.onnx`](models/detector-small_int8.onnx), with the
+numbers that justify it in [`run.json`](run.json), [`export.json`](export.json) and
+[`fixtures.md`](fixtures.md). This
 tooling is the recipe the run follows, the memory probe it starts with, the record of what the probe
 measured, the export that turns its checkpoint into the int8 file, and the evaluation that replays
 exported files through the fixture report's own columns. **Nothing here trains when the tests run.**
@@ -27,8 +28,9 @@ exported files through the fixture report's own columns. **Nothing here trains w
 
 **What the run produced**, in three lines: RF-DETR Small at 512, 30 epochs, fp32, micro-batch 2 ×
 accumulation 8 (effective batch 16) — **1,689 MiB peak VRAM**, **6 h 27 min**, validation
-**mAP_50_95 0.8945 / mAP_50 0.9982**; exported to a **37.98 MB int8 ONNX** graph whose FP32 source is
-pinned in `export.json`, calibrated on the twenty held-out photographs, score floor **0.55**; and
+**mAP_50_95 0.8945 / mAP_50 0.9982**; exported to a **39,828,466 B int8 ONNX** graph (171,534 B
+inside the 40,000,000 B budget) whose FP32 source is pinned in `export.json`, calibrated on the twenty
+held-out photographs, score floor **0.55**; and
 measured on the 27 fixture boards at **1,555/1,728 (90.0%) squares right** (the owner's 21 at 90.8%)
 — below the owner's bar, reported and not gated.
 
@@ -70,7 +72,7 @@ config and `PieceDetector.kt`'s `DetectorClasses.PIECES` to the same order.
 | `run.json` | the run record: VRAM, training time, mAP, the export's pins, the fixture report's rows |
 | `export.json` | the export record: the FP32 graph the int8 graph came from, the calibration set, the score floor |
 | `fixtures.md` | the exported graph replayed through the fixture report, in the app's own columns |
-| `models/detector-small_int8.onnx` | the int8 graph the app ships (#68), pinned by `export.json` |
+| `models/detector-small_int8.onnx` | the int8 graph the app will ship (#68), pinned by `export.json` |
 | `run_probe.py` | runs the memory probe and writes the probe record — it trains nothing |
 | `train_detector.py` | the training recipe — the command issue #67 ran |
 | `export_detector.py` | exports the checkpoint to FP32 + int8 ONNX, calibrated on the held-out photographs, and tunes the score floor on the validation split |

@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .config import FIXTURE_COLUMNS, RUN_METRICS, Recipe
+from .config import AMP_DTYPES, FIXTURE_COLUMNS, RUN_METRICS, Recipe
 from .errors import RecipeError
 from .records import read_json_object
 
@@ -37,9 +37,6 @@ def corpus_classes(corpus_config: Path) -> tuple[str, ...]:
         raise RecipeError(f"{corpus_config}: classes must be a list of the twelve piece names")
     return tuple(classes)
 
-
-#: RF-DETR's `amp_dtype` for the recipe's own precision names: `fp32` is no autocast at all.
-AMP_DTYPES: dict[str, str | None] = {"fp32": None, "fp16": "fp16", "bf16": "bf16", "auto": "auto"}
 
 #: The Albumentations container a repeated transform name is grouped under, at full probability so
 #: each nested transform keeps its own `p` (#67: RF-DETR's `aug_config` is keyed by transform name).
@@ -258,8 +255,10 @@ def validate_export_record(recipe: Recipe, record: Mapping[str, Any]) -> None:
         raise RecipeError(
             f"{where}: the exported graph's outputs must be dets and labels, was {outputs!r}")
     shape = record.get("input", {}).get("shape") if isinstance(record.get("input"), Mapping) else None
-    size = recipe.size(record["model"]["name"]) if isinstance(record.get("model"), Mapping) \
-        and record["model"].get("name") in {s.name for s in recipe.sizes} else None
+    model = record.get("model")
+    named = model.get("name") if isinstance(model, Mapping) else None
+    size = recipe.size(named) if isinstance(named, str) and named in {s.name for s in recipe.sizes} \
+        else None
     if size is None:
         raise RecipeError(f"{where}: the export must name one of the recipe's RF-DETR sizes")
     if shape != [1, 3, size.resolution, size.resolution]:
@@ -316,7 +315,8 @@ def validate_run_record(recipe: Recipe, record: Mapping[str, Any]) -> None:
     if record.get("classes") != list(recipe.classes):
         raise RecipeError(f"{where}: classes are not the twelve in the app's slot order")
     model = record.get("model")
-    if not isinstance(model, Mapping) or model.get("name") not in {s.name for s in recipe.sizes}:
+    named = model.get("name") if isinstance(model, Mapping) else None
+    if not isinstance(named, str) or named not in {s.name for s in recipe.sizes}:
         raise RecipeError(f"{where}: the run must name one of the recipe's RF-DETR sizes")
     for metric in RUN_METRICS:
         value = _metric(record, metric)
@@ -327,10 +327,10 @@ def validate_run_record(recipe: Recipe, record: Mapping[str, Any]) -> None:
                 raise RecipeError(f"{where}: {metric} is a COCO mAP, between 0 and 1, was {value}")
         elif value <= 0:
             raise RecipeError(f"{where}: {metric} is a positive number, was {value}")
-    if not isinstance(record.get("epochs"), int) or record["epochs"] < 1:
-        raise RecipeError(f"{where}: epochs must be at least 1")
-    if not isinstance(record.get("batch_size"), int) or record["batch_size"] < 1:
-        raise RecipeError(f"{where}: batch_size is the batch the run used, at least 1")
+    for field in ("epochs", "batch_size"):
+        value = record.get(field)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise RecipeError(f"{where}: {field} is a positive integer, was {value!r}")
     if not isinstance(record.get("on_device"), str) or not record["on_device"].strip():
         raise RecipeError(f"{where}: the run names the GPU it ran on")
     report = record.get("fixture_report")

@@ -418,6 +418,40 @@ class ScoringInTheReportsColumns(unittest.TestCase):
         self.assertIn("b" * 64, report)
         self.assertIn("0.35", report)
         self.assertIn("20 held-out deployment-domain photographs", report)
+        self.assertNotIn("Calibration and measurement overlap", report,
+                         "nothing scored here is in the calibration set")
+
+    def test_the_report_says_which_rows_are_in_sample_for_the_quantised_graph(self) -> None:
+        record = {
+            "int8": {"file": "detector-small_int8.onnx", "sha256": "b" * 64},
+            "score_floor": 0.55,
+            "calibrated_on": [{"board": "owner-board-02", "sha256": "c" * 64}],
+        }
+        spike = BoardScore(
+            board="01-top-view.jpg", kind="photograph", set="spike", squares_right=64,
+            pieces_right=32, pieces_total=32, empty_right=32, empty_total=32, unclear=0, millis=100,
+        )
+        owner = BoardScore(
+            board="owner-board-02", kind="photograph", set="owner", squares_right=62,
+            pieces_right=1, pieces_total=3, empty_right=61, empty_total=61, unclear=0, millis=100,
+        )
+
+        report = render_report([spike, owner], exported=record)
+
+        self.assertIn("**Calibration and measurement overlap.**", report)
+        self.assertIn("1 of the boards scored below are those photographs", report)
+        self.assertIn("The 1 boards that are not", report)
+
+    def test_the_owner_set_states_what_was_never_trained_or_tuned_on(self) -> None:
+        owner_photo = BoardScore(
+            board="owner-board-01", kind="photograph", set="owner", squares_right=64,
+            pieces_right=32, pieces_total=32, empty_right=32, empty_total=32, unclear=0, millis=100,
+        )
+
+        report = render_report([owner_photo])
+
+        owner_section = report.split("## The owner's set", 1)[1]
+        self.assertIn("never trained on and whose score floor was never tuned on", owner_section)
 
 
 class TheFixtureBoards(unittest.TestCase):

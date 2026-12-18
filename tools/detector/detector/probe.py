@@ -127,7 +127,6 @@ def probe_record(
     """The probe's record: what the GPU is, what each attempt measured, and what it decided."""
     decision = decide(recipe, results)
     record = {
-        "issue": 66,
         "ran_at": ran_at,
         "gpu": gpu,
         "vram_bytes": vram_bytes,

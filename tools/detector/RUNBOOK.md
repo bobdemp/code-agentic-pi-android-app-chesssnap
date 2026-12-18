@@ -27,8 +27,9 @@ The recipe's own settings for a 4 GB GPU (`config.json`):
 - **fp32, no autocast** (`amp_dtype: "fp32"`). The owner's GTX 1650 Ti is a pre-Ampere card with no
   tensor cores, and autocast fp16 measured **3.6× slower** there than fp32 for the same train step: a
   batch-4 step at 512 took 3.75 s in fp16 autocast against 1.03 s in fp32. fp32 costs memory (a
-  smaller micro-batch) and returns more than it costs in wall clock: the fp32 run finishes an epoch
-  in about 11 minutes where the fp16 one took 34.
+  smaller micro-batch, so the probe settled on 2 rather than 4) and returns more than it costs in
+  wall clock: the fp32 run finished an epoch in **12.9 minutes** (6 h 27 min for 30), where fp16 at
+  its measured 3.75 s a step would have taken about 34 minutes an epoch.
 - **EMA on**, **AdamW** with the recipe's learning rates.
 
 ## The memory measures
@@ -135,10 +136,13 @@ augmentations and the recipe's hyperparameters. The run's checkpoint is kept out
 | Training time | **23,222.4 s** — 6 h 27 min, about 13 minutes an epoch |
 | Validation mAP | **0.8945** `mAP_50_95`, **0.9982** `mAP_50` on the corpus's validation split |
 
-The validation mAP improved at every one of the thirty epochs and the EMA track won:
-`checkpoint_best_total.pth` is the EMA weights. The run finished inside its probe's budget — the
-step peaked at 1,689 MiB against the 1,766 MiB the probe reserved for it — and the precision that
-made it take 6.5 hours rather than 17 is the recipe's fp32.
+The EMA track improved on 25 of the 30 epochs — 0.755 on the first, 0.8944 on the last — and the
+best was promoted into `checkpoint_best_total.pth`, the checkpoint the export took. The run stayed
+inside its probe's budget: the probe's settled step **reserved** 1,766 MiB (allocated 1,448 MiB),
+and the run's peak **allocated** was 1,689 MiB, 241 MiB up on the probe's step — the EMA copy,
+the validation pass and the loader that the 0.9 safety margin (3,358 MiB on reserved) leaves room
+for. The precision that made this 6.5 hours rather than the 17 fp16 autocast projected is the
+recipe's fp32.
 
 **The metrics the run records** (specified in `config.json` under `metrics`; refused by
 `detector.recipe.validate_run_record` if any is missing):
@@ -153,17 +157,24 @@ made it take 6.5 hours rather than 17 is the recipe's fp32.
 ## The export
 
 ```sh
+# what was run: the export goes to the gitignored build tree, and the int8 graph and its record are
+# copied into tools/detector/ — the FP32 graph (119 MiB) stays in build/, pinned in export.json
 python tools/detector/export_detector.py \
     --size small \
     --checkpoint build/detector-corpus/runs/small/checkpoint_best_total.pth
+cp build/detector-corpus/export/small/detector-small_int8.onnx tools/detector/models/
+cp build/detector-corpus/export/small/export.json tools/detector/export.json
+cp build/detector-corpus/runs/small/run.json tools/detector/run.json
 ```
 
 - RF-DETR's ONNX export writes the **FP32 graph** (`detector-small.onnx`) and the **static int8
   graph** (`detector-small_int8.onnx`) derived from it, quantising matrix multiplies only.
 - The int8 activation ranges are **calibrated on the twenty held-out deployment-domain
-  photographs** — the owner's own boards, the corpus's measurement split, never trained on and never
-  tuned on. `export_detector.py` refuses a calibration set that is not those twenty, or that appears
-  in the training splits.
+  photographs** — the owner's own boards, the corpus's measurement split, which the detector was
+  never trained on and whose score floor was never tuned on. They are also 20 of the 27 boards the
+  evaluation scores, so those rows are in-sample for the quantised graph (the spike's six are not);
+  `fixtures.md` states that beside them. `export_detector.py` refuses a calibration set that is not
+  those twenty, or that appears in the training splits.
 - The **score floor** is tuned on the corpus's validation split over the recipe's threshold grid (the
   threshold with the best detection F1 at IoU 0.5) and recorded in `export.json` with the graph.
   It is not chosen by hand.
@@ -182,8 +193,8 @@ python tools/detector/export_detector.py \
 
 | | Measured |
 |---|---|
-| int8 graph | **37.98 MB** (39,828,466 B), SHA-256 `5bffbc81…c7f6df` — inside the 40 MB budget |
-| FP32 source graph | 119.2 MB (124,993,703 B), SHA-256 `7fe3626a…322fd2` — recorded, not committed |
+| int8 graph | **39,828,466 B** — 39.83 MB in the budget's decimal units (37.98 MiB), **171,534 B inside the 40,000,000 B budget**; SHA-256 `5bffbc81…c7f6df` |
+| FP32 source graph | 124,993,703 B (124.99 MB / 119.2 MiB), SHA-256 `7fe3626a…322fd2` — recorded, not committed |
 | Calibration | the **20 held-out photographs**, by board id and SHA-256 |
 | Score floor | **0.55**, tuned on the validation split over the recipe's grid |
 | Input / outputs | `input` `[1, 3, 512, 512]`; `dets` `[1, 300, 4]`, `labels` `[1, 300, 13]` |
@@ -208,8 +219,8 @@ sits up to half a cell off the squares on a rotated board (issue #72). No Digita
 produced by this tooling yet: the drawn boards are measured in the app's own report, and the owner's
 screenshots are still awaited.
 
-| Board | Kind | Squares | Pieces | Empty | Unclear | Wrong squares | Exactly right | Read |
-|---|---|---|---|---|---|---|---|---|
+The report's columns are `AccuracyReport.kt`'s nine — Board, Kind, Squares, Pieces, Empty, Unclear,
+Wrong squares, Exactly right, Read — and the table itself is [`fixtures.md`](fixtures.md).
 
 The owner's bar is reported beside the boards and on the owner's set, never a gate:
 
@@ -217,6 +228,10 @@ The owner's bar is reported beside the boards and on the owner's set, never a ga
 
 The report names the graph it replayed, its SHA-256 and the score floor. `--run-record` also
 completes the run record with the report's rows.
+
+The twenty held-out photographs are both the int8 graph's calibration set and 20 of the 27 boards
+scored, so those rows are in-sample for the quantised graph and the spike's six are not;
+[`fixtures.md`](fixtures.md) states that beside its rows.
 
 **What the evaluation measured** ([`fixtures.md`](fixtures.md), the exported int8 graph, score floor
 0.55, 27 boards):

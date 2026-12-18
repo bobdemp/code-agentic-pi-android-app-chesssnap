@@ -63,9 +63,10 @@ RESOLUTION_STEP = 32
 #: Names that would put AGPL-3.0 or a YOLO-derived weight into the recipe. None may appear.
 FORBIDDEN_CODE = ("ultralytics", "yolo")
 
-#: The precisions the recipe may train in: `fp32` (RF-DETR's `amp_dtype=None`) or an autocast dtype.
-#: The owner's GTX 1650 Ti has no tensor cores, and autocast fp16 measured 3.6x slower there (#67).
-AMP_DTYPES: tuple[str, ...] = ("fp32", "fp16", "bf16", "auto")
+#: The precisions the recipe may train in, and the autocast dtype RF-DETR is handed for each:
+#: `fp32` is no autocast at all (`amp_dtype=None`). The owner's GTX 1650 Ti has no tensor cores, and
+#: autocast fp16 measured 3.6x slower there (#67).
+AMP_DTYPES: dict[str, str | None] = {"fp32": None, "fp16": "fp16", "bf16": "bf16", "auto": "auto"}
 
 
 @dataclass(frozen=True)

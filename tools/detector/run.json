@@ -199,7 +199,7 @@
         "unclear": 0,
         "wrong_squares": 15,
         "exactly_right": false,
-        "millis": 214
+        "millis": 205
       },
       {
         "board": "02-perfil-view-5-empty.jpg",
@@ -213,7 +213,7 @@
         "unclear": 0,
         "wrong_squares": 0,
         "exactly_right": true,
-        "millis": 178
+        "millis": 168
       },
       {
         "board": "03-perfil-view-6.jpg",
@@ -227,7 +227,7 @@
         "unclear": 1,
         "wrong_squares": 8,
         "exactly_right": false,
-        "millis": 165
+        "millis": 161
       },
       {
         "board": "04-perfil-view-8.jpg",
@@ -241,7 +241,7 @@
         "unclear": 0,
         "wrong_squares": 13,
         "exactly_right": false,
-        "millis": 180
+        "millis": 157
       },
       {
         "board": "05-perfil-view-9-e4.jpg",
@@ -255,7 +255,7 @@
         "unclear": 1,
         "wrong_squares": 4,
         "exactly_right": false,
-        "millis": 169
+        "millis": 158
       },
       {
         "board": "06-fianchetto.jpg",
@@ -269,7 +269,7 @@
         "unclear": 0,
         "wrong_squares": 10,
         "exactly_right": false,
-        "millis": 192
+        "millis": 179
       },
       {
         "board": "owner-board-01",
@@ -283,7 +283,7 @@
         "unclear": 1,
         "wrong_squares": 6,
         "exactly_right": false,
-        "millis": 182
+        "millis": 179
       },
       {
         "board": "owner-board-02",
@@ -297,7 +297,7 @@
         "unclear": 0,
         "wrong_squares": 2,
         "exactly_right": false,
-        "millis": 227
+        "millis": 199
       },
       {
         "board": "owner-board-03",
@@ -311,7 +311,7 @@
         "unclear": 0,
         "wrong_squares": 6,
         "exactly_right": false,
-        "millis": 213
+        "millis": 186
       },
       {
         "board": "owner-board-04",
@@ -325,7 +325,7 @@
         "unclear": 1,
         "wrong_squares": 14,
         "exactly_right": false,
-        "millis": 222
+        "millis": 204
       },
       {
         "board": "owner-board-05",
@@ -339,7 +339,7 @@
         "unclear": 1,
         "wrong_squares": 2,
         "exactly_right": false,
-        "millis": 205
+        "millis": 190
       },
       {
         "board": "owner-board-06",
@@ -353,7 +353,7 @@
         "unclear": 0,
         "wrong_squares": 6,
         "exactly_right": false,
-        "millis": 183
+        "millis": 182
       },
       {
         "board": "owner-board-07",
@@ -367,7 +367,7 @@
         "unclear": 0,
         "wrong_squares": 2,
         "exactly_right": false,
-        "millis": 203
+        "millis": 179
       },
       {
         "board": "owner-board-08",
@@ -381,7 +381,7 @@
         "unclear": 1,
         "wrong_squares": 1,
         "exactly_right": false,
-        "millis": 202
+        "millis": 188
       },
       {
         "board": "owner-board-09",
@@ -395,7 +395,7 @@
         "unclear": 1,
         "wrong_squares": 4,
         "exactly_right": false,
-        "millis": 209
+        "millis": 200
       },
       {
         "board": "owner-board-10",
@@ -409,7 +409,7 @@
         "unclear": 0,
         "wrong_squares": 5,
         "exactly_right": false,
-        "millis": 203
+        "millis": 197
       },
       {
         "board": "owner-board-11",
@@ -423,7 +423,7 @@
         "unclear": 0,
         "wrong_squares": 7,
         "exactly_right": false,
-        "millis": 191
+        "millis": 185
       },
       {
         "board": "owner-board-12",
@@ -437,7 +437,7 @@
         "unclear": 0,
         "wrong_squares": 10,
         "exactly_right": false,
-        "millis": 205
+        "millis": 190
       },
       {
         "board": "owner-board-13",
@@ -451,7 +451,7 @@
         "unclear": 0,
         "wrong_squares": 3,
         "exactly_right": false,
-        "millis": 209
+        "millis": 184
       },
       {
         "board": "owner-board-14",
@@ -465,7 +465,7 @@
         "unclear": 0,
         "wrong_squares": 9,
         "exactly_right": false,
-        "millis": 200
+        "millis": 191
       },
       {
         "board": "owner-board-15",
@@ -479,7 +479,7 @@
         "unclear": 0,
         "wrong_squares": 3,
         "exactly_right": false,
-        "millis": 217
+        "millis": 191
       },
       {
         "board": "owner-board-16",
@@ -493,7 +493,7 @@
         "unclear": 0,
         "wrong_squares": 5,
         "exactly_right": false,
-        "millis": 241
+        "millis": 207
       },
       {
         "board": "owner-board-17",
@@ -507,7 +507,7 @@
         "unclear": 0,
         "wrong_squares": 4,
         "exactly_right": false,
-        "millis": 203
+        "millis": 184
       },
       {
         "board": "owner-board-18",
@@ -521,7 +521,7 @@
         "unclear": 0,
         "wrong_squares": 12,
         "exactly_right": false,
-        "millis": 199
+        "millis": 200
       },
       {
         "board": "owner-board-19",
@@ -549,7 +549,7 @@
         "unclear": 0,
         "wrong_squares": 10,
         "exactly_right": false,
-        "millis": 201
+        "millis": 189
       },
       {
         "board": "owner-board-21",
@@ -563,7 +563,7 @@
         "unclear": 0,
         "wrong_squares": 8,
         "exactly_right": false,
-        "millis": 196
+        "millis": 190
       }
     ]
   }

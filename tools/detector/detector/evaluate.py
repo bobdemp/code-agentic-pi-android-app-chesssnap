@@ -551,6 +551,8 @@ def render_report(
         "owner's bar below is reported, never asserted as a build gate."
     )
     if exported is not None:
+        calibrated = {entry.get("board") for entry in exported.get("calibrated_on", [])}
+        in_sample = [score.board for score in scores if score.board in calibrated]
         lines.append("")
         lines.append(
             f"Exported graph: `{exported.get('int8', {}).get('file', 'n/a')}`, SHA-256 "
@@ -558,6 +560,15 @@ def render_report(
             f"{exported.get('score_floor', 'n/a')}, calibrated on "
             f"{len(exported.get('calibrated_on', []))} held-out deployment-domain photographs."
         )
+        if in_sample:
+            lines.append("")
+            lines.append(
+                f"**Calibration and measurement overlap.** The int8 activation ranges come from "
+                f"those {len(calibrated)} photographs, and {len(in_sample)} of the boards scored "
+                f"below are those photographs, so their rows are in-sample for the quantised graph. "
+                f"The {len(scores) - len(in_sample)} boards that are not are the ones the graph was "
+                f"never calibrated on."
+            )
     lines.append("")
     lines.extend(_table(scores))
     lines.append("")
@@ -589,7 +600,8 @@ def render_report(
         lines.append("")
         lines.append(
             "The owner's own boards, scored by the same rules in the same columns as every other "
-            "fixture, on photographs the detector never trained on and never tuned on."
+            "fixture, on photographs the detector never trained on and whose score floor was never "
+            "tuned on (the floor is tuned on the corpus's validation split)."
         )
         if owner_standing is not None:
             lines.append(
