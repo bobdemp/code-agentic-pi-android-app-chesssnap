@@ -52,13 +52,28 @@ class LicenceNoticeTest {
             }
         }
 
-        // What ships: all three models, committed, so the app's own reading of the notice says so.
+        // What ships: both models, committed, so the app's own reading of the notice says so.
         assertTrue("all are committed" in text, "the notice does not say the weights ship")
-        assertTrue("zochess-piece-classifier.onnx" in text, "the piece classifier is not recorded")
-        assertTrue("occupancy-classifier-int8.onnx" in text, "the occupancy classifier is not recorded")
+        assertTrue("detector-small_int8.onnx" in text, "the piece detector is not recorded")
+        assertTrue(
+            "5bffbc81d60e122c404867bb12964ff4eac2127d9fc21f36ad262fcc97c7f6df" in text,
+            "the piece detector's pin is not recorded",
+        )
+        assertTrue(
+            "rfdetr==1.13.2" in text && "roboflow/rf-detr" in text,
+            "the detector's own licence, Apache-2.0 RF-DETR, is not recorded",
+        )
         assertTrue(
             "https://creativecommons.org/licenses/by/4.0/" in text,
-            "the CC BY 4.0 attribution their training data requires is not recorded",
+            "the CC BY 4.0 attribution the detector's training data requires is not recorded",
+        )
+        // Every dataset behind the detector, named: the one MIT set and the one CC BY 4.0 set.
+        assertTrue("acapitani" in text, "the detector's MIT training set is not credited")
+        assertTrue("chess-pieces-mjzgj" in text, "the detector's CC BY 4.0 training set is not credited")
+        // The two classifiers the detector replaces no longer ship, so no file of theirs is recorded.
+        assertTrue(
+            "zochess-piece-classifier.onnx" !in text && "occupancy-classifier-int8.onnx" !in text,
+            "the notice still records a classifier weight file the app no longer ships",
         )
         assertTrue("corner-model.onnx" in text, "the trained corner model is not recorded")
         assertTrue(

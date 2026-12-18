@@ -44,8 +44,8 @@ class LicenceNoticeScreenTest {
 
         No model weights ship in this build.
 
-        - zochess piece classifier, MIT
-        - chesscog classifiers, MIT
+        - whole-board piece detector, RF-DETR fine-tune, Apache-2.0
+        - corner model, Apache-2.0
     """.trimIndent()
 
     private fun showNotice(

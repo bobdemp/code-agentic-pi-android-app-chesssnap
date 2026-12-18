@@ -31,6 +31,9 @@ import org.opencv.imgproc.Imgproc
  * The weights are committed and the fixtures are a build input (ADR-0010), so this APK is armed by
  * construction: `theApkCarriesTheRecognisersWeights` asserts that at the seam the app uses, and the two
  * pipeline tests below then read for real rather than standing down.
+ *
+ * The accuracy floors are the fixture rows the whole-board detector measures on the JVM suite (#62), less
+ * a square, so a phone is held to the reading the app was measured at.
  */
 @RunWith(AndroidJUnit4::class)
 class RealBoardRecogniserDeviceTest {
@@ -187,19 +190,19 @@ class RealBoardRecogniserDeviceTest {
 
     private companion object {
         /**
-         * The spike's measured numbers, one per fixture: the floor a phone has to reach too.
+         * The detector's measured rows, less a square: the floor a phone has to reach too.
          *
-         * `01-top-view.jpg` is the one photograph the camera saw square-on, so it now takes the Digital
-         * board's exact-cell path (ADR-0017): the emulator reads it 57/25 where it read 59/27 before, the
-         * same row the JVM reads, so both floors are the row less a square.
+         * These are `RealBoardRecogniserTest`'s floors, one per fixture, so the device and the JVM suite
+         * hold the same rows. The emulator prints its own numbers per board and its median scan beside
+         * them, which is the measurement a phone is reported at.
          */
         val MEASURED = mapOf(
-            "01-top-view.jpg" to Measured(squares = 56, pieces = 24, empty = 32),
+            "01-top-view.jpg" to Measured(squares = 49, pieces = 17, empty = 32),
             "02-perfil-view-5-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
-            "03-perfil-view-6.jpg" to Measured(squares = 57, pieces = 25, empty = 32),
-            "04-perfil-view-8.jpg" to Measured(squares = 58, pieces = 26, empty = 32),
-            "05-perfil-view-9-e4.jpg" to Measured(squares = 60, pieces = 28, empty = 32),
-            "06-fianchetto.jpg" to Measured(squares = 50, pieces = 23, empty = 27),
+            "03-perfil-view-6.jpg" to Measured(squares = 52, pieces = 20, empty = 32),
+            "04-perfil-view-8.jpg" to Measured(squares = 50, pieces = 18, empty = 32),
+            "05-perfil-view-9-e4.jpg" to Measured(squares = 59, pieces = 27, empty = 32),
+            "06-fianchetto.jpg" to Measured(squares = 53, pieces = 22, empty = 30),
         )
 
         class Measured(val squares: Int, val pieces: Int, val empty: Int)

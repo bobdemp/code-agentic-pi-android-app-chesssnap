@@ -118,7 +118,8 @@ class TheRunAndItsGraphAreKept(unittest.TestCase):
         self.recipe = support.recipe()
         self.run = json.loads((support.TOOL / "run.json").read_text())
         self.export = json.loads((support.TOOL / "export.json").read_text())
-        self.graph = support.TOOL / "models" / "detector-small_int8.onnx"
+        # The graph ships from the app's own weights directory, beside the corner model.
+        self.graph = support.REPO / "tools" / "recogniser-spike" / "models" / "detector-small_int8.onnx"
         self.report = text_of(support.TOOL / "fixtures.md")
 
     def test_the_run_record_is_the_one_the_recipe_requires(self) -> None:

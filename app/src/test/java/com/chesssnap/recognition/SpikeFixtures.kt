@@ -49,17 +49,6 @@ internal object SpikeFixtures {
         )
     }
 
-    /** The squares the spike's recorded run read for the photo at [path], with zochess's classifier. */
-    fun recordedSquares(path: String): Map<String, Pair<String?, Float>> {
-        val squares = recordFor(path)
-            .getJSONObject("candidates").getJSONObject("zochess").getJSONObject("squares")
-        return squares.keys().asSequence().associateWith { square ->
-            val entry = squares.getJSONObject(square)
-            val piece = if (entry.isNull("piece")) null else entry.getString("piece")
-            piece to entry.getDouble("confidence").toFloat()
-        }
-    }
-
     private fun recordFor(path: String): JSONObject {
         val recorded = JSONObject(File(directory, "predictions.json").readText()).getJSONArray("fixtures")
         return (0 until recorded.length())
@@ -88,16 +77,14 @@ internal object SpikeModels {
     private val directory = File(SpikeFixtures.directory, "models")
 
     val weights: RecogniserWeights? by lazy {
-        val piece = File(directory, RecogniserWeights.PIECE_FILE)
-        val occupancy = File(directory, RecogniserWeights.OCCUPANCY_FILE)
         val corner = File(directory, RecogniserWeights.CORNER_FILE)
-        if (!piece.isFile || !occupancy.isFile || !corner.isFile) {
+        val detector = File(directory, RecogniserWeights.DETECTOR_FILE)
+        if (!corner.isFile || !detector.isFile) {
             null
         } else {
             RecogniserWeights(
-                piece = piece.readBytes(),
-                occupancy = occupancy.readBytes(),
                 corner = corner.readBytes(),
+                detector = detector.readBytes(),
             )
         }
     }
@@ -105,7 +92,8 @@ internal object SpikeModels {
     val reason: String
         get() = "the recogniser's weights are not in $directory, and they are committed (the pins are " +
             "tools/recogniser-spike/model-pins.tsv), so this checkout is missing repository files. " +
-            "Restore them with tools/recogniser-spike/fetch_models.sh and export_occupancy_onnx.py."
+            "Restore them with tools/corner-model/train.py for the corner model and " +
+            "tools/detector/export_detector.py for the piece detector."
 
     /** The weights, or the test fails with [reason]: they are part of the repository. */
     fun require(): RecogniserWeights = checkNotNull(weights) { reason }

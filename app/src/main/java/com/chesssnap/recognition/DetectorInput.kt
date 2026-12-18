@@ -8,13 +8,12 @@ import org.opencv.core.Mat
  * The detector sees the decoded Scan itself, not the warped board (the Outline stays the geometry's job),
  * so its input is the whole photo: resized to the graph's own input side with PIL's bilinear filter, scaled
  * to `[0, 1]`, normalised channel by channel with ImageNet's mean and deviation, and laid out channels
- * first. That is the order the project's other two models are fed in, and the order the training pipeline
- * resizes and normalises in, because a swapped channel or a softmax-style scaling moves every score without
- * any test of the board's geometry seeing it.
+ * first. That is the order the training pipeline resizes and normalises in, because a swapped channel or a
+ * softmax-style scaling moves every score without any test of the board's geometry seeing it.
  *
- * The resize is [PilResize] rather than OpenCV's for the reason the classifiers use it: the training
- * pipeline resizes with PIL, and a lookalike filter that widens or narrows the triangle changes what the
- * detector sees. The graph's input is square and the photo usually is not, so the resize stretches the photo
+ * The resize is [PilResize] rather than OpenCV's for the reason the corner model uses it too: the
+ * training pipeline resizes with PIL, and a lookalike filter that widens or narrows the triangle changes
+ * what the detector sees. The graph's input is square and the photo usually is not, so the resize stretches the photo
  * to the input's shape — no letterboxing — which is exactly what the training pipeline does with every
  * photograph it learned from. The photo itself is bounded before it gets here: a Scan is kept at no more
  * than `Photos.MAX_SIDE` on its longest side, so the full-size RGB copy this makes is a few megabytes rather
