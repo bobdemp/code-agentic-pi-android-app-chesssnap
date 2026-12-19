@@ -45,10 +45,30 @@ jobs:
           fi
           echo "kvm is readable and writable by this job"
 
+      # `sdkmanager` was not on PATH on this image (run 50482190115: `timeout: failed to execute
+      # process: No such file or directory`). Find where the image put the command-line tools and
+      # report it, so the smoke job can name the path instead of hoping for one.
+      - name: Find the SDK's command-line tools
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "sdk=$sdk"
+          ls -l "$sdk" || true
+          ls -l "$sdk/cmdline-tools" 2>/dev/null || true
+          command -v sdkmanager || echo "sdkmanager is not on PATH"
+          command -v avdmanager || echo "avdmanager is not on PATH"
+          sdkmanager_path="$(find "$sdk" -maxdepth 6 -type f -name sdkmanager | head -1)"
+          avdmanager_path="$(find "$sdk" -maxdepth 6 -type f -name avdmanager | head -1)"
+          echo "sdkmanager=$sdkmanager_path"
+          echo "avdmanager=$avdmanager_path"
+          test -n "$sdkmanager_path"
+          test -n "$avdmanager_path"
+          echo "sdkmanager_path=$sdkmanager_path" >> "$GITHUB_ENV"
+          echo "avdmanager_path=$avdmanager_path" >> "$GITHUB_ENV"
+
       - name: Install the emulator and the one pinned system image
         run: |
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          timeout 1800 sdkmanager --sdk_root="$sdk" \
+          timeout 1800 "$sdkmanager_path" --sdk_root="$sdk" \
             --install "emulator" "system-images;android-37;google_apis;x86_64" <<< y
 
       - name: The emulator's own acceleration check
@@ -58,7 +78,7 @@ jobs:
 
       - name: Create the AVD
         run: |
-          avdmanager create avd --force \
+          "$avdmanager_path" create avd --force \
             --name chesssnap-probe \
             --package "system-images;android-37;google_apis;x86_64" \
             --device pixel_7 <<< no
