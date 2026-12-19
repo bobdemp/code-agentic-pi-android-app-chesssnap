@@ -45,15 +45,16 @@ jobs:
           fi
           echo "kvm is readable and writable by this job"
 
+      - name: Install the emulator and the one pinned system image
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          timeout 1800 sdkmanager --sdk_root="$sdk" \
+            --install "emulator" "system-images;android-37;google_apis;x86_64" <<< y
+
       - name: The emulator's own acceleration check
         run: |
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           "$sdk/emulator/emulator" -accel-check
-
-      - name: Install the one pinned system image
-        run: |
-          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          timeout 900 sdkmanager --sdk_root="$sdk" --install "system-images;android-37;google_apis;x86_64" <<< y
 
       - name: Create the AVD
         run: |

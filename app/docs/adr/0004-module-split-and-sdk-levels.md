@@ -38,3 +38,28 @@ install one pinned system image in its own step, or never run. So this Decision 
 
 The cost is the emulator lane fetching the image on its first run, and Google's licence being accepted in
 CI — the one place it is accepted, and never on a developer's or a Session's machine.
+
+## Amendment (2026-12-19): the emulator binary is a runner prerequisite too
+
+The instrumented lane had never run. Its first blocker was a permission — `/dev/kvm` is
+`crw-rw---- root kvm` on the hosted image and the `runner` user is not in the `kvm` group
+(actions/runner-images#8542), so the job's own KVM guard refused before doing any work; that is a udev
+grant in the job, not a package. Behind it was the second: **the image ships no `emulator` package
+either** — `/usr/local/lib/android/sdk/emulator/emulator: No such file or directory` (proved on
+`ubuntu-26.04`, run 50482049484) — so the `-accel on` boot the amendment above describes could not
+happen even with the device granted. The 2026-12-11 amendment's list of what the image carries was right
+about the platforms and build-tools and wrong about the emulator.
+
+So the instrumented-test job may install **two** packages in its own step, in one `sdkmanager`
+invocation with one licence answer, because both are the Android SDK licence:
+
+- `emulator` — the binary that boots the virtual phone;
+- `system-images;android-37;google_apis;x86_64` — the pinned image, as before.
+
+Everything else the 2026-12-11 amendment decided stands unchanged: the build downloads nothing and
+accepts no licence, no Gradle task may reach for a package, both CI lanes keep the `platforms/android-37.1`
+and `build-tools/37.0.0` check, and **a third package there is a new amendment, not a parameter of
+this one**.
+
+The cost is the emulator lane fetching both on every run — the hosted image caches neither between jobs —
+on a lane that runs once per merge and never on a pull request.

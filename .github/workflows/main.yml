@@ -156,15 +156,18 @@ jobs:
           fi
           ls -l /dev/kvm
 
-      # ADR-0004 as amended: the build still downloads nothing and accepts no licence, but this runner
-      # ships no AVD system image at all. Exactly one package is named here and one licence answer is
-      # given; a second prompt gets end-of-input and fails, because a second package or licence would
-      # be a change to the ADR, not a parameter of it. The here-string is deliberate: a pipe from
-      # `echo` can take SIGPIPE when sdkmanager does not prompt at all, which `-o pipefail` turns red.
-      - name: Install the one pinned system image
+      # ADR-0004 as twice amended: the build still downloads nothing and accepts no licence, but this
+      # runner ships neither the emulator binary (`emulator`, proved absent on the 26.04 image) nor an
+      # AVD system image. Exactly two packages are named here and one licence answer is given — both
+      # are the Android SDK licence; a further prompt gets end-of-input and fails, because a third
+      # package or another licence would be a change to the ADR, not a parameter of it. The here-string
+      # is deliberate: a pipe from `echo` can take SIGPIPE when sdkmanager does not prompt at all, which
+      # `-o pipefail` turns red.
+      - name: Install the emulator and the one pinned system image
         run: |
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          timeout 900 sdkmanager --sdk_root="$sdk" --install "system-images;android-37;google_apis;x86_64" <<< y
+          timeout 1800 sdkmanager --sdk_root="$sdk" \
+            --install "emulator" "system-images;android-37;google_apis;x86_64" <<< y
 
       - name: Create the AVD
         run: |
