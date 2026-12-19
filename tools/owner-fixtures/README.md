@@ -214,8 +214,9 @@ the photograph may stay where the owner's handover put it or move with the rest 
 4. Delete the board from `held-out.json` and add the manifest entry in the same change. The check counts
    the two records together — twenty boards between them — so a board cannot be in neither place, and a
    board left in both is refused by name.
-5. Add the fixture's floor to `OWNER_MEASURED` in `RealBoardRecogniserTest`, and run
-   `./gradlew :app:testDebugUnitTest --tests 'com.chesssnap.recognition.*'` to read
+5. Add the fixture's floor to `OWNER_MEASURED` in `RealBoardRecogniserTest` — its lowest measured row,
+   less a square (ADR-0021) — and to `MEASURED` in `RealBoardRecogniserDeviceTest`, which holds the same
+   numbers; run `./gradlew :app:testDebugUnitTest --tests 'com.chesssnap.recognition.*'` to read
    `app/build/recogniser/fixtures.md`.
 
 A board may be promoted on its own, and the check holds while the two records add up. When the last board
@@ -242,7 +243,12 @@ produced them — no re-encode, no crop — so the boxes are drawn in the pixels
    is a separate fact: leave `approved_by_owner` false until the owner has checked the FEN.
 4. If the Recogniser refuses the board's automatic outline, record the outline the owner sets with
    Adjust under `outline.corners`, in photo fractions.
-5. Add the fixture's floor to `OWNER_MEASURED` in `RealBoardRecogniserTest`: its own row in the report,
-   less a square, so a regression fails without ordinary classifier variation flaking the build.
+5. Add the fixture's floor to `OWNER_MEASURED` in `RealBoardRecogniserTest`: its own lowest row in the
+   report, less a square, so a regression fails without ordinary classifier variation flaking the build.
+   The row is a range rather than a number — the detector's scores move in the last place with the CPU's
+   arithmetic, and a machine reads a square or two more or fewer (ADR-0021) — so the floor is the low end
+   of what has been measured, and the pull-request lane is what measures it on a machine that is not
+   yours.
 6. Run `./gradlew :app:testDebugUnitTest --tests 'com.chesssnap.recognition.*'` and read
-   `app/build/recogniser/fixtures.md`.
+   `app/build/recogniser/fixtures.md`. The emulator's floors in `RealBoardRecogniserDeviceTest` are the
+   same numbers, so add the fixture there too.

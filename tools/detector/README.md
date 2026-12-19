@@ -130,8 +130,9 @@ outline its corner model proposes and refines; the evaluation places through the
 recorded, because it has no corner model in the loop. A seeded refinement settles a board's near edge a
 fraction of a percent inside the classical fit, and a piece standing on that edge is a square the
 placement can put a rank in: `03-perfil-view-6.jpg` reads 56 here and 53 in the app's own report
-(`app/build/recogniser/fixtures.md`, written by `RealBoardRecogniserTest`), whose floors are that
-report's rows. Read the two side by side as two measurements of the same graph, not as a discrepancy.
+(`app/build/recogniser/fixtures.md`, written by `RealBoardRecogniserTest`), whose floors are the lowest
+row the app has been measured to read rather than one machine's (ADR-0021). Read the two side by side as
+two measurements of the same graph, not as a discrepancy.
 
 ## What this does not do
 
