@@ -190,18 +190,22 @@ class RealBoardRecogniserDeviceTest {
 
     private companion object {
         /**
-         * The detector's measured rows, less a square: the floor a phone has to reach too.
+         * The detector's lowest measured rows, less a square: the floor a phone has to reach too.
          *
          * These are `RealBoardRecogniserTest`'s floors, one per fixture, so the device and the JVM suite
-         * hold the same rows. The emulator prints its own numbers per board and its median scan beside
-         * them, which is the measurement a phone is reported at.
+         * hold the same rows. The rows are a range rather than a number: the detector's scores move in the
+         * last place with the arithmetic the CPU does, and its queries score near the score floor, so a
+         * machine reads a square or two more or fewer (ADR-0021). The floors are therefore the lowest row
+         * measured across machines, less a square, and a phone is held to that same low end. The emulator
+         * prints its own numbers per board and its median scan beside them, which is the measurement a
+         * phone is reported at.
          */
         val MEASURED = mapOf(
-            "01-top-view.jpg" to Measured(squares = 49, pieces = 17, empty = 32),
+            "01-top-view.jpg" to Measured(squares = 47, pieces = 15, empty = 32),
             "02-perfil-view-5-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
-            "03-perfil-view-6.jpg" to Measured(squares = 52, pieces = 20, empty = 32),
-            "04-perfil-view-8.jpg" to Measured(squares = 50, pieces = 18, empty = 32),
-            "05-perfil-view-9-e4.jpg" to Measured(squares = 59, pieces = 27, empty = 32),
+            "03-perfil-view-6.jpg" to Measured(squares = 50, pieces = 18, empty = 32),
+            "04-perfil-view-8.jpg" to Measured(squares = 49, pieces = 17, empty = 32),
+            "05-perfil-view-9-e4.jpg" to Measured(squares = 58, pieces = 26, empty = 32),
             "06-fianchetto.jpg" to Measured(squares = 53, pieces = 22, empty = 30),
         )
 

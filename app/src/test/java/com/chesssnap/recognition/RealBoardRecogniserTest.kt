@@ -13,11 +13,16 @@ import kotlin.test.assertTrue
 /**
  * The real recogniser, as the seam sees it: a [Scan] in, a [RecognitionResult] out.
  *
- * The fixture boards are the agreement. Each fixture's floor is the row the whole-board detector measures on
- * it (#62), less a square: a change that reads less of a fixture than the measured detector did is a
- * regression. The report is printed and written to `build/recogniser/fixtures.md`, where photographs and a
- * Digital board share one table and one set of columns, and the worst board and the owner's bar are
- * reported lines rather than gates.
+ * The fixture boards are the agreement. Each fixture's floor is the lowest row the whole-board detector has
+ * been measured to read on it (#62, ADR-0021), less a square: a change that reads less of a fixture than
+ * the measured detector did is a regression. The report is printed and written to
+ * `build/recogniser/fixtures.md`, where photographs and a Digital board share one table and one set of
+ * columns, and the worst board and the owner's bar are reported lines rather than gates.
+ *
+ * The rows are not the same on every machine: the detector's scores move in the last place with the
+ * arithmetic a CPU does, and a handful of its queries score within a hundredth of the score floor, so a
+ * read is a square or two different on another machine. The floors are measured across machines rather than
+ * pinned to one, which is why a floor sits below the row this machine prints.
  *
  * The weights are committed (ADR-0010), so every test here runs on every machine: a checkout that has
  * lost them fails rather than quietly skipping the measurement. The tests that need no model — a photo
@@ -187,8 +192,8 @@ class RealBoardRecogniserTest {
         // path, and no drawn square may start being filled in where today it is empty.
         for (scored in digital) assertAtOrAboveFloor(scored, DIGITAL_MEASURED.getValue(scored.board))
 
-        // The owner's own boards have their floors too, each its own row in the report less a square: a read
-        // that fell further is a regression of the Recogniser on the boards the bar is quoted for (#42).
+        // The owner's own boards have their floors too, each its own lowest row less a square: a read that
+        // fell further is a regression of the Recogniser on the boards the bar is quoted for (#42).
         for (scored in owner) assertAtOrAboveFloor(scored, OWNER_MEASURED.getValue(scored.board))
 
         // The promise corner finding makes: the automatic read is at least the classical one, on every
@@ -641,27 +646,42 @@ class RealBoardRecogniserTest {
         /**
          * What each fixture has to read for this pipeline to be the one that was measured.
          *
-         * Each floor is the fixture's own row in the report, less a square: a change that reads less of a
-         * board than the measured pipeline did is a regression, and one square of ordinary variation is
-         * not. An empty board keeps its perfect floor, because there is no square on it to give away and a
-         * piece invented there is exactly what the row would show.
+         * Each floor is the fixture's own **lowest measured row**, less a square: a change that reads less
+         * of a board than the measured pipeline did is a regression, and one square of ordinary variation
+         * is not. An empty board keeps its perfect floor, because there is no square on it to give away and
+         * a piece invented there is exactly what the row would show.
+         *
+         * **The row is a range, not a number, and the floor is its low end** (ADR-0021, #68). The detector
+         * reads the same photograph with the same bytes on every machine, but not with the same arithmetic:
+         * OpenCV's and ONNX Runtime's kernels are chosen per CPU, and a last-bit difference in a sum is a
+         * different score. A handful of the detector's queries score within a hundredth of the 0.55 floor,
+         * so a machine can read a square or two more or fewer. Three measures are named beside each floor:
+         * the developer's machine (this checkout's own row), the GitHub runner the pull-request lane merges
+         * on (run 50383177028), and the read under a 1e-6 perturbation of the detector's input tensor,
+         * which is how far the arithmetic can carry it. The floor is the lowest of them less a square.
          *
          * The rows moved when the two classifiers gave way to the whole-board detector (#62): the detector
          * reads the decoded photo in one pass, so its rows are its own rows and not the classifiers', and
          * every floor moved with them, as ADR-0016 set the convention. Two of them moved down a long way:
-         * `01-top-view.jpg` reads 50/18 where the classifier path read 58/26, and `06-fianchetto.jpg` reads
-         * 54/23 where it read 51/24. Those are the app's own rows — `build/recogniser/fixtures.md`, this
-         * test's report — and they read a square or two above or below `tools/detector/fixtures.md`, which
-         * replays the graph through the spike's recorded outlines where the app reads its own automatic
-         * one. The rows are below the owner's bar; the floors catch a read that falls further than the
-         * measured detector did, and the bar stays a reported line.
+         * `01-top-view.jpg` reads 50/18 here where the classifier path read 58/26, and `06-fianchetto.jpg`
+         * reads 54/23 where it read 51/24. Those are the app's own rows — `build/recogniser/fixtures.md`,
+         * this test's report — and they read a square or two above or below `tools/detector/fixtures.md`,
+         * which replays the graph through the spike's recorded outlines where the app reads its own
+         * automatic one. The rows are below the owner's bar; the floors catch a read that falls further than
+         * the measured detector did, and the bar stays a reported line.
          */
         val SPIKE_MEASURED = mapOf(
-            "01-top-view.jpg" to Measured(squares = 49, pieces = 17, empty = 32),
+            // 50/18 here, 48/16 on the runner, 48/16 under perturbation.
+            "01-top-view.jpg" to Measured(squares = 47, pieces = 15, empty = 32),
+            // 64/0/64 everywhere, and no square or piece to give away.
             "02-perfil-view-5-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
-            "03-perfil-view-6.jpg" to Measured(squares = 52, pieces = 20, empty = 32),
-            "04-perfil-view-8.jpg" to Measured(squares = 50, pieces = 18, empty = 32),
-            "05-perfil-view-9-e4.jpg" to Measured(squares = 59, pieces = 27, empty = 32),
+            // 53/21 here and on the runner, 51/19 under perturbation.
+            "03-perfil-view-6.jpg" to Measured(squares = 50, pieces = 18, empty = 32),
+            // 51/19 here and on the runner, 50/18 under perturbation.
+            "04-perfil-view-8.jpg" to Measured(squares = 49, pieces = 17, empty = 32),
+            // 60/28 here and on the runner, 59/27 under perturbation.
+            "05-perfil-view-9-e4.jpg" to Measured(squares = 58, pieces = 26, empty = 32),
+            // 54/23 here and under perturbation, 55/24 on the runner.
             "06-fianchetto.jpg" to Measured(squares = 53, pieces = 22, empty = 30),
         )
 
@@ -678,30 +698,42 @@ class RealBoardRecogniserTest {
          * bottom-rank pieces there stand on that very edge: their boxes' bases cross it, and
          * [DetectionPlacement]'s centre fallback puts them a rank in. The outline is the geometry's, and
          * ADR-0019's promise still holds on every other fixture; the read is reported either way.
+         *
+         * The one board's allowance is four and not the three it measures here: the two paths read the same
+         * tensor, so the difference between them moves with the machine's arithmetic as both rows do, and
+         * under a 1e-6 perturbation of the input it ran between one square and three (ADR-0021). Four is the
+         * widest of those with a square of margin; a fifth is a change to how far the two outlines differ,
+         * which is what this gate is for.
          */
-        fun allowedBelowClassical(board: String): Int = if (board == "03-perfil-view-6.jpg") 3 else 1
+        fun allowedBelowClassical(board: String): Int = if (board == "03-perfil-view-6.jpg") 4 else 1
 
         /**
-         * What each drawn Digital board has to read, its own row less a square.
+         * What each drawn Digital board has to read, its own lowest row less a square.
          *
          * The empty board keeps its perfect floor, as the photographs' empty board does. The starting
          * position's row went *up* when the detector replaced the two classifiers, from 32/0 squares and
          * pieces to 41/9: the detector names nine of the drawn pieces and invents none on an empty square,
          * and its floor moved with the row. There is one board path now — the outline's homography places
          * a drawn board's pieces exactly as it places a photograph's — so a Digital board's floor is a row
-         * of the same table as every photograph's.
+         * of the same table as every photograph's, and it is measured across machines the same way: a
+         * drawn board's pieces are as near the score floor as a photograph's, and this one moved four
+         * squares between the machines (ADR-0021).
          */
         val DIGITAL_MEASURED = mapOf(
+            // 64/0/64 here, on the runner and under perturbation.
             "app-digital-board-empty.jpg" to Measured(squares = 64, pieces = 0, empty = 64),
-            "app-digital-board-starting-position.jpg" to Measured(squares = 40, pieces = 8, empty = 31),
+            // 41/9 here, 39/7 on the runner, 37/5 under perturbation.
+            "app-digital-board-starting-position.jpg" to Measured(squares = 36, pieces = 4, empty = 31),
         )
 
         /**
-         * What the owner's own boards have to read: each floor is its own row in the report, less a square.
+         * What the owner's own boards have to read: each floor is its own lowest row less a square.
          *
          * The floors are the regression gate on the boards the owner's bar is quoted for (#42); the bar itself
          * stays a reported line. The owner's photograph is measured inside the outline the fixture records, so
-         * its floor is the read its owner gets, not the doubtful automatic fit (ADR-0016).
+         * its floor is the read its owner gets, not the doubtful automatic fit (ADR-0016). Its row is its own
+         * row on this machine, on the runner and under perturbation — 58/22/36, or a square better — so the
+         * floor stands where #62 put it (ADR-0021).
          */
         val OWNER_MEASURED = mapOf(
             "owner-board-01" to Measured(squares = 57, pieces = 21, empty = 35),

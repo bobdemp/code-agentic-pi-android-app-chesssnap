@@ -117,8 +117,10 @@ _Avoid_: tool, mode, cursor, selection
 **Fixture board**:
 A board whose Position is known, kept in the repository to measure how accurately the Recogniser reads:
 a photograph of a real board, or a Digital board. Photographs and Digital boards are scored by the same
-rules in the same report. Accuracy is reported, and the per-fixture floors sit below the measured values
-so a regression fails without ordinary classifier variation doing so; the owner's bar is never a build gate.
+rules in the same report. Accuracy is reported, and the per-fixture floors sit below the lowest row the
+board has been measured at — the row is a range, because the detector's scores move in the last place with
+the arithmetic the machine does (ADR-0021) — so a regression fails without ordinary classifier variation
+doing so; the owner's bar is never a build gate.
 _Avoid_: test image, sample, dataset
 
 **Owner's fixture set**:

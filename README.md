@@ -227,21 +227,24 @@ tests too.
 `:app:testDebugUnitTest` is what makes the recogniser's accuracy report a per-pull-request fact: the
 weights are committed, so the real pipeline reads every fixture board and the pinned example photo on
 the runner's own CPU, writes `app/build/recogniser/fixtures.md`, and CI uploads that report as an
-artefact. Each row names the board's kind — photograph or Digital board — and gives its square accuracy
-as n/64 and a percentage, the pieces and empty squares right, the unclear and wrong-square counts,
-whether the board was exactly right, and the latency. Below the table the report states the worst
-board's wrong-square count and the owner's bar — at least 94% of squares right, no more than two wrong
-squares on any one board — as reported lines, never as a build gate. Its `## Corner finding` section reads
-every fixture twice, with the trained model and with it stood down, records the model's confidence and
-latency board by board, and asserts the automatic read is never worse than the classical detector. The tests fail rather than standing
-down when a checkout has no weights, because such a checkout is broken rather than merely unarmed.
+artefact. A row is that CPU's row: the detector's scores move in the last place with the arithmetic the
+machine does, so two machines read a board a square or two apart and every floor is the lowest row
+measured rather than one machine's (ADR-0021). Each row names the board's kind — photograph or Digital
+board — and gives its square accuracy as n/64 and a percentage, the pieces and empty squares right, the
+unclear and wrong-square counts, whether the board was exactly right, and the latency. Below the table
+the report states the worst board's wrong-square count and the owner's bar — at least 94% of squares
+right, no more than two wrong squares on any one board — as reported lines, never as a build gate. Its
+`## Corner finding` section reads every fixture twice, with the trained model and with it stood down,
+records the model's confidence and latency board by board, and asserts the automatic read is never worse
+than the classical detector. The tests fail rather than standing down when a checkout has no weights,
+because such a checkout is broken rather than merely unarmed.
 
 The owner's own boards live in [`tools/owner-fixtures/manifest.json`](tools/owner-fixtures/manifest.json)
 and are measured in that same report. Each records who supplied it, what it shows, what permission it was
 supplied under, the expected FEN we labelled and whether the owner has approved it, with the owner's piece
-set recorded beside the set; each owner fixture has its own floor, its report row less a square. The
-report's `## The owner's set` section scores them in the same columns as every other board and states the
-bar measured on that set alone, together with the FEN approvals, which owner boards were read after
+set recorded beside the set; each owner fixture has its own floor, its lowest measured row less a square.
+The report's `## The owner's set` section scores them in the same columns as every other board and states
+the bar measured on that set alone, together with the FEN approvals, which owner boards were read after
 Adjust, and what the set still awaits from the owner. A `measurement-only` board is measured and never
 trained on: written permission is what puts a board in `OwnerFixtures.trainable`. Today the set holds one
 owner photograph and no lichess screenshots, and the report says so.
