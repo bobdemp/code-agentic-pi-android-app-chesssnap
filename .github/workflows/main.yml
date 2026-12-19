@@ -128,16 +128,30 @@ jobs:
           done
           exit $missing
 
+      # `/dev/kvm` is on every hosted Ubuntu runner and this job could not touch it: the node is
+      # `crw-rw---- root kvm` and the `runner` user is not in the `kvm` group
+      # (actions/runner-images#8542), so every main-lane run from the day this job was added to
+      # 2026-12-19 failed at the check below, and no instrumented test had ever run. The rule is the
+      # grant GitHub's own Android emulator documentation gives: it makes the node world-writable
+      # whenever it is created, and the trigger applies it to the node that is already there.
+      - name: Grant this job the emulator's KVM device
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       # An emulator without KVM either refuses to start or creeps along until the lane runs out.
-      # Say which it is before doing any work, rather than waiting out a boot that cannot finish.
+      # Say which it is before doing any work, rather than waiting out a boot that cannot finish — and
+      # name what the runner gave this job, so a red run says whether the grant above took.
       - name: Check the runner has KVM for the emulator
         run: |
           if [ ! -e /dev/kvm ]; then
-            echo "::error::This job needs KVM to run the Android emulator, and /dev/kvm is absent. It refuses to run rather than hang waiting for a boot that cannot happen."
+            echo "::error::This job needs KVM to run the Android emulator, and /dev/kvm is absent. It refuses to run rather than hang waiting for a boot that cannot happen. This runner reports: $(id)"
             exit 1
           fi
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
-            echo "::error::/dev/kvm exists but is not readable and writable by this job, so the emulator cannot use it."
+            echo "::error::/dev/kvm exists but is not readable and writable by this job, so the emulator cannot use it. This runner reports: $(id), $(ls -l /dev/kvm)"
             exit 1
           fi
           ls -l /dev/kvm
